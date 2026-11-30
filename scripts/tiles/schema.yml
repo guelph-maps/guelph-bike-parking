@@ -401,13 +401,9 @@ layers:
           tunnel: __any__
         - layer: __any__
       exclude_when: { layer: "0" }
-  tile_post_process:
-    merge_line_strings:
-      min_length: 0
-      min_length_at_max_zoom: 0
-      tolerance: 0.25
-      tolerance_at_max_zoom: 0.0625
-      buffer: 4
+  # Keep each way's direction: bike_left/bike_right are relative to its geometry.
+  # Planetiler's line merger can reverse adjoining ways with identical attributes,
+  # putting their bike edges on the wrong side. Per-feature simplification still applies.
 
 # --- place: settlement and neighbourhood labels --------------------------------
 - id: place
