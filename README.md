@@ -170,9 +170,10 @@ npx playwright install --with-deps webkit
 npm run test:webkit
 ```
 
-The [WebKit workflow](.github/workflows/webkit-tests.yml) runs on pushes to `main`,
-pull requests and manual dispatch, using Node.js 22 inside the Playwright Docker
-image. Keep the image version in sync with the Playwright version in
+The [test workflow](.github/workflows/webkit-tests.yml) runs on pushes to `main`,
+pull requests and manual dispatch. Its WebKit job uses Node.js 22 inside the Playwright Docker
+image. A separate Java 21 job runs the schema and line direction tests with Planetiler 0.10.2.
+Keep the image version in sync with the Playwright version in
 `package-lock.json`. The container supplies browser system dependencies;
 `npx playwright install webkit` reuses its browser or downloads the matching version
 if needed, without `--with-deps`.
