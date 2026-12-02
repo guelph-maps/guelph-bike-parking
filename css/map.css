@@ -4,6 +4,7 @@
   --bp-line: #e2e8f0;
   --bp-panel: #ffffff;
   --bp-accent: #0f766e;
+  --bp-cluster-core: #315f5b;
   --bp-radius: 10px;
   --bp-shadow: 0 1px 3px rgba(15, 23, 42, .18), 0 4px 14px rgba(15, 23, 42, .12);
   --bp-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -47,7 +48,7 @@ html, body {
   background: var(--c);
   color: #fff;
   border: 2px solid #fff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, .35);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .2);
   display: grid;
   place-items: center;
   transition: transform .12s ease;
@@ -69,7 +70,7 @@ html, body {
   font: 700 12px/16px var(--bp-font);
   text-align: center;
   font-variant-numeric: tabular-nums;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, .25);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .15);
 }
 .bp-badge-unknown { color: #64748b; font-weight: 600; }
 
@@ -84,7 +85,7 @@ html, body {
 /* Several nearby spots of one type: the pin with a second one peeking out
    bottom left, clear of the badge. */
 .bp-marker.bp-stack {
-  box-shadow: -4px 4px 0 -2px var(--c), -4px 4px 0 0 #fff, -4px 5px 5px rgba(0, 0, 0, .35);
+  box-shadow: -4px 4px 0 -2px var(--c), -4px 4px 0 0 #fff, -4px 5px 5px rgba(0, 0, 0, .2);
 }
 
 .bp-mixed svg { filter: drop-shadow(0 0 1.5px rgba(15, 23, 42, .9)); }
@@ -93,10 +94,10 @@ html, body {
 .bp-cluster {
   position: relative;
   box-sizing: border-box;
-  padding: 5px;
+  padding: 4px;
   border-radius: 50%;
   border: 2px solid #fff;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, .3);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .2);
 }
 .bp-cluster .bp-roof { top: -13px; left: 50%; margin-left: -19px; --c: var(--bp-accent); }
 .bp-cluster-core {
@@ -104,7 +105,7 @@ html, body {
   height: 100%;
   box-sizing: border-box;
   border-radius: 50%;
-  background: rgba(15, 118, 110, .95);
+  background: var(--bp-cluster-core);
   color: #fff;
   border: 2px solid #fff;
   display: flex;
@@ -308,7 +309,7 @@ html, body {
 /* The pin's roof scaled down with it (22/34). */
 .bp-key-roof .bp-roof { top: -7.3px; left: -2.8px; width: 24.6px; height: 12.3px; }
 .bp-key-stack .bp-marker {
-  box-shadow: -3px 3px 0 -1.5px var(--c), -3px 3px 0 0 #fff, -2px 3px 3px rgba(0, 0, 0, .3);
+  box-shadow: -3px 3px 0 -1.5px var(--c), -3px 3px 0 0 #fff, -2px 3px 3px rgba(0, 0, 0, .2);
 }
 .bp-key-cluster {
   display: flex; width: 26px; height: 26px; box-sizing: border-box; padding: 3px; border-radius: 50%;
@@ -316,7 +317,7 @@ html, body {
 }
 .bp-key-cluster b {
   flex: 1; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid #fff;
-  background: rgba(15, 118, 110, .95); color: #fff; font: 700 9px var(--bp-font);
+  background: var(--bp-cluster-core); color: #fff; font: 700 9px var(--bp-font);
 }
 
 .bp-types { list-style: none; margin: 0; padding: 0; }
