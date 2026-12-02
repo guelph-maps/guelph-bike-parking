@@ -112,14 +112,23 @@
       '<path d="M1.5 8L17-5l15.5 13"/><path d="M1.5 8L17-5l15.5 13" pathLength="40"/></svg>';
   }
 
+  var LabelledIcon = L.DivIcon.extend({
+    createIcon: function (oldIcon) {
+      var el = L.DivIcon.prototype.createIcon.call(this, oldIcon);
+      el.setAttribute('aria-label', this.options.label);
+      return el;
+    }
+  });
+
   function markerIcon(type, capacity, covered, stack, title) {
     var badge = capacity == null
       ? '<span class="bp-badge bp-badge-unknown" title="Capacity not recorded">?</span>'
       : '<span class="bp-badge">' + fmt.format(capacity) + '</span>';
-    return L.divIcon({
+    return new LabelledIcon({
       className: 'bp-marker-wrap',
+      label: title,
       html: '<div class="bp-marker' + (stack ? ' bp-stack' : '') + '" style="--c:' + type.color + '"' +
-        (title ? ' title="' + title + '"' : '') + '>' + roof(covered) + T.svg(type, 20) + badge + '</div>',
+        (stack && title ? ' title="' + esc(title) + '"' : '') + '>' + roof(covered) + T.svg(type, 20) + badge + '</div>',
       iconSize: [34, 34],
       iconAnchor: [17, 17],
       // Open the popup above the roof rather than over it.
@@ -147,12 +156,12 @@
     order.sort(function (a, b) {
       return (a === 'unknown') - (b === 'unknown') || groups[b].sites - groups[a].sites;
     });
-    var title = esc(plural(children.length, 'location') + (counted ? ', ' + plural(spaces, 'bike space') : '') +
+    var title = plural(children.length, 'location') + (counted ? ', ' + plural(spaces, 'bike space') : '') +
       (covered === true ? ', all covered' : covered === 'some' ? ', some covered' : '') + ': ' +
       order.map(function (k) {
         var g = groups[k];
         return g.type.label + ' ×' + g.sites + (g.spaces ? ' (' + fmt.format(g.spaces) + ')' : '');
-      }).join(', '));
+      }).join(', ');
 
     // All the same kind (spots whose type isn't recorded go along with
     // anything): draw it as that type's pin, stacked, with the spaces added up.
@@ -175,9 +184,10 @@
     // Close up, a pin-sized stack with a split-colour body, so it doesn't
     // cover the single pins around it.
     if ((cluster._zoom != null ? cluster._zoom : map.getZoom()) >= 15) {
-      return L.divIcon({
+      return new LabelledIcon({
         className: 'bp-marker-wrap',
-        html: '<div class="bp-marker bp-stack bp-mixed" title="' + title + '" style="--c:' + groups[order[0]].type.color +
+        label: title,
+        html: '<div class="bp-marker bp-stack bp-mixed" title="' + esc(title) + '" style="--c:' + groups[order[0]].type.color +
           ';background:' + gradient + '">' + roof(covered) + T.svg(shelter ? shelter.type : T.resolve('other'), 20) +
           (counted ? '<span class="bp-badge">' + fmt.format(spaces) + '</span>'
             : '<span class="bp-badge bp-badge-unknown" title="Capacity not recorded">?</span>') + '</div>',
@@ -191,9 +201,10 @@
     var label = counted ? fmt.format(spaces) : String(children.length);
     var unit = counted ? '' : '<span>sites</span>';
     var size = 36 + 5 * label.length;
-    return L.divIcon({
+    return new LabelledIcon({
       className: 'bp-cluster-wrap',
-      html: '<div class="bp-cluster" title="' + title + '" style="width:' + size + 'px;height:' + size + 'px;' +
+      label: title,
+      html: '<div class="bp-cluster" title="' + esc(title) + '" style="width:' + size + 'px;height:' + size + 'px;' +
         'background:' + gradient + '">' + roof(covered) +
         '<div class="bp-cluster-core"><b>' + label + '</b>' + unit + '</div></div>',
       iconSize: [size, size]
@@ -1004,10 +1015,11 @@
         if (p.access === 'private' || p.access === 'no') return;
         var type = T.resolve(p.type);
         var latlng = L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]);
-        var title = type.label + (p.capacity != null ? ', ' + plural(p.capacity, 'space') : '') +
+        var title = (p.name ? p.name + ': ' : '') + type.label +
+          (p.capacity != null ? ', ' + plural(p.capacity, 'space') : ', capacity not recorded') +
           (p.indoor === 'yes' ? ', indoor' : isCovered(p) ? ', covered' : '');
         var m = L.marker(latlng, {
-          icon: markerIcon(type, p.capacity, isCovered(p)),
+          icon: markerIcon(type, p.capacity, isCovered(p), false, title),
           capacity: p.capacity,
           title: title,
           alt: title,
