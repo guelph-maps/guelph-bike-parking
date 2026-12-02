@@ -234,6 +234,20 @@ controls and links to `/about/`.
 - Files: `index.html`, `manifest.webmanifest`, `404.html`, `sitemap.xml`.
 - Done when: released with a tag, and old parking addresses still work.
 
+**Tracking:** each phase is a
+[GitHub milestone](https://github.com/guelph-maps/guelph-bike-parking/milestones).
+Phases 1 and 2 have their issues. Phases 3 and 4 don't yet:
+
+- Phase 3 starts with the bike map specification
+  ([#56](https://github.com/guelph-maps/guelph-bike-parking/issues/56)). Once
+  it's merged, open one issue per piece in milestone 3, labelled `bike-map`.
+- Phase 4 is a single checklist
+  ([#57](https://github.com/guelph-maps/guelph-bike-parking/issues/57)). When
+  its work starts, after
+  [#55](https://github.com/guelph-maps/guelph-bike-parking/issues/55) closes
+  and milestone 3 is released, split out issues in milestone 4 for anything
+  that needs its own pull request.
+
 **Hosting portability (any time):**
 
 - Use addresses that start at the site root (`/vendor/…`) rather than relative
