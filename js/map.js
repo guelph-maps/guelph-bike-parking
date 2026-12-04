@@ -343,7 +343,7 @@
             '<p><span><span class="bp-key-cluster"><b>42</b></span></span><span>mixed types nearby, colours show the mix; zoom in for each spot</span></p>' +
           '</div></details>' +
           '<div class="bp-type-heading"><span>Parking type</span><span>Spaces</span></div>' +
-          '<p class="bp-count-note" id="bp-count-note">Totals exclude locations with unknown capacity. – means no matching locations.</p>' +
+          '<p class="bp-count-note" id="bp-count-note">Totals exclude spaces with unknown capacity</p>' +
           '<ul class="bp-types"></ul>' +
           '<p class="bp-source"></p>' +
         '</div></div>' +

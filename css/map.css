@@ -334,6 +334,7 @@ html, body {
 }
 .bp-filter-reset:focus-visible, .bp-legend-key summary:focus-visible { outline: 2px solid var(--bp-accent); outline-offset: 2px; }
 .bp-filter-summary, .bp-count-note { margin: 4px 0 8px; font-size: 12px; line-height: 1.4; color: var(--bp-muted); }
+.bp-count-note { font-style: italic; }
 .bp-filter-summary:empty { display: none; }
 .bp-type-heading { display: flex; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid var(--bp-line); font-size: 12px; font-weight: 600; }
 .bp-legend-key { margin: 0 0 8px; }
