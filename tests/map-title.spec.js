@@ -145,6 +145,16 @@ for (const viewport of [{ width: 320, height: 675 }, { width: 390, height: 844 }
     await page.setViewportSize(viewport);
     await page.goto('/index.html?legend=open');
     const legend = page.locator('.bp-legend');
+    await expect(legend.locator('.bp-legend-key-title')).toHaveText('Map symbols');
+    await expect(legend.locator('.bp-legend-help')).toBeVisible();
+    await expect(legend.locator('.bp-legend-help p')).toHaveCount(5);
+    const descriptions = legend.locator('.bp-legend-help p span:nth-child(2)');
+    await expect(descriptions.nth(0)).toHaveText('Bike capacity');
+    await expect(descriptions.nth(1)).toHaveText('All covered or indoors');
+    await expect(descriptions.nth(2)).toHaveText('Some covered');
+    await expect(descriptions.nth(3)).toHaveText('Spaces of same type');
+    await expect(descriptions.nth(4)).toHaveText('Mixed types, zoom for details');
+    await expect(legend.locator('.bp-legend-key summary')).toHaveCount(0);
     await expect(page.getByRole('checkbox', { name: 'Covered or indoor only' })).toBeInViewport();
     const panel = await legend.boundingBox();
     const layers = await page.locator('.leaflet-control-layers-toggle').boundingBox();
@@ -157,11 +167,7 @@ for (const viewport of [{ width: 320, height: 675 }, { width: 390, height: 844 }
     expect(filteredPanel.y + filteredPanel.height).toBeLessThanOrEqual(layers.y);
     if (viewport.width <= 390) {
       expect((await page.getByRole('button', { name: 'Reset filters' }).boundingBox()).height).toBeGreaterThanOrEqual(44);
-      expect((await page.locator('.bp-legend-key summary').boundingBox()).height).toBeGreaterThanOrEqual(44);
     }
-    await page.locator('.bp-legend-body').evaluate(el => { el.scrollTop = el.scrollHeight; });
-    await page.locator('.bp-legend-key summary').click();
-    await expect(page.locator('.bp-legend-help')).toBeVisible();
   });
 }
 
@@ -172,7 +178,7 @@ test('shows a scroll cue only while more legend content is below', async ({ page
   const body = page.locator('.bp-legend-body');
   const cue = page.locator('.bp-scroll-hint');
   await expect(cue).toBeVisible();
-  await expect.poll(() => page.locator('.bp-types li[data-type="bollard"]').evaluate(el => {
+  await expect.poll(() => page.locator('.bp-types li:first-child').evaluate(el => {
     const row = el.getBoundingClientRect();
     const panel = el.closest('.bp-legend-body').getBoundingClientRect();
     return row.top >= panel.top && row.bottom <= panel.bottom;

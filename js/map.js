@@ -332,16 +332,17 @@
             '<button type="button" class="bp-filter-reset" hidden>Reset filters</button>' +
           '</div>' +
           '<p class="bp-filter-summary" aria-live="polite"></p>' +
-          '<details class="bp-legend-key"><summary>Map symbols</summary><div class="bp-legend-help">' +
-            '<p><span><span class="bp-key-badge">8</span></span><span>how many bikes fit (<b>?</b> = not recorded yet)</span></p>' +
+          '<p class="bp-legend-key-title">Map symbols</p>' +
+          '<div class="bp-legend-help">' +
+            '<p><span><span class="bp-key-badge">8</span></span><span>Bike capacity</span></p>' +
             '<p><span class="bp-key-roof"><span class="bp-marker" style="--c:' + T.list[0].color + '">' + roof(true) +
-              T.svg(T.list[0], 14) + '</span></span><span>all spots covered or indoor</span></p>' +
+              T.svg(T.list[0], 14) + '</span></span><span>All covered or indoors</span></p>' +
             '<p><span class="bp-key-roof"><span class="bp-marker" style="--c:' + T.list[0].color + '">' + roof('some') +
-              T.svg(T.list[0], 14) + '</span></span><span>some spots covered</span></p>' +
+              T.svg(T.list[0], 14) + '</span></span><span>Some covered</span></p>' +
             '<p><span class="bp-key-stack"><span class="bp-marker" style="--c:' + T.list[0].color + '">' + T.svg(T.list[0], 14) + '</span></span>' +
-              '<span>several spots of one type, spaces added up</span></p>' +
-            '<p><span><span class="bp-key-cluster"><b>42</b></span></span><span>mixed types nearby, colours show the mix; zoom in for each spot</span></p>' +
-          '</div></details>' +
+              '<span>Spaces of same type</span></p>' +
+            '<p><span><span class="bp-key-cluster"><b>42</b></span></span><span>Mixed types, zoom for details</span></p>' +
+          '</div>' +
           '<div class="bp-type-heading"><span>Parking type</span><span>Spaces</span></div>' +
           '<p class="bp-count-note" id="bp-count-note">Totals exclude spaces with unknown capacity</p>' +
           '<ul class="bp-types"></ul>' +
@@ -355,7 +356,6 @@
       this._el = el;
       var body = el.querySelector('.bp-legend-body');
       L.DomEvent.on(body, 'scroll', this.updateScrollHint, this);
-      L.DomEvent.on(el.querySelector('.bp-legend-key'), 'toggle', this.updateScrollHint, this);
       L.DomEvent.on(window, 'resize', this.updateScrollHint, this);
       if (window.ResizeObserver) {
         this._scrollObserver = new ResizeObserver(this.updateScrollHint.bind(this));
