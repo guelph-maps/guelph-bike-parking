@@ -347,7 +347,6 @@
           '</div>' +
           '<div class="bp-legend-types">' +
           '<div class="bp-type-heading"><span>Parking type</span><span>Spaces</span></div>' +
-          '<p class="bp-count-note" id="bp-count-note">Totals exclude spaces with unknown capacity</p>' +
           '<ul class="bp-types"></ul>' +
           '</div>' +
           '<p class="bp-source"></p>' +
@@ -407,7 +406,7 @@
         var li = L.DomUtil.create('li', '', ul);
         li.innerHTML =
           '<label title="' + esc(t.hint) + '">' +
-            '<input type="checkbox" aria-describedby="bp-count-note"' + (enabledTypes[t.key] ? ' checked' : '') + '>' +
+            '<input type="checkbox"' + (enabledTypes[t.key] ? ' checked' : '') + '>' +
             '<span class="bp-swatch" style="--c:' + t.color + '">' + T.svg(t, 16) + '</span>' +
             '<span class="bp-type-label">' + esc(t.label) + '</span>' +
             '<span class="bp-type-count"></span>' +

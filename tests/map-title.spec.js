@@ -204,7 +204,7 @@ test.describe('compact portrait touch layout', () => {
 
   for (const viewport of [
     { width: 320, height: 675, visibleTypes: 1 },
-    { width: 390, height: 844, visibleTypes: 5 }
+    { width: 390, height: 844, visibleTypes: 6 }
   ]) {
     test(`separates icons and exposes type filters at ${viewport.width}x${viewport.height}`, async ({ page }) => {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
@@ -235,7 +235,15 @@ test.describe('compact portrait touch layout', () => {
       const layers = await page.locator('.leaflet-control-layers-toggle').boundingBox();
       expect(legend.y + legend.height).toBeLessThanOrEqual(layers.y);
       expect((await page.locator('.bp-types label').first().boundingBox()).height).toBe(36);
-      expect((await page.locator('.bp-filter').boundingBox()).height).toBeGreaterThanOrEqual(44);
+      expect((await page.locator('.bp-filter').boundingBox()).height).toBe(36);
+      const filterSpacing = await page.locator('.bp-filter').evaluate(el => {
+        const rect = el.getBoundingClientRect();
+        const body = el.closest('.bp-legend-body').getBoundingClientRect();
+        const title = el.closest('.bp-legend-symbols').querySelector('.bp-legend-key-title').getBoundingClientRect();
+        return { above: rect.top - body.top, below: title.top - rect.bottom };
+      });
+      expect(filterSpacing.above).toBeLessThanOrEqual(5);
+      expect(filterSpacing.below).toBeLessThanOrEqual(4);
       const firstType = page.locator('.bp-types input').first();
       await firstType.uncheck();
       const reset = page.getByRole('button', { name: 'Reset filters' });
@@ -257,7 +265,7 @@ test.describe('short landscape touch layout', () => {
     const covered = page.getByRole('checkbox', { name: 'Covered or indoor only' });
     const firstType = page.locator('.bp-types input').first();
     await expect(firstType).toBeChecked();
-    expect((await page.locator('.bp-filter').boundingBox()).height).toBeGreaterThanOrEqual(44);
+    expect((await page.locator('.bp-filter').boundingBox()).height).toBe(36);
     expect((await page.locator('.bp-types label').first().boundingBox()).height).toBeGreaterThanOrEqual(44);
     await firstType.uncheck();
     await covered.check();

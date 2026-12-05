@@ -75,10 +75,9 @@ test('summarises and resets filters while excluding unknown capacities from tota
   const rack = page.getByRole('checkbox', { name: /^Rack / });
   await expect(page.locator('.bp-legend-total')).toHaveText('7 spaces');
   await expect(page.locator('.bp-type-heading')).toContainText('Spaces');
-  await expect(page.locator('#bp-count-note')).toHaveText('Totals exclude spaces with unknown capacity');
-  await expect(page.locator('#bp-count-note')).toHaveCSS('font-style', 'italic');
+  await expect(page.locator('#bp-count-note')).toHaveCount(0);
   await expect(page.locator('.bp-types li[data-type="rack"] .bp-type-count')).toHaveAttribute('title', '2 locations, 3 spaces');
-  await expect(rack).toHaveAttribute('aria-describedby', 'bp-count-note');
+  await expect(rack).not.toHaveAttribute('aria-describedby', 'bp-count-note');
   await covered.focus();
   await covered.press('Space');
   await rack.uncheck();
