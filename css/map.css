@@ -457,7 +457,27 @@ html, body {
   .bp-legend:not(.is-open) .bp-long { display: none; }
   .bp-types label, .bp-filter { min-height: 44px; }
   .bp-filter-reset { min-height: 44px; }
+  .bp-legend-key-title { margin: 4px 0 3px; }
+  .bp-legend-help { margin-bottom: 4px; }
+  .bp-legend-help p { margin-bottom: 0; min-height: 23px; }
+  .bp-legend-help p .bp-key-roof .bp-marker { margin-top: 3px; }
+  .bp-count-note { margin: 2px 0 3px; }
   .leaflet-control-attribution { font-size: 10px; }
+}
+
+@media (max-height: 500px) and (min-width: 600px) {
+  .leaflet-bar.bp-legend.is-open { width: 490px; }
+  .bp-legend-body { max-height: calc(100dvh - 110px); }
+  .bp-legend-content { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
+  .bp-source { grid-column: 1 / -1; }
+  .leaflet-control-container:has(.bp-legend.is-open) .leaflet-bottom.leaflet-right > :not(.leaflet-control-attribution) {
+    position: relative;
+    right: 490px;
+  }
+}
+
+@media (max-height: 500px) and (min-width: 600px) and (pointer: coarse) {
+  .bp-types label, .bp-filter, .bp-filter-reset { min-height: 44px; }
 }
 
 /* Layers button icon, so Leaflet's PNG sprite isn't needed. */

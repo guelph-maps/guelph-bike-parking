@@ -327,6 +327,7 @@
           '<span class="bp-chevron" aria-hidden="true"></span>' +
         '</button>' +
         '<div class="bp-legend-body" id="bp-legend-body"><div class="bp-legend-content">' +
+          '<div class="bp-legend-symbols">' +
           '<div class="bp-filter-row">' +
             '<label class="bp-filter"><input type="checkbox" class="bp-covered"> Covered or indoor only</label>' +
             '<button type="button" class="bp-filter-reset" hidden>Reset filters</button>' +
@@ -343,9 +344,12 @@
               '<span>Spaces of same type</span></p>' +
             '<p><span><span class="bp-key-cluster"><b>42</b></span></span><span>Mixed types, zoom for details</span></p>' +
           '</div>' +
+          '</div>' +
+          '<div class="bp-legend-types">' +
           '<div class="bp-type-heading"><span>Parking type</span><span>Spaces</span></div>' +
           '<p class="bp-count-note" id="bp-count-note">Totals exclude spaces with unknown capacity</p>' +
           '<ul class="bp-types"></ul>' +
+          '</div>' +
           '<p class="bp-source"></p>' +
         '</div></div>' +
         '<div class="bp-scroll-hint" aria-hidden="true" hidden>Scroll for more <span></span></div>';
