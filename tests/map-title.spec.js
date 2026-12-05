@@ -199,6 +199,53 @@ test('keeps the first type and symbol key visible on small screens', async ({ pa
   }
 });
 
+test.describe('compact portrait touch layout', () => {
+  test.use({ hasTouch: true });
+
+  for (const viewport of [
+    { width: 320, height: 675, visibleTypes: 1 },
+    { width: 390, height: 844, visibleTypes: 5 }
+  ]) {
+    test(`separates icons and exposes type filters at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.goto('/index.html?legend=open');
+      await expect(page.locator('.bp-types li')).not.toHaveCount(0);
+      const iconGaps = await page.locator('.bp-legend-help p').evaluateAll(rows => {
+        const icons = rows.map(row => {
+          const icon = row.querySelector('span > span');
+          const rects = [icon.getBoundingClientRect()];
+          const roof = icon.querySelector('.bp-roof');
+          if (roof) rects.push(roof.getBoundingClientRect());
+          return {
+            top: Math.min(...rects.map(rect => rect.top)),
+            bottom: Math.max(...rects.map(rect => rect.bottom))
+          };
+        });
+        return icons.slice(1).map((icon, i) => icon.top - icons[i].bottom);
+      });
+      for (const gap of iconGaps) expect(gap).toBeGreaterThan(0);
+      await expect.poll(() => page.locator('.bp-types li').evaluateAll(rows => {
+        const body = rows[0].closest('.bp-legend-body').getBoundingClientRect();
+        return rows.filter(row => {
+          const rect = row.getBoundingClientRect();
+          return rect.top >= body.top && rect.bottom <= body.bottom;
+        }).length;
+      })).toBeGreaterThanOrEqual(viewport.visibleTypes);
+      const legend = await page.locator('.bp-legend').boundingBox();
+      const layers = await page.locator('.leaflet-control-layers-toggle').boundingBox();
+      expect(legend.y + legend.height).toBeLessThanOrEqual(layers.y);
+      expect((await page.locator('.bp-types label').first().boundingBox()).height).toBe(36);
+      expect((await page.locator('.bp-filter').boundingBox()).height).toBeGreaterThanOrEqual(44);
+      const firstType = page.locator('.bp-types input').first();
+      await firstType.uncheck();
+      const reset = page.getByRole('button', { name: 'Reset filters' });
+      expect((await reset.boundingBox()).height).toBeGreaterThanOrEqual(44);
+      await reset.click();
+      await expect(firstType).toBeChecked();
+    });
+  }
+});
+
 test.describe('short landscape touch layout', () => {
   test.use({ hasTouch: true });
 

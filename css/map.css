@@ -453,14 +453,16 @@ html, body {
   .bp-title h1 { font-size: 14px; }
   .leaflet-bar.bp-legend { width: auto; min-width: 160px; }
   .bp-legend.is-open { width: min(290px, calc(100vw - 20px)); }
-  .bp-legend-body { max-height: max(50px, calc(min(50dvh, calc(100dvh - 315px)) - var(--bp-scroll-hint-height))); }
+  .bp-legend-body { padding-top: 4px; max-height: max(50px, calc(min(60dvh, calc(100dvh - 330px)) - var(--bp-scroll-hint-height))); }
   .bp-legend:not(.is-open) .bp-long { display: none; }
-  .bp-types label, .bp-filter { min-height: 44px; }
+  .bp-filter { min-height: 44px; }
   .bp-filter-reset { min-height: 44px; }
   .bp-legend-key-title { margin: 4px 0 3px; }
   .bp-legend-help { margin-bottom: 4px; }
-  .bp-legend-help p { margin-bottom: 0; min-height: 23px; }
-  .bp-legend-help p .bp-key-roof .bp-marker { margin-top: 3px; }
+  .bp-legend-help p { margin-bottom: 2px; min-height: 28px; }
+  .bp-legend-help p > span:first-child { min-height: 28px; align-items: center; }
+  .bp-legend-help p > .bp-key-roof { padding-top: 6px; }
+  .bp-legend-help p .bp-key-roof .bp-marker { margin-top: 0; }
   .bp-count-note { margin: 2px 0 3px; }
   .leaflet-control-attribution { font-size: 10px; }
 }

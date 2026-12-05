@@ -23,6 +23,8 @@ Production at **https://guelph.bike/**
 The map key's space totals exclude locations without a recorded capacity. Filters can be
 cleared with **Reset filters**, which shows all parking
 types, including when the initial view was configured with `types` or `covered`.
+On narrow screens, the key uses compact parking-type rows and reserves room for the
+roof icons. A scrolling cue indicates when more content remains below.
 
 ## Embedding
 
