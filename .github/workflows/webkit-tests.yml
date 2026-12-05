@@ -1,4 +1,4 @@
-name: WebKit tests
+name: WebKit and tile tests
 
 on:
   push:
@@ -30,3 +30,25 @@ jobs:
       # tests/old-drafts.spec.js runs the release filter with jq.
       - run: command -v jq || (apt-get update && apt-get install -y --no-install-recommends jq)
       - run: npm run test:webkit
+
+  tiles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PLANETILER_JAR: build/planetiler.jar
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Get Planetiler
+        # Keep the version and checksum in sync with tiles.yml and deploy.yml.
+        run: |
+          mkdir -p build
+          curl -sSfL -o build/planetiler.jar https://github.com/onthegomap/planetiler/releases/download/v0.10.2/planetiler.jar
+          echo "f310bd0413e2e4512b27f4046d418664e8e1d3bf31603c2a70e23de06c167e4d  build/planetiler.jar" | sha256sum -c -
+      - run: npm run test:tiles
