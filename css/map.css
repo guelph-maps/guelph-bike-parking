@@ -4,6 +4,7 @@
   --bp-line: #e2e8f0;
   --bp-panel: #ffffff;
   --bp-accent: #0f766e;
+  --bp-cluster-core: #315f5b;
   --bp-radius: 10px;
   --bp-shadow: 0 1px 3px rgba(15, 23, 42, .18), 0 4px 14px rgba(15, 23, 42, .12);
   --bp-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -47,7 +48,7 @@ html, body {
   background: var(--c);
   color: #fff;
   border: 2px solid #fff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, .35);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .2);
   display: grid;
   place-items: center;
   transition: transform .12s ease;
@@ -69,7 +70,7 @@ html, body {
   font: 700 12px/16px var(--bp-font);
   text-align: center;
   font-variant-numeric: tabular-nums;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, .25);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .15);
 }
 .bp-badge-unknown { color: #64748b; font-weight: 600; }
 
@@ -84,7 +85,7 @@ html, body {
 /* Several nearby spots of one type: the pin with a second one peeking out
    bottom left, clear of the badge. */
 .bp-marker.bp-stack {
-  box-shadow: -4px 4px 0 -2px var(--c), -4px 4px 0 0 #fff, -4px 5px 5px rgba(0, 0, 0, .35);
+  box-shadow: -4px 4px 0 -2px var(--c), -4px 4px 0 0 #fff, -4px 5px 5px rgba(0, 0, 0, .2);
 }
 
 .bp-mixed svg { filter: drop-shadow(0 0 1.5px rgba(15, 23, 42, .9)); }
@@ -93,10 +94,10 @@ html, body {
 .bp-cluster {
   position: relative;
   box-sizing: border-box;
-  padding: 5px;
+  padding: 4px;
   border-radius: 50%;
   border: 2px solid #fff;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, .3);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .2);
 }
 .bp-cluster .bp-roof { top: -13px; left: 50%; margin-left: -19px; --c: var(--bp-accent); }
 .bp-cluster-core {
@@ -104,7 +105,7 @@ html, body {
   height: 100%;
   box-sizing: border-box;
   border-radius: 50%;
-  background: rgba(15, 118, 110, .95);
+  background: var(--bp-cluster-core);
   color: #fff;
   border: 2px solid #fff;
   display: flex;
@@ -235,6 +236,7 @@ html, body {
 /* ---- Legend / filter panel ------------------------------------------------ */
 
 .leaflet-bar.bp-legend {
+  --bp-scroll-hint-height: 30px;
   background: var(--bp-panel);
   border: 0;
   border-radius: var(--bp-radius);
@@ -266,6 +268,7 @@ html, body {
   font-size: 12px;
   color: var(--bp-muted);
   font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 .bp-legend-filtered {
   margin-left: auto;
@@ -291,12 +294,51 @@ html, body {
   display: none;
   border-top: 1px solid var(--bp-line);
   padding: 8px 12px 10px;
-  max-height: calc(100dvh - 190px);
+  max-height: max(50px, calc(min(55dvh, calc(100dvh - 315px)) - var(--bp-scroll-hint-height)));
   overflow-y: auto;
 }
 .bp-legend.is-open .bp-legend-body { display: block; }
+.bp-scroll-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: var(--bp-scroll-hint-height);
+  background: var(--bp-panel);
+  border-top: 1px solid var(--bp-line);
+  color: var(--bp-muted);
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.bp-scroll-hint[hidden] { display: none; }
+.bp-scroll-hint span {
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg) translate(-1px, -1px);
+}
 
-.bp-legend-help { margin: 0 0 6px; font-size: 12px; color: var(--bp-muted); line-height: 1.35; }
+.bp-filter-row { display: flex; align-items: center; gap: 8px; }
+.bp-filter { flex: 1; }
+.bp-filter-reset {
+  border: 0;
+  padding: 6px 0;
+  background: none;
+  color: var(--bp-accent);
+  cursor: pointer;
+  font: 600 12px var(--bp-font);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.bp-filter-reset:focus-visible { outline: 2px solid var(--bp-accent); outline-offset: 2px; }
+.bp-filter-summary, .bp-count-note { margin: 4px 0 8px; font-size: 12px; line-height: 1.4; color: var(--bp-muted); }
+.bp-count-note { font-style: italic; }
+.bp-filter-summary:empty { display: none; }
+.bp-type-heading { display: flex; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid var(--bp-line); font-size: 12px; font-weight: 600; }
+.bp-legend-key-title { margin: 8px 0 6px; font-size: 13px; font-weight: 600; }
+.bp-legend-help { margin: 0 0 8px; font-size: 12px; color: var(--bp-muted); line-height: 1.35; }
 .bp-legend-help p { display: flex; align-items: center; gap: 8px; margin: 0 0 5px; }
 .bp-legend-help p > span:first-child { flex: none; width: 30px; display: flex; justify-content: center; }
 .bp-key-badge {
@@ -308,7 +350,7 @@ html, body {
 /* The pin's roof scaled down with it (22/34). */
 .bp-key-roof .bp-roof { top: -7.3px; left: -2.8px; width: 24.6px; height: 12.3px; }
 .bp-key-stack .bp-marker {
-  box-shadow: -3px 3px 0 -1.5px var(--c), -3px 3px 0 0 #fff, -2px 3px 3px rgba(0, 0, 0, .3);
+  box-shadow: -3px 3px 0 -1.5px var(--c), -3px 3px 0 0 #fff, -2px 3px 3px rgba(0, 0, 0, .2);
 }
 .bp-key-cluster {
   display: flex; width: 26px; height: 26px; box-sizing: border-box; padding: 3px; border-radius: 50%;
@@ -316,7 +358,7 @@ html, body {
 }
 .bp-key-cluster b {
   flex: 1; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid #fff;
-  background: rgba(15, 118, 110, .95); color: #fff; font: 700 9px var(--bp-font);
+  background: var(--bp-cluster-core); color: #fff; font: 700 9px var(--bp-font);
 }
 
 .bp-types { list-style: none; margin: 0; padding: 0; }
@@ -332,8 +374,6 @@ html, body {
 .bp-type-label { flex: 1; }
 .bp-type-count { font-size: 12px; color: var(--bp-muted); font-variant-numeric: tabular-nums; }
 .bp-types li:has(input:not(:checked)) .bp-swatch { opacity: .35; }
-
-.bp-filter { border-top: 1px solid var(--bp-line); margin-top: 4px; padding-top: 4px; }
 
 .bp-swatch {
   flex: none;
@@ -412,9 +452,32 @@ html, body {
 @media (max-width: 480px) {
   .bp-title h1 { font-size: 14px; }
   .leaflet-bar.bp-legend { width: auto; min-width: 160px; }
-  .bp-legend.is-open { width: calc(100vw - 20px); }
+  .bp-legend.is-open { width: min(290px, calc(100vw - 20px)); }
+  .bp-legend-body { max-height: max(50px, calc(min(50dvh, calc(100dvh - 315px)) - var(--bp-scroll-hint-height))); }
   .bp-legend:not(.is-open) .bp-long { display: none; }
+  .bp-types label, .bp-filter { min-height: 44px; }
+  .bp-filter-reset { min-height: 44px; }
+  .bp-legend-key-title { margin: 4px 0 3px; }
+  .bp-legend-help { margin-bottom: 4px; }
+  .bp-legend-help p { margin-bottom: 0; min-height: 23px; }
+  .bp-legend-help p .bp-key-roof .bp-marker { margin-top: 3px; }
+  .bp-count-note { margin: 2px 0 3px; }
   .leaflet-control-attribution { font-size: 10px; }
+}
+
+@media (max-height: 500px) and (min-width: 600px) {
+  .leaflet-bar.bp-legend.is-open { width: 490px; }
+  .bp-legend-body { max-height: calc(100dvh - 110px); }
+  .bp-legend-content { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
+  .bp-source { grid-column: 1 / -1; }
+  .leaflet-control-container:has(.bp-legend.is-open) .leaflet-bottom.leaflet-right > :not(.leaflet-control-attribution) {
+    position: relative;
+    right: 490px;
+  }
+}
+
+@media (max-height: 500px) and (min-width: 600px) and (pointer: coarse) {
+  .bp-types label, .bp-filter, .bp-filter-reset { min-height: 44px; }
 }
 
 /* Layers button icon, so Leaflet's PNG sprite isn't needed. */

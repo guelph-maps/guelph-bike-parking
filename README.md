@@ -20,6 +20,10 @@ Production at **https://guelph.bike/**
 - **Embed code generator:** `embed.html`
 - **Data:** generated into `data/` from [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL)
 
+The map key's space totals exclude locations without a recorded capacity. Filters can be
+cleared with **Reset filters**, which shows all parking
+types, including when the initial view was configured with `types` or `covered`.
+
 ## Embedding
 
 Open `embed.html` on the published site to choose options and copy the code. The

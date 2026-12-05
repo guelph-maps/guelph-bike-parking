@@ -62,3 +62,52 @@ test('single-type stacks expose their cluster description', async ({ page }) => 
     exact: true
   })).toBeVisible();
 });
+
+test('summarises and resets filters while excluding unknown capacities from totals', async ({ page }) => {
+  await showParking(page, [
+    { type: 'stands', capacity: 4 },
+    { type: 'rack', capacity: 3, covered: 'yes' },
+    { type: 'rack', capacity: null }
+  ], '&cluster=0');
+  await page.locator('.bp-legend-toggle').click();
+
+  const covered = page.getByRole('checkbox', { name: 'Covered or indoor only' });
+  const rack = page.getByRole('checkbox', { name: /^Rack / });
+  await expect(page.locator('.bp-legend-total')).toHaveText('7 spaces');
+  await expect(page.locator('.bp-type-heading')).toContainText('Spaces');
+  await expect(page.locator('#bp-count-note')).toHaveText('Totals exclude spaces with unknown capacity');
+  await expect(page.locator('#bp-count-note')).toHaveCSS('font-style', 'italic');
+  await expect(page.locator('.bp-types li[data-type="rack"] .bp-type-count')).toHaveAttribute('title', '2 locations, 3 spaces');
+  await expect(rack).toHaveAttribute('aria-describedby', 'bp-count-note');
+  await covered.focus();
+  await covered.press('Space');
+  await rack.uncheck();
+  await expect(page.locator('.bp-filter-summary')).toHaveText('Covered or indoor only. Hidden types: Rack.');
+  await expect(page.locator('.bp-legend-total')).toHaveText('0 spaces');
+  await expect(page.locator('.bp-legend-filtered')).toBeVisible();
+
+  const reset = page.getByRole('button', { name: 'Reset filters' });
+  await reset.focus();
+  await reset.press('Enter');
+  await expect(covered).not.toBeChecked();
+  await expect(covered).toBeFocused();
+  await expect(rack).toBeChecked();
+  await expect(reset).toBeHidden();
+  await expect(page.locator('.bp-filter-summary')).toBeEmpty();
+  await expect(page.locator('.bp-legend-total')).toHaveText('7 spaces');
+  await expect(page.getByRole('button', { name: 'Rack, capacity not recorded', exact: true })).toBeVisible();
+});
+
+test('reset clears filters supplied by the initial URL', async ({ page }) => {
+  await showParking(page, [
+    { type: 'stands', capacity: 4 },
+    { type: 'rack', capacity: 3, covered: 'yes' }
+  ], '&cluster=0&types=rack&covered=1');
+  await page.locator('.bp-legend-toggle').click();
+  await expect(page.locator('.bp-filter-summary')).toContainText('Covered or indoor only');
+  await expect(page.locator('.bp-filter-summary')).toContainText('Bike stands');
+  await expect(page.locator('.bp-legend-total')).toHaveText('3 spaces');
+  await page.getByRole('button', { name: 'Reset filters' }).click();
+  await expect(page.locator('.bp-legend-total')).toHaveText('7 spaces');
+  await expect(page.getByRole('checkbox', { name: /^Bike stands / })).toBeChecked();
+});
