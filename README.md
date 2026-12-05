@@ -20,6 +20,13 @@ Production at **https://guelph.bike/**
 - **Embed code generator:** `embed.html`
 - **Data:** generated into `data/` from [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL)
 
+The map key's space totals exclude locations without a recorded capacity. Filters can be
+cleared with **Reset filters**, which shows all parking
+types, including when the initial view was configured with `types` or `covered`.
+The key uses a compact coverage filter without a separate capacity disclaimer.
+On narrow screens, it uses compact parking-type rows and reserves room for the
+roof icons. A scrolling cue indicates when more content remains below.
+
 ## Embedding
 
 Open `embed.html` on the published site to choose options and copy the code. The

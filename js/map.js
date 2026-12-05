@@ -326,38 +326,76 @@
           '<span class="bp-legend-total"></span>' +
           '<span class="bp-chevron" aria-hidden="true"></span>' +
         '</button>' +
-        '<div class="bp-legend-body" id="bp-legend-body">' +
-          '<div class="bp-legend-help">' +
-            '<p><span><span class="bp-key-badge">8</span></span><span>how many bikes fit (<b>?</b> = not recorded yet)</span></p>' +
-            '<p><span class="bp-key-roof"><span class="bp-marker" style="--c:' + T.list[0].color + '">' + roof(true) +
-              T.svg(T.list[0], 14) + '</span></span><span>all spots covered or indoor</span></p>' +
-            '<p><span class="bp-key-roof"><span class="bp-marker" style="--c:' + T.list[0].color + '">' + roof('some') +
-              T.svg(T.list[0], 14) + '</span></span><span>some spots covered</span></p>' +
-            '<p><span class="bp-key-stack"><span class="bp-marker" style="--c:' + T.list[0].color + '">' + T.svg(T.list[0], 14) + '</span></span>' +
-              '<span>several spots of one type, spaces added up</span></p>' +
-            '<p><span><span class="bp-key-cluster"><b>42</b></span></span><span>mixed types nearby, colours show the mix; zoom in for each spot</span></p>' +
+        '<div class="bp-legend-body" id="bp-legend-body"><div class="bp-legend-content">' +
+          '<div class="bp-legend-symbols">' +
+          '<div class="bp-filter-row">' +
+            '<label class="bp-filter"><input type="checkbox" class="bp-covered"> Covered or indoor only</label>' +
+            '<button type="button" class="bp-filter-reset" hidden>Reset filters</button>' +
           '</div>' +
+          '<p class="bp-filter-summary" aria-live="polite"></p>' +
+          '<p class="bp-legend-key-title">Map symbols</p>' +
+          '<div class="bp-legend-help">' +
+            '<p><span><span class="bp-key-badge">8</span></span><span>Bike capacity</span></p>' +
+            '<p><span class="bp-key-roof"><span class="bp-marker" style="--c:' + T.list[0].color + '">' + roof(true) +
+              T.svg(T.list[0], 14) + '</span></span><span>All covered or indoors</span></p>' +
+            '<p><span class="bp-key-roof"><span class="bp-marker" style="--c:' + T.list[0].color + '">' + roof('some') +
+              T.svg(T.list[0], 14) + '</span></span><span>Some covered</span></p>' +
+            '<p><span class="bp-key-stack"><span class="bp-marker" style="--c:' + T.list[0].color + '">' + T.svg(T.list[0], 14) + '</span></span>' +
+              '<span>Spaces of same type</span></p>' +
+            '<p><span><span class="bp-key-cluster"><b>42</b></span></span><span>Mixed types, zoom for details</span></p>' +
+          '</div>' +
+          '</div>' +
+          '<div class="bp-legend-types">' +
+          '<div class="bp-type-heading"><span>Parking type</span><span>Spaces</span></div>' +
           '<ul class="bp-types"></ul>' +
-          '<label class="bp-filter"><input type="checkbox" class="bp-covered"> Covered or indoor only</label>' +
+          '</div>' +
           '<p class="bp-source"></p>' +
-        '</div>';
+        '</div></div>' +
+        '<div class="bp-scroll-hint" aria-hidden="true" hidden>Scroll for more <span></span></div>';
       L.DomEvent.disableClickPropagation(el);
       L.DomEvent.disableScrollPropagation(el);
 
       var toggle = el.querySelector('.bp-legend-toggle');
       this._el = el;
+      var body = el.querySelector('.bp-legend-body');
+      L.DomEvent.on(body, 'scroll', this.updateScrollHint, this);
+      L.DomEvent.on(window, 'resize', this.updateScrollHint, this);
+      if (window.ResizeObserver) {
+        this._scrollObserver = new ResizeObserver(this.updateScrollHint.bind(this));
+        this._scrollObserver.observe(body);
+        this._scrollObserver.observe(el.querySelector('.bp-legend-content'));
+      }
       this.setOpen(legendMode === 'open');
       L.DomEvent.on(toggle, 'click', function () { this.setOpen(!this._open); }, this);
 
       var covered = el.querySelector('.bp-covered');
       covered.checked = coveredOnly;
       L.DomEvent.on(covered, 'change', function () { coveredOnly = covered.checked; refresh(); });
+      L.DomEvent.on(el.querySelector('.bp-filter-reset'), 'click', function () {
+        coveredOnly = false;
+        covered.checked = false;
+        T.list.forEach(function (t) { enabledTypes[t.key] = true; });
+        el.querySelectorAll('.bp-types input').forEach(function (input) { input.checked = true; });
+        refresh();
+        covered.focus();
+      });
       return el;
+    },
+    onRemove: function () {
+      L.DomEvent.off(window, 'resize', this.updateScrollHint, this);
+      if (this._scrollObserver) this._scrollObserver.disconnect();
     },
     setOpen: function (open) {
       this._open = open;
       this._el.classList.toggle('is-open', open);
       this._el.querySelector('.bp-legend-toggle').setAttribute('aria-expanded', open);
+      this.updateScrollHint();
+    },
+    updateScrollHint: function () {
+      var body = this._el.querySelector('.bp-legend-body');
+      var content = this._el.querySelector('.bp-legend-content');
+      this._el.querySelector('.bp-scroll-hint').hidden = !this._open ||
+        content.getBoundingClientRect().bottom <= body.getBoundingClientRect().bottom + 1;
     },
     build: function (stats) {
       var ul = this._el.querySelector('.bp-types');
@@ -404,13 +442,20 @@
       this._el.querySelectorAll('.bp-types li').forEach(function (li) {
         var s = per[li.dataset.type];
         li.querySelector('.bp-type-count').textContent = s ? fmt.format(s.spaces || 0) : '–';
-        li.querySelector('.bp-type-count').title = s ? plural(s.n, 'location') + ', ' + plural(s.spaces, 'known space') : '';
+        li.querySelector('.bp-type-count').title = s ? plural(s.n, 'location') + ', ' + plural(s.spaces, 'space') : '';
       });
       // Make it obvious when the totals (and the map) leave some parking out.
-      var filtered = coveredOnly || T.list.some(function (t) { return !enabledTypes[t.key]; });
+      var hiddenTypes = T.list.filter(function (t) { return !enabledTypes[t.key]; });
+      var filtered = coveredOnly || hiddenTypes.length > 0;
       this._el.querySelector('.bp-legend-filtered').hidden = !filtered;
+      this._el.querySelector('.bp-filter-reset').hidden = !filtered;
+      var summary = [];
+      if (coveredOnly) summary.push('Covered or indoor only');
+      if (hiddenTypes.length) summary.push('Hidden types: ' + hiddenTypes.map(function (t) { return t.label; }).join(', '));
+      this._el.querySelector('.bp-filter-summary').textContent = summary.join('. ') + (filtered ? '.' : '');
       this._el.querySelector('.bp-legend-total').textContent = fmt.format(spaces) + ' spaces';
       this._el.querySelector('.bp-legend-total').title = plural(shown.length, 'location');
+      this.updateScrollHint();
     }
   });
 
