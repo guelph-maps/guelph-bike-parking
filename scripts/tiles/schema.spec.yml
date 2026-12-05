@@ -49,6 +49,54 @@ examples:
     allow_extra_tags: false
     tags: { class: secondary, bike_lane: lane, bike_left: lane, oneway: -1 }
 
+- name: plain cycleway=lane on a roundabout without oneway is on the right
+  input:
+    source: osm
+    geometry: line
+    tags: { highway: residential, junction: roundabout, cycleway: lane }
+  output:
+    layer: transportation
+    geometry: line
+    at_zoom: 14
+    allow_extra_tags: false
+    tags: { class: minor, bike_lane: lane, bike_right: lane }
+
+- name: plain cycleway=lane on a motorway ramp without oneway is on the right
+  input:
+    source: osm
+    geometry: line
+    tags: { highway: motorway_link, cycleway: lane }
+  output:
+    layer: transportation
+    geometry: line
+    at_zoom: 14
+    allow_extra_tags: false
+    tags: { class: motorway, link: true, bike_lane: lane, bike_right: lane }
+
+- name: explicit oneway=no overrides the roundabout default
+  input:
+    source: osm
+    geometry: line
+    tags: { highway: residential, junction: roundabout, oneway: "no", cycleway: lane }
+  output:
+    layer: transportation
+    geometry: line
+    at_zoom: 14
+    allow_extra_tags: false
+    tags: { class: minor, bike_lane: lane, bike_left: lane, bike_right: lane }
+
+- name: contraflow lane on an implicitly one-way road is on the left
+  input:
+    source: osm
+    geometry: line
+    tags: { highway: residential, junction: roundabout, cycleway: opposite_lane }
+  output:
+    layer: transportation
+    geometry: line
+    at_zoom: 14
+    allow_extra_tags: false
+    tags: { class: minor, bike_lane: lane, bike_left: lane }
+
 - name: contraflow lane runs on the left of a one-way street
   input:
     source: osm

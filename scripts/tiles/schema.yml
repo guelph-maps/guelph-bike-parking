@@ -25,7 +25,14 @@ definitions:
   bike_track: &bike_track [ track, opposite_track ]
   bike_lanes: &bike_lanes [ lane, opposite_lane, buffered_lane ]
   bike_shared: &bike_shared [ shared_lane, share_busway, opposite_share_busway ]
-  oneway_fwd: &oneway_fwd [ "yes", "1", "true" ]
+  # Only for lane placement: default motorways, ramps, and roundabouts to forward
+  # traffic when there is no explicit oneway tag.
+  not_oneway_fwd: &not_oneway_fwd
+    __not__:
+      oneway: [ "yes", "1", "true" ]
+      __all__:
+      - { __not__: { oneway: __any__ } }
+      - { highway: [ motorway, motorway_link ], junction: roundabout }
   # The most specific key wins: cycleway:left/right, then cycleway:both, then cycleway.
   no_left_key: &no_left_key { __not__: { cycleway:left: __any__ } }
   no_right_key: &no_right_key { __not__: { cycleway:right: __any__ } }
@@ -309,17 +316,17 @@ layers:
         value: shoulder
       - if: { __all__: [ *no_left_key, { cycleway:both: *bike_shared } ] }
         value: shared
-      - if: { __all__: [ *plain_for_left, { __not__: { oneway: *oneway_fwd } }, { cycleway: track } ] }
+      - if: { __all__: [ *plain_for_left, *not_oneway_fwd, { cycleway: track } ] }
         value: track
       - if: { __all__: [ *plain_for_left, { __not__: { oneway: "-1" } }, { cycleway: opposite_track } ] }
         value: track
-      - if: { __all__: [ *plain_for_left, { __not__: { oneway: *oneway_fwd } }, { cycleway: [ lane, buffered_lane ] } ] }
+      - if: { __all__: [ *plain_for_left, *not_oneway_fwd, { cycleway: [ lane, buffered_lane ] } ] }
         value: lane
       - if: { __all__: [ *plain_for_left, { __not__: { oneway: "-1" } }, { cycleway: opposite_lane } ] }
         value: lane
-      - if: { __all__: [ *plain_for_left, { __not__: { oneway: *oneway_fwd } }, { cycleway: shoulder } ] }
+      - if: { __all__: [ *plain_for_left, *not_oneway_fwd, { cycleway: shoulder } ] }
         value: shoulder
-      - if: { __all__: [ *plain_for_left, { __not__: { oneway: *oneway_fwd } }, { cycleway: [ shared_lane, share_busway ] } ] }
+      - if: { __all__: [ *plain_for_left, *not_oneway_fwd, { cycleway: [ shared_lane, share_busway ] } ] }
         value: shared
       - if: { __all__: [ *plain_for_left, { __not__: { oneway: "-1" } }, { cycleway: opposite_share_busway } ] }
         value: shared
@@ -345,17 +352,17 @@ layers:
         value: shared
       - if: { __all__: [ *plain_for_right, { __not__: { oneway: "-1" } }, { cycleway: track } ] }
         value: track
-      - if: { __all__: [ *plain_for_right, { __not__: { oneway: *oneway_fwd } }, { cycleway: opposite_track } ] }
+      - if: { __all__: [ *plain_for_right, *not_oneway_fwd, { cycleway: opposite_track } ] }
         value: track
       - if: { __all__: [ *plain_for_right, { __not__: { oneway: "-1" } }, { cycleway: [ lane, buffered_lane ] } ] }
         value: lane
-      - if: { __all__: [ *plain_for_right, { __not__: { oneway: *oneway_fwd } }, { cycleway: opposite_lane } ] }
+      - if: { __all__: [ *plain_for_right, *not_oneway_fwd, { cycleway: opposite_lane } ] }
         value: lane
       - if: { __all__: [ *plain_for_right, { __not__: { oneway: "-1" } }, { cycleway: shoulder } ] }
         value: shoulder
       - if: { __all__: [ *plain_for_right, { __not__: { oneway: "-1" } }, { cycleway: [ shared_lane, share_busway ] } ] }
         value: shared
-      - if: { __all__: [ *plain_for_right, { __not__: { oneway: *oneway_fwd } }, { cycleway: opposite_share_busway } ] }
+      - if: { __all__: [ *plain_for_right, *not_oneway_fwd, { cycleway: opposite_share_busway } ] }
         value: shared
     - key: surface
       value:
