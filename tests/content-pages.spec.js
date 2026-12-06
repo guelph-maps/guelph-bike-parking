@@ -71,6 +71,12 @@ for (const { path, current } of contentPages) {
     }
 
     const footer = page.getByRole('contentinfo');
+    expect((await footer.boundingBox()).height).toBeLessThanOrEqual(120);
+    for (const name of ['Mastodon (placeholder)', 'Bluesky']) {
+      const { width, height } = await footer.getByRole('link', { name, exact: true }).boundingBox();
+      expect(width).toBeGreaterThanOrEqual(44);
+      expect(height).toBeGreaterThanOrEqual(44);
+    }
     await footer.getByRole('link', { name: 'Privacy', exact: true }).focus();
     for (const name of ['Source code', 'hello@guelph.bike', 'Mastodon (placeholder)', 'Bluesky', 'OpenStreetMap contributors']) {
       await page.keyboard.press('Tab');

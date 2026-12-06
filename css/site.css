@@ -29,3 +29,8 @@ a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-rad
 .footer-credit { margin: 0; font-size: 14px; }
 .footer-credit a { color: var(--muted); text-underline-offset: 2px; }
 .footer-credit a:hover { color: var(--ink); }
+
+@media (max-width: 480px) {
+  .site-footer > div { row-gap: 0; padding-bottom: 12px; }
+  .footer-links:not(.footer-contact) a { min-height: 32px; }
+}
