@@ -161,26 +161,40 @@ the data file from `file://`.
 
 ## Tests
 
-The browser-cache tests run in Playwright WebKit, the engine shared with Safari. They
-check that streamed PMTiles range requests and offline downloads use `no-store`,
-and that saving a new offline copy removes the outdated one. PMTiles responses are
-mocked; this is WebKit coverage, not a test of the Safari app, iOS Safari or live hosting.
+The same Playwright suite runs in WebKit (Safari), Firefox (Gecko), and Chromium
+(Chrome). The browser-cache tests check that streamed PMTiles range requests and
+offline downloads use `no-store`, and that saving a new offline copy removes the
+outdated one. PMTiles responses are mocked; these tests cover the browser engines
+rather than the installed Safari, Firefox, or Chrome apps or live hosting.
 
 Run locally with Node.js 22. The tests start their own Node.js static server; Python
 is not required.
 
 ```sh
 npm ci
-npx playwright install --with-deps webkit
-npm run test:webkit
+npx playwright install --with-deps webkit firefox chromium
+npm test
 ```
 
-The [WebKit workflow](.github/workflows/webkit-tests.yml) runs on pushes to `main`,
-pull requests and manual dispatch, using Node.js 22 inside the Playwright Docker
-image. Keep the image version in sync with the Playwright version in
-`package-lock.json`. The container supplies browser system dependencies;
-`npx playwright install webkit` reuses its browser or downloads the matching version
-if needed, without `--with-deps`.
+To run one browser, install that browser and use its matching command:
+
+```sh
+npm run test:webkit
+npm run test:firefox
+npm run test:chromium
+```
+
+The [WebKit](.github/workflows/webkit-tests.yml),
+[Firefox](.github/workflows/firefox-tests.yml), and
+[Chromium](.github/workflows/chromium-tests.yml) workflows each run the same suite
+on pushes to `main`, pull requests and manual dispatch, using Node.js 22 inside the
+Playwright Docker image. Keep the image version in sync with the Playwright version
+in `package-lock.json`. The container supplies browser system dependencies;
+`npx playwright install <browser>` reuses its browser or downloads the matching
+version if needed, without `--with-deps`.
+
+Firefox CI runs with `xvfb-run` and `--headed` to provide a virtual display for the
+map's WebGL renderer.
 
 New pull-request runs cancel older runs for the same PR. Every `main` and manually
 dispatched run is preserved, including pending runs.
