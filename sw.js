@@ -23,7 +23,7 @@ var APP_FILES = [
   'index.html',
   'parking/',
   'parking/index.html',
-  'css/map.css',
+  'css/map.css?root-paths=1',
   'js/types.js',
   // Match index.html so an older worker cannot serve scripts with page-relative paths.
   'js/basemap.js?root-paths=1',

@@ -47,13 +47,13 @@ for (const path of ['/', '/parking/']) {
   });
 }
 
-test('loads /parking/ on the first visit with scripts cached by the previous release', async ({ page, baseURL }) => {
+test('loads /parking/ on the first visit with scripts and styles cached by the previous release', async ({ page, baseURL }) => {
   await page.goto('/tests/fixtures/basemap-cache.html');
   await page.evaluate(async () => { await navigator.serviceWorker.register('/sw.js'); });
   await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL))
     .toBe(`${baseURL}/sw.js`);
 
-  // Use the real cache-first fetch handler with only the old script URLs cached.
+  // Use the real cache-first fetch handler with the previous asset URLs cached.
   await page.evaluate(async () => {
     const name = (await caches.keys()).find(key => key.startsWith('app-'));
     if (!name) throw new Error('Expected the active worker to have an app cache');
@@ -63,6 +63,9 @@ test('loads /parking/ on the first visit with scripts cached by the previous rel
       `throw new Error('Loaded stale ${script}.js');`,
       { headers: { 'Content-Type': 'text/javascript' } }
     ))));
+    await cache.put('/css/map.css', new Response('#bp-title { display: none !important; }', {
+      headers: { 'Content-Type': 'text/css' }
+    }));
   });
 
   const errors = [];
@@ -70,6 +73,7 @@ test('loads /parking/ on the first visit with scripts cached by the previous rel
   const response = await page.goto('/parking/?legend=closed' + mapPosition);
   expect(response.ok()).toBe(true);
   expect(errors).toEqual([]);
+  await expect(page.getByRole('heading', { name: 'Guelph Bike Parking' })).toBeVisible();
   await expect(page.locator(markers).first()).toBeVisible();
 });
 

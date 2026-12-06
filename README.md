@@ -7,10 +7,11 @@ are grouped and their spaces added up: spots of one type show as a stacked pin o
 type, mixed ones in the colours of the types they contain, and a group gets the roof if
 any spot in it is covered. Private parking
 (`access=private`) is left off. The map can be embedded in other websites, such as
-GCAT's, with an `<iframe>`. It works with no signal: the whole city's bike map is
-saved on the device (about 2.4 MB).
+GCAT's, with an `<iframe>`. The standalone map works with no signal after the
+whole city's bike map is saved on the device (about 2.4 MB).
 
-Parking map at **https://guelph.bike/parking/**, also served at **https://guelph.bike/**.
+Production at **https://guelph.bike/**. This version serves the parking map at
+both `/` and `/parking/`.
 
 - **Map:** both addresses use `index.html`: our own cycling base map, address search, filter by rack type or
   covered, city boundary, optional cycling-route overlay, "my location", full-screen
@@ -29,24 +30,35 @@ roof icons. A scrolling cue indicates when more content remains below.
 
 ## Embedding
 
-Open `embed.html` on the published site to choose options and copy the code. The
-basic version:
+Use the following `/parking/` embed after an app release containing this change
+is deployed to **production**. A beta deployment or merge to `main` does not
+enable that production address. Until then, keep using `https://guelph.bike/`.
+Existing embeds that point to `/` still work.
 
 ```html
 <iframe src="https://guelph.bike/parking/"
         title="Map of bike parking in Guelph"
         width="100%" height="500" style="border:0;max-width:100%;"
-        loading="lazy" allow="geolocation; fullscreen" allowfullscreen></iframe>
+        loading="lazy" allow="geolocation; fullscreen" allowfullscreen
+        referrerpolicy="strict-origin-when-cross-origin"></iframe>
 <p><a href="https://guelph.bike/parking/">Guelph bike parking map</a>, with data from OpenStreetMap</p>
 ```
+
+To customize the embed, open [the embed generator](https://guelph.bike/embed.html),
+choose your options, and copy the code. The generator still uses `/`. Change the
+iframe's `src` and the fallback link's `href` to use `/parking/`, keeping any query
+parameters and position fragment.
 
 Keep the link under the map: it gives search engines a crawlable link back to the map,
 and provides a fallback for visitors when the iframe is blocked.
 
 Inside an iframe the map switches to a compact layout on its own: the key starts
-collapsed, scroll-wheel zoom waits for a click so it doesn't take over page scrolling,
-and a link opens the full map in a new tab. `allow="geolocation; fullscreen"` lets the
-"my location" and full-screen buttons work.
+collapsed by default, and scroll-wheel zoom waits for a click or focus. The
+**Guelph bike parking ↗** link opens the full map at the same address in a new
+tab, keeping the URL options (except `embed`) and the starting position fragment.
+`allow="geolocation; fullscreen"` lets the "my location" and full-screen buttons
+work where supported. Embedded maps stream tiles instead of saving the whole
+basemap automatically. Open the full map to save it for offline use.
 
 URL parameters:
 
@@ -61,6 +73,10 @@ URL parameters:
 | `routes=1` | Show signed cycling routes from OpenStreetMap on top |
 | `search=0` | Hide the address search box |
 | `embed` | `1` forces the compact layout, `0` turns it off inside an iframe |
+
+You can also set the starting view with `#zoom/lat/lng`, for example
+`/parking/?legend=open#16/43.5446/-80.2489`. If both `lat` and `lng` are set in
+the query, they take precedence over the fragment.
 
 ## Data
 
@@ -156,6 +172,10 @@ npx http-server -c-1 .
 In a source checkout, `parking/index.html` is a symlink to `index.html`. The
 deployment build publishes both as regular files. To preview that output
 instead, run `scripts/build-site.sh HEAD HEAD` and serve `_site/`.
+
+Windows checkouts need Git symlink support (for example, Developer Mode with
+`core.symlinks=true`). Otherwise `parking/index.html` is checked out as a text
+file, and `/parking/` previews and tests cannot load the map.
 
 Python's `http.server` doesn't support range requests, so the bike map only shows up
 there once the whole file has been saved.
