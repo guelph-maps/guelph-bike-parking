@@ -10,9 +10,9 @@ any spot in it is covered. Private parking
 GCAT's, with an `<iframe>`. It works with no signal: the whole city's bike map is
 saved on the device (about 2.4 MB).
 
-Production at **https://guelph.bike/**
+Parking map at **https://guelph.bike/parking/**, also served at **https://guelph.bike/**.
 
-- **Map:** `index.html`: our own cycling base map, address search, filter by rack type or
+- **Map:** both addresses use `index.html`: our own cycling base map, address search, filter by rack type or
   covered, city boundary, optional cycling-route overlay, "my location", full-screen
   button, and an About panel behind the title (or its "i") that also gives the version and
   its release date, "Update now" when a newer one is ready (the "i" gets a dot), and
@@ -33,11 +33,11 @@ Open `embed.html` on the published site to choose options and copy the code. The
 basic version:
 
 ```html
-<iframe src="https://guelph.bike/"
+<iframe src="https://guelph.bike/parking/"
         title="Map of bike parking in Guelph"
         width="100%" height="500" style="border:0;max-width:100%;"
         loading="lazy" allow="geolocation; fullscreen" allowfullscreen></iframe>
-<p><a href="https://guelph.bike/">Guelph bike parking map</a>, with data from OpenStreetMap</p>
+<p><a href="https://guelph.bike/parking/">Guelph bike parking map</a>, with data from OpenStreetMap</p>
 ```
 
 Keep the link under the map: it gives search engines a crawlable link back to the map,
@@ -150,8 +150,12 @@ the PMTiles file before it's saved), for example:
 
 ```sh
 npx http-server -c-1 .
-# open http://localhost:8080
+# open http://localhost:8080/ or http://localhost:8080/parking/
 ```
+
+In a source checkout, `parking/index.html` is a symlink to `index.html`. The
+deployment build publishes both as regular files. To preview that output
+instead, run `scripts/build-site.sh HEAD HEAD` and serve `_site/`.
 
 Python's `http.server` doesn't support range requests, so the bike map only shows up
 there once the whole file has been saved.
@@ -161,10 +165,11 @@ the data file from `file://`.
 
 ## Tests
 
-The browser-cache tests run in Playwright WebKit, the engine shared with Safari. They
-check that streamed PMTiles range requests and offline downloads use `no-store`,
-and that saving a new offline copy removes the outdated one. PMTiles responses are
-mocked; this is WebKit coverage, not a test of the Safari app, iOS Safari or live hosting.
+The Playwright WebKit tests cover both map addresses, the compact iframe layout,
+and offline navigation. The basemap-cache tests mock PMTiles responses to check
+that streaming and downloads use `no-store` and that saving a new copy removes
+the outdated one. This is WebKit coverage, not a test of the Safari app,
+iOS Safari, or live hosting.
 
 Run locally with Node.js 22. The tests start their own Node.js static server; Python
 is not required.
