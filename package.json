@@ -2,7 +2,10 @@
   "name": "guelph-bike-parking",
   "private": true,
   "scripts": {
-    "test:webkit": "playwright test"
+    "test": "playwright test",
+    "test:webkit": "playwright test --project=webkit",
+    "test:firefox": "playwright test --project=firefox",
+    "test:chromium": "playwright test --project=chromium"
   },
   "devDependencies": {
     "@playwright/test": "1.65.0"

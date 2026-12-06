@@ -1,0 +1,32 @@
+name: Firefox tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  firefox:
+    runs-on: ubuntu-latest
+    container:
+      # Keep the Playwright image version in sync with package-lock.json.
+      image: mcr.microsoft.com/playwright:v1.65.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install firefox
+      # tests/old-drafts.spec.js runs the release filter with jq.
+      - run: command -v jq || (apt-get update && apt-get install -y --no-install-recommends jq)
+      - run: npm run test:firefox
