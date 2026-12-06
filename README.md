@@ -193,6 +193,9 @@ in `package-lock.json`. The container supplies browser system dependencies;
 `npx playwright install <browser>` reuses its browser or downloads the matching
 version if needed, without `--with-deps`.
 
+Firefox CI runs with `xvfb-run` and `--headed` to provide a virtual display for the
+map's WebGL renderer.
+
 New pull-request runs cancel older runs for the same PR. Every `main` and manually
 dispatched run is preserved, including pending runs.
 
