@@ -25,9 +25,7 @@ a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-rad
 .footer-links svg { flex: none; width: 20px; height: 20px; }
 .footer-contact { column-gap: 4px; }
 .footer-contact li:first-child { margin-right: 6px; }
-/* The final icon's visual edge aligns with the content column; its 44 px target extends into the side padding. */
 .footer-icon-link { justify-content: center; min-width: 44px; }
-.footer-contact li:last-child { margin-right: -14px; }
-.footer-credit { flex-basis: 100%; margin: 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; }
+.footer-credit { margin: 0; font-size: 14px; }
 .footer-credit a { color: var(--muted); text-underline-offset: 2px; }
 .footer-credit a:hover { color: var(--ink); }

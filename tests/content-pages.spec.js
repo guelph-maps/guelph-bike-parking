@@ -40,6 +40,18 @@ for (const { path, current } of contentPages) {
     }
   });
 
+  test(`${path} keeps the footer on one row when there is room`, async ({ page }) => {
+    await page.setViewportSize({ width: 960, height: 800 });
+    await page.goto(path);
+
+    const links = page.getByRole('contentinfo').getByRole('link');
+    const centres = await links.evaluateAll(links => links.map(link => {
+      const { top, height } = link.getBoundingClientRect();
+      return top + height / 2;
+    }));
+    expect(Math.max(...centres) - Math.min(...centres)).toBeLessThanOrEqual(2);
+  });
+
   test(`${path} works by keyboard and fits a 320 px screen`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto(path);
