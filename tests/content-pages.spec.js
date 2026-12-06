@@ -52,6 +52,25 @@ for (const { path, current } of contentPages) {
     expect(Math.max(...centres) - Math.min(...centres)).toBeLessThanOrEqual(2);
   });
 
+  test(`${path} groups the footer into two rows at 390 px`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(path);
+
+    const footer = page.getByRole('contentinfo');
+    const primaryRow = footer.locator('.footer-primary-links a');
+    const socialRow = footer.locator('.footer-social-links a, .footer-credit a');
+    const centres = await Promise.all(
+      [primaryRow, socialRow].map(row => row.evaluateAll(links => links.map(link => {
+        const { top, height } = link.getBoundingClientRect();
+        return top + height / 2;
+      })))
+    );
+    for (const rowCentres of centres) {
+      expect(Math.max(...rowCentres) - Math.min(...rowCentres)).toBeLessThanOrEqual(2);
+    }
+    expect(Math.max(...centres[0])).toBeLessThan(Math.min(...centres[1]));
+  });
+
   test(`${path} works by keyboard and fits a 320 px screen`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto(path);
@@ -71,7 +90,7 @@ for (const { path, current } of contentPages) {
     }
 
     const footer = page.getByRole('contentinfo');
-    expect((await footer.boundingBox()).height).toBeLessThanOrEqual(120);
+    expect((await footer.boundingBox()).height).toBeLessThanOrEqual(132);
     for (const name of ['Mastodon (placeholder)', 'Bluesky']) {
       const { width, height } = await footer.getByRole('link', { name, exact: true }).boundingBox();
       expect(width).toBeGreaterThanOrEqual(44);
