@@ -47,6 +47,32 @@ for (const path of ['/', '/parking/']) {
   });
 }
 
+test('loads /parking/ on the first visit with scripts cached by the previous release', async ({ page, baseURL }) => {
+  await page.goto('/tests/fixtures/basemap-cache.html');
+  await page.evaluate(async () => { await navigator.serviceWorker.register('/sw.js'); });
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL))
+    .toBe(`${baseURL}/sw.js`);
+
+  // Use the real cache-first fetch handler with only the old script URLs cached.
+  await page.evaluate(async () => {
+    const name = (await caches.keys()).find(key => key.startsWith('app-'));
+    if (!name) throw new Error('Expected the active worker to have an app cache');
+    await caches.delete(name);
+    const cache = await caches.open(name);
+    await Promise.all(['basemap', 'style', 'map'].map(script => cache.put(`/js/${script}.js`, new Response(
+      `throw new Error('Loaded stale ${script}.js');`,
+      { headers: { 'Content-Type': 'text/javascript' } }
+    ))));
+  });
+
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const response = await page.goto('/parking/?legend=closed' + mapPosition);
+  expect(response.ok()).toBe(true);
+  expect(errors).toEqual([]);
+  await expect(page.locator(markers).first()).toBeVisible();
+});
+
 test('prepares both addresses for offline use on the first visit to /parking/', async ({ page, context, baseURL }) => {
   const options = '?legend=closed&basemap=street' + mapPosition;
   await page.goto('/parking/' + options);

@@ -25,9 +25,10 @@ var APP_FILES = [
   'parking/index.html',
   'css/map.css',
   'js/types.js',
-  'js/basemap.js',
-  'js/style.js',
-  'js/map.js',
+  // Match index.html so an older worker cannot serve scripts with page-relative paths.
+  'js/basemap.js?root-paths=1',
+  'js/style.js?root-paths=1',
+  'js/map.js?root-paths=1',
   'favicon.svg',
   'manifest.webmanifest',
   'icons/icon-180.png',

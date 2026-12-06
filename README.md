@@ -166,10 +166,10 @@ the data file from `file://`.
 ## Tests
 
 The Playwright WebKit tests cover both map addresses, the compact iframe layout,
-and offline navigation. The basemap-cache tests mock PMTiles responses to check
-that streaming and downloads use `no-store` and that saving a new copy removes
-the outdated one. This is WebKit coverage, not a test of the Safari app,
-iOS Safari, or live hosting.
+offline navigation, and first visits to `/parking/` with an older app cache.
+The basemap-cache tests mock PMTiles responses to check that streaming and
+downloads use `no-store` and that saving a new copy removes the outdated one.
+This is WebKit coverage, not a test of the Safari app, iOS Safari, or live hosting.
 
 Run locally with Node.js 22. The tests start their own Node.js static server; Python
 is not required.
