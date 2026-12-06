@@ -21,6 +21,8 @@ var NETWORK_TIMEOUT = 4000;
 var APP_FILES = [
   './',
   'index.html',
+  'parking/',
+  'parking/index.html',
   'css/map.css',
   'js/types.js',
   'js/basemap.js',

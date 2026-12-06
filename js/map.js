@@ -2,9 +2,9 @@
   'use strict';
 
   var T = window.BIKE_PARKING_TYPES;
-  var DATA_URL = 'data/bike-parking.geojson';
-  var BOUNDARY_URL = 'data/guelph-boundary.geojson';
-  var ROUTES_URL = 'data/cycle-routes.geojson';
+  var DATA_URL = '/data/bike-parking.geojson';
+  var BOUNDARY_URL = '/data/guelph-boundary.geojson';
+  var ROUTES_URL = '/data/cycle-routes.geojson';
   var REPO_URL = 'https://github.com/guelph-maps/guelph-bike-parking';
   var SEARCH_BBOX = '-80.335,43.475,-80.140,43.605'; // west,south,east,north
   var GUELPH = [43.5448, -80.2482];
@@ -423,7 +423,7 @@
           'Data: ' + link('https://www.openstreetmap.org/copyright', 'OpenStreetMap') +
           (updated ? ', ' + updated : '') + '. ' +
           '<a href="#" class="bp-about-link">About &amp; corrections</a>' +
-          (embed ? '' : ' · <a href="embed.html">Embed this map</a>');
+          (embed ? '' : ' · <a href="/embed.html">Embed this map</a>');
         L.DomEvent.on(this._el.querySelector('.bp-about-link'), 'click', function (e) {
           L.DomEvent.preventDefault(e);
           showAbout();
@@ -485,7 +485,7 @@
       if (h1) h1.remove();
       var fullParams = new URLSearchParams(location.search);
       fullParams.delete('embed');
-      var full = location.pathname + (fullParams.toString() ? '?' + fullParams : '');
+      var full = location.pathname + (fullParams.toString() ? '?' + fullParams : '') + location.hash;
       el.innerHTML = '<a href="' + esc(full) + '" target="_blank" rel="noopener">Guelph bike parking <span aria-hidden="true">&#8599;</span></a>';
     } else {
       if (!h1) {
@@ -900,7 +900,7 @@
   // The service worker keeps the app, the data and viewed map tiles, so the map
   // still opens with no signal. Tell people when they're seeing a saved copy.
   var sw = 'serviceWorker' in navigator && location.protocol !== 'file:' ? navigator.serviceWorker : null;
-  var swReg = sw ? sw.register('sw.js').catch(function () { return null; /* the map works without it */ }) : Promise.resolve(null);
+  var swReg = sw ? sw.register('/sw.js').catch(function () { return null; /* the map works without it */ }) : Promise.resolve(null);
 
   var offlineNote = L.DomUtil.create('div', 'bp-offline', map.getContainer());
   offlineNote.setAttribute('role', 'status');

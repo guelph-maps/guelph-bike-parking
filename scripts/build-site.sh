@@ -48,7 +48,7 @@ fi
 
 # Files that arrived after the first release. An older app tag doesn't have them, and
 # git archive stops at a path it can't find, so they're only taken where they exist.
-for extra in robots.txt sitemap.xml 404.html; do
+for extra in robots.txt sitemap.xml 404.html parking; do
   if git cat-file -e "$app_ref:$extra" 2>/dev/null; then app="$app $extra"; fi
 done
 
@@ -72,6 +72,10 @@ fi
 rm -rf _site
 mkdir _site
 git archive "$app_ref" $app | tar -x -C _site
+# Keep one HTML source, but publish regular files for static hosts.
+if [ -L _site/parking/index.html ]; then
+  cp --remove-destination _site/index.html _site/parking/index.html
+fi
 git archive "$data_ref" data | tar -x -C _site
 rm _site/data/FORMAT
 sed -i "s/__BUILD__/$stamp/; s/__BUILT__/$built/" _site/sw.js
