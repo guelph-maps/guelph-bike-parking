@@ -19,9 +19,9 @@ sourcePaths:
   - "tests/parking-route.spec.js"
   - "tests/visitor-count.spec.js"
   - "tests/fixtures/basemap-cache.html"
-lastRefreshedCommit: 627d391ff51ffc16f19bb1e27c9dfa534029f41a
+lastRefreshedCommit: 6e14b926493a9365d6d6ea3ef42ee87162a2b4ba
 confidence: high
-confidenceReason: "Read the HTML entry point, the parking symlink, all changed first-party scripts and stylesheet diffs, and the new marker, route, and visitor-count tests; types.js and the unchanged static files were not reopened."
+confidenceReason: "Verified the map entry point, parking alias, search and counting code, visitor-count tests, and README; unrelated map behaviour was carried forward."
 ---
 
 # Map application
@@ -45,7 +45,7 @@ The globs cover the standalone entry point and its `/parking/` alias, first-part
 - [map.css](../../../css/map.css): Styles map markers, popups, controls, the legend (filters, symbol key, type list, scroll cue), and responsive layouts.
 - [manifest.webmanifest](../../../manifest.webmanifest): Declares the installable app name, scope, display mode, theme, and icons.
 - [404.html](../../../404.html): Provides the root-relative missing-page link and image; `robots.txt` and `sitemap.xml` describe production to crawlers.
-- Tests: [map-title.spec.js](../../../tests/map-title.spec.js) (About dialog, release links, legend layout across viewports), [map-markers.spec.js](../../../tests/map-markers.spec.js) (accessible marker and cluster names, filter summary and reset), [parking-route.spec.js](../../../tests/parking-route.spec.js) (`/parking/` options, iframes, stale caches, offline), [visitor-count.spec.js](../../../tests/visitor-count.spec.js) (GoatCounter paths), and [basemap-cache.spec.js](../../../tests/basemap-cache.spec.js).
+- Tests: [map-title.spec.js](../../../tests/map-title.spec.js) (About dialog, release links, legend layout across viewports), [map-markers.spec.js](../../../tests/map-markers.spec.js) (accessible marker and cluster names, filter summary and reset), [parking-route.spec.js](../../../tests/parking-route.spec.js) (`/parking/` options, iframes, stale caches, offline), [visitor-count.spec.js](../../../tests/visitor-count.spec.js) (GoatCounter paths and referrers), and [basemap-cache.spec.js](../../../tests/basemap-cache.spec.js).
 
 ## Dependencies
 
@@ -65,8 +65,9 @@ The globs cover the standalone entry point and its `/parking/` alias, first-part
 - A "Scroll for more" cue under the legend shows only while the legend is open and content extends below its scrollable body; it updates on scroll, resize, and `ResizeObserver` changes.
 - MapLibre draws the bike basemap beneath Leaflet. The page uses PMTiles metadata to select a versioned archive and can cache a whole copy locally.
 - Existing saved maps update automatically at 30 days behind, on browser-reported Wi-Fi/ethernet (Chrome on Android, per the code comment), or on rollback or missing dates; embeds and Save-Data disable automatic saving.
-- The About dialog is static HTML, with map counts, release details, and offline state filled in by `map.js`. Beta builds such as `0.1.3-dev.abc1234` link the commit, and `...pr31` builds also link the pull request on GitHub.
-- Visits are counted only on `guelph.bike` and `beta.guelph.bike`, under hostname-prefixed paths: `/guelph.bike/` or `/guelph.bike/parking/` (and the `beta.` equivalents). Inside an iframe the path gains " (embedded)", `allow_frame` is set, and the referrer is only the embedder's hostname. Frames whose referrer hostname matches the map's own hostname (the embed builder preview) are not counted, nor are local runs.
+- The static About dialog discloses that address and place search sends typed text to Photon before Enter. Search runs after at least three trimmed characters and a 250 ms pause, using a fixed Guelph search area rather than the device's location. `map.js` fills in map counts, release details, and offline state. Beta builds such as `0.1.3-dev.abc1234` link the commit, and `...pr31` builds also link the pull request on GitHub.
+- Visits are counted only on `guelph.bike` and `beta.guelph.bike`, under hostname-prefixed paths: `/guelph.bike/` or `/guelph.bike/parking/` (and the `beta.` equivalents). The GoatCounter referrer field is set to the referring site's hostname or an empty string, so `count.js` does not fall back to the full `document.referrer`. Inside an iframe the path gains " (embedded)" and `allow_frame` is set. Frames whose referrer hostname matches the map's own hostname (the embed builder preview) are not counted, nor are local runs.
+- The hosted GoatCounter account has individual pageview storage off and retains aggregates for 1,825 days (about five years, the hosted maximum). This account setting, not code, supports year-over-year traffic comparisons, hosting capacity planning, and optimisation for visitors' browsers, operating systems, and screen sizes.
 
 ## Gotchas and non-obvious behaviour
 
