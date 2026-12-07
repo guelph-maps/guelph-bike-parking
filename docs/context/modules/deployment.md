@@ -51,6 +51,7 @@ The module covers the GitHub Pages deployment workflows, the beta/production rel
 - Merges to `main` update the beta site; production changes only happen from release tags.
 - A production release needs both an app tag such as `v0.1.0` and a data tag such as `data-2026-11-09`, and the workflow exits early if either is missing.
 - Both `/` and `/parking/` use [index.html](../../../index.html). The build materializes the [source symlink](../../../parking/index.html) as a regular file for static hosts. Beta's title and `noindex` marking apply to both routes; older app refs without the route can still be built.
+- [js/map.js](../../../js/map.js) picks the GoatCounter path from the hostname and route (for example `/beta.guelph.bike/parking/`), so beta stays separate without a build step. The README's "Visitor stats" section lists every path.
 - On release-triggered production runs, a `v*` tag selects itself as the app; data always defaults to the newest `data-*` tag by name, even when an older data release triggered the run, so publishing an old draft can't roll data back. Workflow inputs override either side for deliberate rollbacks.
 - `DATA_FORMAT` and `data/FORMAT` must match exactly. A mismatch aborts the deploy and leaves the site on the last known-good release.
 - Beta requires `tiles/tiles.json` inside the built site before it pushes to the beta repo, so the deploy fails clearly if the basemap is missing.

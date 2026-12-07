@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Turns a built site into the beta site: its own address and installed-app name,
-// kept out of search results. (js/map.js counts beta visits under /beta/ by itself.)
+// kept out of search results. (js/map.js counts beta visits under /beta.guelph.bike/
+// by itself.)
 //
 //   node scripts/mark-beta.mjs <site-dir>
 

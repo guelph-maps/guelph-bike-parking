@@ -266,15 +266,21 @@ punctuation ranges) from [protomaps/basemaps-assets](https://github.com/protomap
 Visits are counted with [GoatCounter](https://www.goatcounter.com/), which keeps no
 cookies and stores no personal data. The dashboard is at
 [osm-guelph.goatcounter.com](https://osm-guelph.goatcounter.com/) (sign in to see it).
-Each site counts under its own path, so filter by path to see one:
+The account is shared with other sites, so each path starts with the site's hostname.
+Filter by path to see one site or map:
 
-| Site | Path |
-|---|---|
-| [guelph.bike](https://guelph.bike/) | `/guelph-bike-parking/` |
-| [beta.guelph.bike](https://beta.guelph.bike/) | `/beta/` |
+| Address | Path | Embedded path |
+|---|---|---|
+| [guelph.bike](https://guelph.bike/) | `/guelph.bike/` | `/guelph.bike/ (embedded)` |
+| [guelph.bike/parking/](https://guelph.bike/parking/) | `/guelph.bike/parking/` | `/guelph.bike/parking/ (embedded)` |
+| [beta.guelph.bike](https://beta.guelph.bike/) | `/beta.guelph.bike/` | `/beta.guelph.bike/ (embedded)` |
+| [beta.guelph.bike/parking/](https://beta.guelph.bike/parking/) | `/beta.guelph.bike/parking/` | `/beta.guelph.bike/parking/ (embedded)` |
 
-Embedded maps, local runs and test runs aren't counted. The counter is set up near the
-top of `js/map.js`.
+Previously, both guelph.bike maps were counted together under `/guelph-bike-parking/`,
+both beta maps under `/beta/`, and embedded maps weren't counted. For an embedded map, the
+referrer shows only the embedding site's hostname, and only when the browser shares it.
+The embed builder's preview, local runs, and test runs aren't counted. The counter is set
+up near the top of `js/map.js`.
 
 ## Offline
 
