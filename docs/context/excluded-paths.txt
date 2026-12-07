@@ -1,0 +1,24 @@
+# Files deliberately left outside module summaries.
+
+# Generated build output and static site bundles.
+build/**
+_site/**
+
+# Generated map data and third-party libraries are documented by their consumers.
+data/*.geojson
+vendor/**
+
+# Repository documentation, legal and version-control files.
+README*
+docs/screenshots/**
+LICENSE*
+.gitignore
+.gitattributes
+
+# Agent tooling and editor workspace settings.
+.agents/**
+.github/copilot-instructions.md
+*.code-workspace
+.vscode/**
+.impeccable/**
+PRODUCT.md

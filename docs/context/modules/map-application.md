@@ -1,0 +1,80 @@
+---
+sourcePaths:
+  - "index.html"
+  - "parking/index.html"
+  - "js/basemap.js"
+  - "js/style.js"
+  - "js/types.js"
+  - "js/map.js"
+  - "css/map.css"
+  - "favicon.svg"
+  - "icons/**"
+  - "manifest.webmanifest"
+  - "404.html"
+  - "robots.txt"
+  - "sitemap.xml"
+  - "tests/basemap-cache.spec.js"
+  - "tests/map-title.spec.js"
+  - "tests/map-markers.spec.js"
+  - "tests/parking-route.spec.js"
+  - "tests/visitor-count.spec.js"
+  - "tests/fixtures/basemap-cache.html"
+lastRefreshedCommit: 8786a049c86f918fe1752f9f8903f31fe58e54f5
+confidence: high
+confidenceReason: "Read the HTML entry point, the parking symlink, all changed first-party scripts and stylesheet diffs, and the new marker, route, and visitor-count tests; types.js and the unchanged static files were not reopened."
+---
+
+# Map application
+
+## Purpose
+
+The standalone web app displays bicycle parking in Guelph on a Leaflet map with a cycling basemap rendered by MapLibre. It adds parking details, filters, clusters, search, route and boundary overlays, and controls for location and offline map storage. The same page is served at `/` and `/parking/`.
+
+## Source paths
+
+The globs cover the standalone entry point and its `/parking/` alias, first-party scripts and styling, static site metadata, and map tests. Vendored libraries and generated GeoJSON are documented separately as inputs.
+
+## Key files and public entry points
+
+- [index.html](../../../index.html): Loads vendored browser libraries, then `basemap.js`, `style.js`, `types.js`, and `map.js` in dependency order. All asset, data, and link URLs are root-relative (`/js/...`, `/data/...`, `/embed.html`).
+- [parking/index.html](../../../parking/index.html): A git symlink to `../index.html`, so the full map also loads at `/parking/`.
+- [map.js](../../../js/map.js): Reads URL options and GeoJSON, creates Leaflet layers and controls, counts visits, and exposes the interactive map behaviour.
+- [types.js](../../../js/types.js): Defines `window.BIKE_PARKING_TYPES`, including raw OSM type resolution and marker glyphs.
+- [basemap.js](../../../js/basemap.js): Defines `window.BikeBasemap`, which selects, saves, and reports the state of the PMTiles basemap; it reads `/tiles/tiles.json`.
+- [style.js](../../../js/style.js): Defines `window.bikeStyle(tilesUrl)` for the cycling basemap, with glyphs from `location.origin + '/vendor/fonts/...'`.
+- [map.css](../../../css/map.css): Styles map markers, popups, controls, the legend (filters, symbol key, type list, scroll cue), and responsive layouts.
+- [manifest.webmanifest](../../../manifest.webmanifest): Declares the installable app name, scope, display mode, theme, and icons.
+- [404.html](../../../404.html): Provides the root-relative missing-page link and image; `robots.txt` and `sitemap.xml` describe production to crawlers.
+- Tests: [map-title.spec.js](../../../tests/map-title.spec.js) (About dialog, release links, legend layout across viewports), [map-markers.spec.js](../../../tests/map-markers.spec.js) (accessible marker and cluster names, filter summary and reset), [parking-route.spec.js](../../../tests/parking-route.spec.js) (`/parking/` options, iframes, stale caches, offline), [visitor-count.spec.js](../../../tests/visitor-count.spec.js) (GoatCounter paths), and [basemap-cache.spec.js](../../../tests/basemap-cache.spec.js).
+
+## Dependencies
+
+- Internal: [Parking data](../modules/parking-data.md) supplies the GeoJSON; [Basemap tiles](../modules/basemap-tiles.md) supplies the tile archive and metadata; [Offline support](../modules/offline-support.md) caches app and map resources; [Embed generator](../modules/embed-generator.md) creates URLs for this page.
+- External: Leaflet, Leaflet.markercluster, MapLibre GL, maplibre-gl-leaflet, and PMTiles are vendored under `vendor/`; Photon provides place search, OpenStreetMap provides optional street tiles, and GoatCounter (`gc.zgo.at/count.js`) counts visits on the public sites.
+- Dependents: [Embed generator](../modules/embed-generator.md) generates this page's URL options and previews it in a frame; [Offline support](../modules/offline-support.md) caches its app files, including `parking/`.
+
+## Data flow / important invariants
+
+- The map reads `/data/bike-parking.geojson`, `/data/guelph-boundary.geojson`, and, when enabled, `/data/cycle-routes.geojson`. Parking features become markers and popup content; the legend and clusters summarize visible parking.
+- Parking with `access=private` or `access=no` is omitted from markers and totals. Unknown capacity is not included in summed spaces.
+- URL parameters (`embed`, `lat`/`lng`/`zoom`, `types`, `covered`, `cluster`, `legend`, `basemap`, `routes`, `search`) configure the initial view, filters, legend, basemap, route overlay, search, and compact embed layout. A `#zoom/lat/lng` hash also sets the view, and outside embeds it is kept updated on `moveend`.
+- The default initial view fits the fixed `CITY_BOUNDS`, not the complete boundary polygon; zoom snaps to half steps and stops at 11.5.
+- In embed mode, the title becomes a "Guelph bike parking" link that opens the current path, query (minus `embed`), and hash in a new tab, so `/parking/` embeds link to `/parking/`.
+- Markers and clusters use a `LabelledIcon` (a `L.DivIcon` subclass) that sets `aria-label`. Single markers are named like "Name: Type, N spaces, covered" or "..., capacity not recorded"; clusters list location and space counts plus a per-type breakdown.
+- The legend body holds a "Covered or indoor only" checkbox, a "Reset filters" button shown only while filtering, a polite live filter summary (for example "Covered or indoor only. Hidden types: Rack."), a "Map symbols" key, and a "Parking type / Spaces" list. Reset re-enables every type, clears the covered filter (including filters from the URL), and refocuses the checkbox.
+- A "Scroll for more" cue under the legend shows only while the legend is open and content extends below its scrollable body; it updates on scroll, resize, and `ResizeObserver` changes.
+- MapLibre draws the bike basemap beneath Leaflet. The page uses PMTiles metadata to select a versioned archive and can cache a whole copy locally.
+- Existing saved maps update automatically at 30 days behind, on browser-reported Wi-Fi/ethernet (Chrome on Android, per the code comment), or on rollback or missing dates; embeds and Save-Data disable automatic saving.
+- The About dialog is static HTML, with map counts, release details, and offline state filled in by `map.js`. Beta builds such as `0.1.3-dev.abc1234` link the commit, and `...pr31` builds also link the pull request on GitHub.
+- Visits are counted only on `guelph.bike` and `beta.guelph.bike`, under hostname-prefixed paths: `/guelph.bike/` or `/guelph.bike/parking/` (and the `beta.` equivalents). Inside an iframe the path gains " (embedded)", `allow_frame` is set, and the referrer is only the embedder's hostname. Frames whose referrer hostname matches the map's own hostname (the embed builder preview) are not counted, nor are local runs.
+
+## Gotchas and non-obvious behaviour
+
+- Browser scripts communicate through globals rather than modules, so the script order in `index.html` is significant.
+- Because the page is also served from `/parking/`, every URL in `index.html`, `map.js`, `basemap.js`, and `style.js` must stay root-relative or origin-based; relative paths would resolve under `/parking/`. The service worker registers as `/sw.js`.
+- `index.html` loads `map.css`, `basemap.js`, `style.js`, and `map.js` with a `?root-paths=1` query so an older service worker cannot serve its cached page-relative copies (per the comment in `sw.js`, which precaches the same URLs); `parking-route.spec.js` tests this.
+- `parking/index.html` is a symlink in git; the site build replaces it with a regular copy for static hosts (seen in `scripts/build-site.sh`).
+- The standalone app automatically saves the basemap unless embedded or the browser requests data saving. Embedded maps stream it instead.
+- If the bike basemap is unavailable, the page switches to the OpenStreetMap street layer.
+- Visitor-count tests intercept the public hostnames and abort `gc.zgo.at`, so they never send real visits.
+- On short landscape screens (max-height 500px, min-width 600px), the open legend becomes a 490px two-column grid and shifts the bottom-right controls left; there, coarse pointers get 44px type and reset targets, and at max-width 480px the reset button is 44px tall.
