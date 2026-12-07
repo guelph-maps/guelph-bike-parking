@@ -263,8 +263,8 @@ punctuation ranges) from [protomaps/basemaps-assets](https://github.com/protomap
 
 ## Visitor stats
 
-Visits are counted with [GoatCounter](https://www.goatcounter.com/), which keeps no
-cookies and stores no personal data. The dashboard is at
+Visits are counted with [GoatCounter](https://www.goatcounter.com/) without analytics
+cookies. Individual pageview storage is disabled for this account. The dashboard is at
 [osm-guelph.goatcounter.com](https://osm-guelph.goatcounter.com/) (sign in to see it).
 The account is shared with other sites, so each path starts with the site's hostname.
 Filter by path to see one site or map:
@@ -277,10 +277,16 @@ Filter by path to see one site or map:
 | [beta.guelph.bike/parking/](https://beta.guelph.bike/parking/) | `/beta.guelph.bike/parking/` | `/beta.guelph.bike/parking/ (embedded)` |
 
 Previously, both guelph.bike maps were counted together under `/guelph-bike-parking/`,
-both beta maps under `/beta/`, and embedded maps weren't counted. For an embedded map, the
-referrer shows only the embedding site's hostname, and only when the browser shares it.
+both beta maps under `/beta/`, and embedded maps weren't counted. For standalone and
+embedded visits, the analytics referrer field contains only the referring site's
+hostname, if the browser provides one.
 The embed builder's preview, local runs, and test runs aren't counted. The counter is set
 up near the top of `js/map.js`.
+
+GoatCounter is set to retain aggregate visit statistics for up to 1,825 days (about
+five years). We use them to compare traffic year over year, plan hosting capacity,
+and optimise the site for visitors' devices based on browser, operating-system,
+and screen-size statistics.
 
 ## Offline
 

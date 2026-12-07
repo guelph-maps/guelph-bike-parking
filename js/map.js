@@ -25,25 +25,24 @@
   var inFrame = (function () { try { return window.self !== window.top; } catch (e) { return true; } })();
   // Visits are counted on the two public sites under each map's own path, prefixed
   // with the site's hostname to keep them apart from the other sites sharing this
-  // GoatCounter account. Embedded loads get their own path and record only the
-  // embedding site's hostname, never its full address. The embed builder's own
+  // GoatCounter account. Embedded loads get their own path. Only the referring
+  // site's hostname is recorded, never its full address. The embed builder's own
   // preview isn't counted.
   var countPrefix = {
     'guelph.bike': '/guelph.bike',
     'beta.guelph.bike': '/beta.guelph.bike'
   }[location.hostname];
-  var embedder = '';
-  if (inFrame) {
-    try { embedder = new URL(document.referrer).hostname; } catch (e) { /* no referrer */ }
-  }
-  if (countPrefix !== undefined && !(inFrame && embedder === location.hostname)) {
+  var referrerHost = '';
+  try { referrerHost = new URL(document.referrer).hostname; } catch (e) { /* no referrer */ }
+  if (countPrefix !== undefined && !(inFrame && referrerHost === location.hostname)) {
+    // An empty referrer stops count.js falling back to the full document.referrer.
     var countSettings = {
-      path: countPrefix + (/^\/parking(\/|$)/.test(location.pathname) ? '/parking/' : '/')
+      path: countPrefix + (/^\/parking(\/|$)/.test(location.pathname) ? '/parking/' : '/'),
+      referrer: referrerHost
     };
     if (inFrame) {
       countSettings.path += ' (embedded)';
       countSettings.allow_frame = true;
-      countSettings.referrer = embedder;
     }
     var counter = document.createElement('script');
     counter.dataset.goatcounter = 'https://osm-guelph.goatcounter.com/count';

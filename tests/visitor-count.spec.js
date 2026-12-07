@@ -31,7 +31,7 @@ for (const [origin, path, expected] of [
     await serveAs(page, baseURL, origin);
     await page.goto(`${origin}${path}?search=0`);
     await expect(page.locator(markers).first()).toBeVisible();
-    expect(await settingsIn(page)).toEqual({ path: expected });
+    expect(await settingsIn(page)).toEqual({ path: expected, referrer: '' });
   });
 }
 
@@ -50,6 +50,22 @@ test('counts an embedded map under its own path with only the embedding hostname
     allow_frame: true,
     referrer: 'example.org'
   });
+});
+
+test('counts a standalone visit without the referring page path or query', async ({ page, baseURL }) => {
+  await serveAs(page, baseURL, 'https://guelph.bike');
+  await page.route('https://example.org/**', route => route.fulfill({
+    contentType: 'text/html',
+    headers: { 'Referrer-Policy': 'unsafe-url' },
+    body: '<a href="https://guelph.bike/parking/?search=0">Parking map</a>'
+  }));
+  const referrer = 'https://example.org/news/a-private-page?id=123';
+  await page.goto(referrer);
+  await page.getByRole('link', { name: 'Parking map' }).click();
+
+  await expect(page.locator(markers).first()).toBeVisible();
+  expect(await page.evaluate(() => document.referrer)).toBe(referrer);
+  expect(await settingsIn(page)).toEqual({ path: '/guelph.bike/parking/', referrer: 'example.org' });
 });
 
 test('does not count the embed builder preview on the same site', async ({ page, baseURL }) => {
