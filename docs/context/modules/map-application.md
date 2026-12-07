@@ -19,7 +19,7 @@ sourcePaths:
   - "tests/parking-route.spec.js"
   - "tests/visitor-count.spec.js"
   - "tests/fixtures/basemap-cache.html"
-lastRefreshedCommit: 8786a049c86f918fe1752f9f8903f31fe58e54f5
+lastRefreshedCommit: 627d391ff51ffc16f19bb1e27c9dfa534029f41a
 confidence: high
 confidenceReason: "Read the HTML entry point, the parking symlink, all changed first-party scripts and stylesheet diffs, and the new marker, route, and visitor-count tests; types.js and the unchanged static files were not reopened."
 ---
@@ -36,7 +36,7 @@ The globs cover the standalone entry point and its `/parking/` alias, first-part
 
 ## Key files and public entry points
 
-- [index.html](../../../index.html): Loads vendored browser libraries, then `basemap.js`, `style.js`, `types.js`, and `map.js` in dependency order. All asset, data, and link URLs are root-relative (`/js/...`, `/data/...`, `/embed.html`).
+- [index.html](../../../index.html): Loads vendored browser libraries, then `basemap.js`, `style.js`, `types.js`, and `map.js` in dependency order. Site asset, data, and navigation URLs are root-relative (`/js/...`, `/data/...`, `/embed/parking/`).
 - [parking/index.html](../../../parking/index.html): A git symlink to `../index.html`, so the full map also loads at `/parking/`.
 - [map.js](../../../js/map.js): Reads URL options and GeoJSON, creates Leaflet layers and controls, counts visits, and exposes the interactive map behaviour.
 - [types.js](../../../js/types.js): Defines `window.BIKE_PARKING_TYPES`, including raw OSM type resolution and marker glyphs.

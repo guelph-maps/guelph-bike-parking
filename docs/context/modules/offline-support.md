@@ -1,9 +1,9 @@
 ---
 sourcePaths:
   - "sw.js"
-lastRefreshedCommit: 8786a049c86f918fe1752f9f8903f31fe58e54f5
+lastRefreshedCommit: 627d391ff51ffc16f19bb1e27c9dfa534029f41a
 confidence: high
-confidenceReason: "Read the complete service worker, its registration in js/map.js, the asset URLs in index.html and embed.html, the build stamping, and the /parking/ offline tests."
+confidenceReason: "Read the service worker, its registration, the map and embed asset URLs, the build stamping, and the parking offline tests."
 ---
 
 # Offline support
@@ -41,6 +41,6 @@ The module covers the service worker script. The page-side PMTiles cache control
 - `__BUILD__` and `__BUILT__` are replaced during deployment for app cache names and release reporting.
 - Third-party search requests bypass the worker. Raster tile caching is limited to the OpenStreetMap tile host.
 - The app can function without a registered worker; page code registers `/sw.js` (root scope) and catches registration failure.
-- Only the map page is precached. `embed.html`, `js/embed.js`, `css/site.css` (used by `embed.html`), and `404.html` aren't in `APP_FILES`, so they work offline only if the browser's HTTP cache still has them (inferred from the fetch handler, which never stores them).
+- The main map is precached at `/` and `/parking/`. The embed pages, legacy redirect, builder assets, and `404.html` are not in `APP_FILES`, and the fetch handler does not cache them.
 - Each new precached URL must exist in the deployed site, because `cache.addAll` fails the whole install if one request fails.
 - The worker answers a `version` message over a `MessageChannel` port with the bare build string, or `{ build, date }` when the page asks for the date.
