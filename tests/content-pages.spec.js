@@ -1,7 +1,11 @@
 const { test, expect } = require('@playwright/test');
+const { execFileSync } = require('node:child_process');
+const { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
+const { tmpdir } = require('node:os');
+const path = require('node:path');
 
-// Add /embed/, /embed/parking/ and /about/ here as they arrive.
-const contentPages = [{ path: '/embed.html', current: 'Embed' }];
+// Add /embed/ and /embed/parking/ here as they arrive.
+const contentPages = [{ path: '/embed.html', current: 'Embed' }, { path: '/about/', current: 'About' }];
 
 for (const { path, current } of contentPages) {
   test(`${path} has the shared header and footer`, async ({ page }) => {
@@ -107,6 +111,37 @@ for (const { path, current } of contentPages) {
     }
   });
 }
+
+test('About page links to the privacy section and fits at 320 px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const response = await page.goto('/about/#privacy');
+  expect(response.status()).toBe(200);
+  await expect(page.getByRole('heading', { name: 'Privacy', exact: true })).toHaveAttribute('id', 'privacy');
+  await expect(page.getByRole('heading', { name: 'About guelph.bike' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Bike parking map', exact: true })).toHaveAttribute('href', '/parking/');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test('beta marking handles About and older builds without it', () => {
+  const site = mkdtempSync(path.join(tmpdir(), 'parking-beta-'));
+  try {
+    const html = '<title>Page</title>\n  <link rel="canonical" href="https://guelph.bike/">';
+    for (const file of ['index.html', 'embed.html']) writeFileSync(path.join(site, file), html);
+    writeFileSync(path.join(site, 'manifest.webmanifest'), JSON.stringify({ name: 'Parking', short_name: 'Parking' }));
+    const markBeta = path.join(__dirname, '../scripts/mark-beta.mjs');
+    execFileSync(process.execPath, [markBeta, site]);
+
+    mkdirSync(path.join(site, 'about'));
+    writeFileSync(path.join(site, 'about/index.html'), html);
+    execFileSync(process.execPath, [markBeta, site]);
+    const about = readFileSync(path.join(site, 'about/index.html'), 'utf8');
+    expect(about).toContain('<title>Page (Beta)</title>');
+    expect(about).toContain('<meta name="robots" content="noindex">');
+    expect(about).not.toContain('rel="canonical"');
+  } finally {
+    rmSync(site, { recursive: true, force: true });
+  }
+});
 
 for (const path of ['/', '/parking/']) {
   test(`map page ${path} has no content-page header or footer`, async ({ page }) => {

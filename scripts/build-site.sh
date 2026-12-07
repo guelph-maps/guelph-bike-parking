@@ -48,7 +48,7 @@ fi
 
 # Files that arrived after the first release. An older app tag doesn't have them, and
 # git archive stops at a path it can't find, so they're only taken where they exist.
-for extra in robots.txt sitemap.xml 404.html parking; do
+for extra in robots.txt sitemap.xml 404.html parking about; do
   if git cat-file -e "$app_ref:$extra" 2>/dev/null; then app="$app $extra"; fi
 done
 

@@ -1,27 +1,29 @@
 ---
 sourcePaths:
   - "embed.html"
+  - "about/**"
   - "js/embed.js"
   - "css/site.css"
   - "tests/content-pages.spec.js"
-lastRefreshedCommit: 8786a049c86f918fe1752f9f8903f31fe58e54f5
+lastRefreshedCommit: 39894e01d1044c7cf34c79de9ff719f2ce54b78c
 confidence: high
-confidenceReason: "Read the embed page, its script, the shared content-page stylesheet, and its Playwright spec in full, and checked the map's GoatCounter frame logic and build file list; the hosting layout behind the map URL base is inferred."
+confidenceReason: "Read the About and embed pages, shared stylesheet, and content-page tests, and checked the embed script, map counting logic, and build file list; the hosting layout behind the map URL base is inferred."
 ---
 
 # Embed generator
 
 ## Purpose
 
-The embed page lets site owners configure a preview and copy an iframe for the Guelph bike-parking map. It exposes common map options without requiring users to construct URL parameters by hand. It is also the first content page to use the shared site header, footer, and stylesheet.
+The embed page lets site owners configure a preview and copy an iframe for the Guelph bike-parking map. The About page describes the project, privacy, accessibility, contact, and credits. Both use the shared site header, footer, and stylesheet.
 
 ## Source paths
 
-The module covers the standalone embed page, its browser script, the shared content-page stylesheet, and the content-page Playwright spec. The embedded map itself is the separate [Map application](../modules/map-application.md); map pages deliberately don't load [site.css](../../../css/site.css).
+The module covers the standalone embed and About pages, the embed script, the shared content-page stylesheet, and the content-page Playwright spec. The embedded map itself is the separate [Map application](../modules/map-application.md); map pages deliberately don't load [site.css](../../../css/site.css).
 
 ## Key files and public entry points
 
 - [embed.html](../../../embed.html): Defines the shared header, the options form, preview iframe, generated-code field, copy button with a polite live status, parameter reference table, and shared footer. Page-specific styles stay inline; base styles come from `/css/site.css`.
+- [about/index.html](../../../about/index.html): Describes the map and its data, privacy (`#privacy`), accessibility, contact, and credits.
 - [embed.js](../../../js/embed.js): Reads form state, builds map query parameters, updates preview and code output, and handles copy feedback.
 - [site.css](../../../css/site.css): Colour variables (`--ink`, `--muted`, `--line`, `--accent`), base body and link styles, visible `:focus-visible` outlines, and the `.site-header`, `.site-nav`, `.site-footer`, and `.footer-*` classes. Its header comment says it serves the content pages (`/embed/…`, `/about/`).
 - [content-pages.spec.js](../../../tests/content-pages.spec.js): Checks the header and footer links and accessible names, footer layout (one row at 960 px, two rows at 390 px), keyboard focus order and outlines at 320 px, 44 px icon targets, and that `/` and `/parking/` have no header, footer, or `site.css`.
@@ -48,7 +50,6 @@ The module covers the standalone embed page, its browser script, the shared cont
 - The generator omits default options from the URL; an empty query therefore relies on the map application's defaults.
 - The map URL base is `new URL('./', location.href)`, the directory containing the embed page. Served as `/embed.html`, it is the site root (`/`), not `/parking/`, so preview and copied code target the root map on whichever host serves the page (production, beta, or local) (inferred).
 - The builder's preview isn't counted in GoatCounter: `js/map.js` skips counting when framed and the referrer hostname equals its own. The generated `strict-origin-when-cross-origin` policy keeps the embedding site's origin in the referrer, which the map records as that site's hostname (inferred).
-- `/about/` and `/about/#privacy` are linked from the header and footer, but no `about/` page exists in the repository yet, so those links 404 for now (inferred).
 - Header, footer, and stylesheet paths are root-absolute (`/`, `/css/site.css`), while `favicon.svg` and `js/embed.js` are relative; the page only renders fully when served from the site root (inferred).
-- The content-page spec currently lists only `/embed.html`; its comment says to add `/embed/`, `/embed/parking/`, and `/about/` as they arrive.
+- The content-page spec covers `/embed.html` and `/about/`; its comment says to add `/embed/` and `/embed/parking/` as they arrive.
 - Clipboard failure (or no Clipboard API and a failed `execCommand`) selects the generated HTML and asks the user to press Ctrl+C.
