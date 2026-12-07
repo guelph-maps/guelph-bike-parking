@@ -20,9 +20,9 @@ for (const { path, current } of contentPages) {
     await expect(footer.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/about/#privacy');
     await expect(footer.getByRole('link', { name: 'Source code' }))
       .toHaveAttribute('href', 'https://github.com/guelph-maps/guelph-bike-parking');
-    const mastodon = footer.getByRole('link', { name: 'Mastodon (placeholder)', exact: true });
+    const mastodon = footer.getByRole('link', { name: 'Mastodon', exact: true });
     await expect(mastodon)
-      .toHaveAttribute('href', 'https://example.invalid/mastodon');
+      .toHaveAttribute('href', 'https://mstdn.ca/@guelphbike');
     const bluesky = footer.getByRole('link', { name: 'Bluesky', exact: true });
     await expect(bluesky)
       .toHaveAttribute('href', 'https://bsky.app/profile/guelph.bike');
@@ -32,7 +32,7 @@ for (const { path, current } of contentPages) {
       expect(width).toBeGreaterThanOrEqual(44);
       expect(height).toBeGreaterThanOrEqual(44);
     }
-    for (const name of ['hello@guelph.bike', 'Mastodon (placeholder)', 'Bluesky']) {
+    for (const name of ['hello@guelph.bike', 'Mastodon', 'Bluesky']) {
       const link = footer.getByRole('link', { name, exact: true });
       await expect(link).toHaveAccessibleName(name);
       await expect(link.locator('svg')).toHaveAttribute('aria-hidden', 'true');
@@ -91,13 +91,13 @@ for (const { path, current } of contentPages) {
 
     const footer = page.getByRole('contentinfo');
     expect((await footer.boundingBox()).height).toBeLessThanOrEqual(132);
-    for (const name of ['Mastodon (placeholder)', 'Bluesky']) {
+    for (const name of ['Mastodon', 'Bluesky']) {
       const { width, height } = await footer.getByRole('link', { name, exact: true }).boundingBox();
       expect(width).toBeGreaterThanOrEqual(44);
       expect(height).toBeGreaterThanOrEqual(44);
     }
     await footer.getByRole('link', { name: 'Privacy', exact: true }).focus();
-    for (const name of ['Source code', 'hello@guelph.bike', 'Mastodon (placeholder)', 'Bluesky', 'OpenStreetMap contributors']) {
+    for (const name of ['Source code', 'hello@guelph.bike', 'Mastodon', 'Bluesky', 'OpenStreetMap contributors']) {
       await page.keyboard.press('Tab');
       const link = footer.getByRole('link', { name, exact: true });
       await expect(link).toBeFocused();
