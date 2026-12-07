@@ -18,7 +18,7 @@ test('loads the full map at /parking/ with URL filters and a shared view', async
   await expect(page.getByRole('checkbox', { name: 'Covered or indoor only' })).toBeChecked();
   await expect(page.locator('.bp-types [data-type="stands"] input')).toBeChecked();
   await expect(page.locator('.bp-types [data-type="rack"] input')).not.toBeChecked();
-  await expect(page.getByRole('link', { name: 'Embed this map' })).toHaveAttribute('href', '/embed.html');
+  await expect(page.getByRole('link', { name: 'Embed this map' })).toHaveAttribute('href', '/embed/parking/');
 
   await page.locator('.leaflet-control-zoom-in').click();
   await expect(page).toHaveURL(/\/parking\/\?[^#]+#17\//);

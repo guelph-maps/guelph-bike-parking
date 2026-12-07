@@ -1,7 +1,10 @@
 const { test, expect } = require('@playwright/test');
 
-// Add /embed/, /embed/parking/ and /about/ here as they arrive.
-const contentPages = [{ path: '/embed.html', current: 'Embed' }];
+// Add /about/ here when it arrives.
+const contentPages = [
+  { path: '/embed/', current: 'page' },
+  { path: '/embed/parking/', current: 'true' }
+];
 
 for (const { path, current } of contentPages) {
   test(`${path} has the shared header and footer`, async ({ page }) => {
@@ -11,7 +14,9 @@ for (const { path, current } of contentPages) {
     await expect(header.getByRole('link', { name: 'guelph.bike' })).toHaveAttribute('href', '/');
     const nav = header.getByRole('navigation', { name: 'Site' });
     await expect(nav.getByRole('link')).toHaveText(['Map', 'Embed', 'About']);
-    await expect(nav.locator('[aria-current="page"]')).toHaveText([current]);
+    const embed = nav.getByRole('link', { name: 'Embed' });
+    await expect(embed).toHaveAttribute('aria-current', current);
+    await expect(embed).toHaveAttribute('href', '/embed/');
 
     const footer = page.getByRole('contentinfo');
     await expect(footer.getByRole('link', { name: 'OpenStreetMap contributors' }))
@@ -32,6 +37,7 @@ for (const { path, current } of contentPages) {
       expect(width).toBeGreaterThanOrEqual(44);
       expect(height).toBeGreaterThanOrEqual(44);
     }
+
     for (const name of ['hello@guelph.bike', 'Mastodon', 'Bluesky']) {
       const link = footer.getByRole('link', { name, exact: true });
       await expect(link).toHaveAccessibleName(name);
@@ -75,9 +81,7 @@ for (const { path, current } of contentPages) {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto(path);
 
-    const widest = await page.locator('.site-header *, .site-footer *')
-      .evaluateAll(els => Math.max(...els.map(el => el.getBoundingClientRect().right)));
-    expect(widest).toBeLessThanOrEqual(320);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 
     const header = page.getByRole('banner');
     for (const name of ['guelph.bike', 'Map', 'Embed', 'About']) {
@@ -107,6 +111,37 @@ for (const { path, current } of contentPages) {
     }
   });
 }
+
+test('the embed landing page leads to the builder and legacy links keep their suffix', async ({ page }) => {
+  await page.goto('/embed/');
+  await page.getByRole('link', { name: 'Embed the bike parking map' }).click();
+  await expect(page).toHaveURL(/\/embed\/parking\/$/);
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByText('Bike parking')).toBeVisible();
+  await page.goto('/embed.html?example=1#link-parameters');
+  await expect(page).toHaveURL(/\/embed\/parking\/\?example=1#link-parameters$/);
+  await expect(page.locator('#link-parameters')).toBeVisible();
+});
+
+test('the builder previews locally and generates production code with matching options', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async text => { window.copiedEmbedCode = text; } }
+    });
+  });
+  await page.goto('/embed/parking/');
+  await page.getByRole('checkbox', { name: 'Covered or indoor only' }).check();
+  await page.getByRole('radio', { name: 'Downtown' }).check();
+  const query = '?covered=1&lat=43.5446&lng=-80.2489&zoom=16';
+  await expect(page.locator('#preview')).toHaveAttribute('src', `${new URL('/parking/', page.url()).href}${query}`);
+  await expect(page.frameLocator('#preview').locator('.leaflet-container')).toBeVisible();
+  const code = await page.getByRole('textbox', { name: 'Embed code' }).inputValue();
+  expect(code).toContain(`src="https://guelph.bike/parking/${query}"`);
+  expect(code).toContain('href="https://guelph.bike/parking/"');
+  expect(code).toContain('referrerpolicy="strict-origin-when-cross-origin"');
+  await page.getByRole('button', { name: 'Copy code' }).click();
+  await expect(page.getByRole('status')).toHaveText('Embed code copied to clipboard.');
+  expect(await page.evaluate(() => window.copiedEmbedCode)).toBe(code);
+});
 
 for (const path of ['/', '/parking/']) {
   test(`map page ${path} has no content-page header or footer`, async ({ page }) => {

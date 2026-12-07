@@ -441,7 +441,7 @@
           'Data: ' + link('https://www.openstreetmap.org/copyright', 'OpenStreetMap') +
           (updated ? ', ' + updated : '') + '. ' +
           '<a href="#" class="bp-about-link">About &amp; corrections</a>' +
-          (embed ? '' : ' · <a href="/embed.html">Embed this map</a>');
+          (embed ? '' : ' · <a href="/embed/parking/">Embed this map</a>');
         L.DomEvent.on(this._el.querySelector('.bp-about-link'), 'click', function (e) {
           L.DomEvent.preventDefault(e);
           showAbout();

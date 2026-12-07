@@ -54,7 +54,7 @@ test('counts an embedded map under its own path with only the embedding hostname
 
 test('does not count the embed builder preview on the same site', async ({ page, baseURL }) => {
   await serveAs(page, baseURL, 'https://guelph.bike');
-  await page.goto('https://guelph.bike/embed.html');
+  await page.goto('https://guelph.bike/embed/parking/');
 
   const frame = page.frameLocator('#preview');
   await expect(frame.locator(markers).first()).toBeVisible();
