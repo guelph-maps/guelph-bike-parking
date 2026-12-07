@@ -1,0 +1,94 @@
+const { test, expect } = require('@playwright/test');
+
+const markers = '.leaflet-marker-pane .bp-marker, .leaflet-marker-pane .bp-cluster';
+const mapPosition = '#16/43.54480/-80.24820';
+
+test('loads the full map at /parking/ with URL filters and a shared view', async ({ page }) => {
+  const url = '/parking/?legend=open&covered=1&types=stands&search=0&routes=1' + mapPosition;
+  const routes = [];
+  page.on('response', response => {
+    if (new URL(response.url()).pathname === '/data/cycle-routes.geojson') routes.push(response.status());
+  });
+  const response = await page.goto(url);
+  expect(response.status()).toBe(200);
+  await expect(page.getByRole('heading', { name: 'Guelph Bike Parking' })).toBeVisible();
+  await expect(page.locator(markers).first()).toBeVisible();
+  await expect.poll(() => routes).toContain(200);
+  await expect(page.getByRole('combobox')).toHaveCount(0);
+  await expect(page.getByRole('checkbox', { name: 'Covered or indoor only' })).toBeChecked();
+  await expect(page.locator('.bp-types [data-type="stands"] input')).toBeChecked();
+  await expect(page.locator('.bp-types [data-type="rack"] input')).not.toBeChecked();
+  await expect(page.getByRole('link', { name: 'Embed this map' })).toHaveAttribute('href', '/embed.html');
+
+  await page.locator('.leaflet-control-zoom-in').click();
+  await expect(page).toHaveURL(/\/parking\/\?[^#]+#17\//);
+  const [, lat, lng] = new URL(page.url()).hash.split('/').map(Number);
+  expect(lat).toBeCloseTo(43.5448, 3);
+  expect(lng).toBeCloseTo(-80.2482, 3);
+});
+
+for (const path of ['/', '/parking/']) {
+  test(`uses the compact layout in an iframe at ${path} and links to its own full map`, async ({ page }) => {
+    const src = `${path}?search=0${mapPosition}`;
+    await page.route('**/parking-embed-test', route => route.fulfill({
+      contentType: 'text/html',
+      body: `<iframe src="${src}" title="Parking map" width="600" height="400"></iframe>`
+    }));
+    await page.goto('/parking-embed-test');
+
+    const frame = page.frameLocator('iframe');
+    await expect(frame.locator('html')).toHaveClass(/bp-embed/);
+    await expect(frame.locator(markers).first()).toBeVisible();
+    await expect(frame.getByRole('heading', { name: 'Guelph Bike Parking' })).toHaveCount(0);
+    await expect(frame.locator('.bp-legend-toggle')).toHaveAttribute('aria-expanded', 'false');
+    const fullMap = frame.getByRole('link', { name: 'Guelph bike parking', exact: true });
+    await expect(fullMap).toHaveAttribute('href', src);
+    await expect(fullMap).toHaveAttribute('target', '_blank');
+  });
+}
+
+test('loads /parking/ on the first visit with scripts and styles cached by the previous release', async ({ page, baseURL }) => {
+  await page.goto('/tests/fixtures/basemap-cache.html');
+  await page.evaluate(async () => { await navigator.serviceWorker.register('/sw.js'); });
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL))
+    .toBe(`${baseURL}/sw.js`);
+
+  // Use the real cache-first fetch handler with the previous asset URLs cached.
+  await page.evaluate(async () => {
+    const name = (await caches.keys()).find(key => key.startsWith('app-'));
+    if (!name) throw new Error('Expected the active worker to have an app cache');
+    await caches.delete(name);
+    const cache = await caches.open(name);
+    await Promise.all(['basemap', 'style', 'map'].map(script => cache.put(`/js/${script}.js`, new Response(
+      `throw new Error('Loaded stale ${script}.js');`,
+      { headers: { 'Content-Type': 'text/javascript' } }
+    ))));
+    await cache.put('/css/map.css', new Response('#bp-title { display: none !important; }', {
+      headers: { 'Content-Type': 'text/css' }
+    }));
+  });
+
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const response = await page.goto('/parking/?legend=closed' + mapPosition);
+  expect(response.ok()).toBe(true);
+  expect(errors).toEqual([]);
+  await expect(page.getByRole('heading', { name: 'Guelph Bike Parking' })).toBeVisible();
+  await expect(page.locator(markers).first()).toBeVisible();
+});
+
+test('prepares both addresses for offline use on the first visit to /parking/', async ({ page, context, baseURL }) => {
+  const options = '?legend=closed&basemap=street' + mapPosition;
+  await page.goto('/parking/' + options);
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL))
+    .toBe(`${baseURL}/sw.js`);
+
+  await context.setOffline(true);
+  for (const path of ['/', '/parking/']) {
+    const response = await page.goto(path + options);
+    expect(response.ok()).toBe(true);
+    await expect(page.getByRole('heading', { name: 'Guelph Bike Parking' })).toBeVisible();
+    await expect(page.locator(markers).first()).toBeVisible();
+    await expect(page.getByText('Offline: showing the saved map', { exact: true })).toBeVisible();
+  }
+});

@@ -4,7 +4,7 @@
 //
 //   node scripts/mark-beta.mjs <site-dir>
 
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const site = process.argv[2];
@@ -18,7 +18,9 @@ function edit(file, change) {
   writeFileSync(path, change(readFileSync(path, 'utf8')));
 }
 
-for (const page of ['index.html', 'embed.html']) {
+const pages = ['index.html', 'embed.html'];
+if (existsSync(join(site, 'parking/index.html'))) pages.push('parking/index.html');
+for (const page of pages) {
   edit(page, (html) => html
     .replace(/<title>(.*?)<\/title>/, '<title>$1 (Beta)</title>\n  <meta name="robots" content="noindex">')
     // "Don't index this" and "the real page is over there" contradict each other;
