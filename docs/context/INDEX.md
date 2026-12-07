@@ -17,7 +17,7 @@ Guelph Bike Parking is a mobile-friendly, offline-capable bicycle parking map fo
 | Module | Source paths | Context file | Purpose |
 | --- | --- | --- | --- |
 | Map application | `index.html`, `js/{basemap,style,types,map}.js`, `css/map.css`, `icons/`, `manifest.webmanifest`, `favicon.svg` | [map-application](modules/map-application.md) | Renders and operates the standalone parking map. |
-| Embed generator | `embed.html`, `js/embed.js` | [embed-generator](modules/embed-generator.md) | Builds configurable iframe previews and embed code. |
+| Embed generator | `embed.html`, `js/embed.js`, `css/site.css` | [embed-generator](modules/embed-generator.md) | Builds configurable iframe previews and embed code. `css/site.css` holds the shared content-page header and footer; map pages don't use it. |
 | Parking data | `scripts/fetch-data.mjs`, `data/FORMAT` | [parking-data](modules/parking-data.md) | Fetches and transforms parking, boundary, and route data, while keeping the source dataset in git. |
 | Basemap tiles | `scripts/build-tiles.mjs`, `scripts/publish-tiles.mjs`, `scripts/tiles/` | [basemap-tiles](modules/basemap-tiles.md) | Builds and publishes the PMTiles cycling basemap. |
 | Offline support | `sw.js` | [offline-support](modules/offline-support.md) | Caches app files, data, and visited street-map tiles. |
