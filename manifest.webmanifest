@@ -2,6 +2,7 @@
   "name": "Guelph Bike Parking",
   "short_name": "Bike Parking",
   "description": "Map of public bicycle parking in Guelph, Ontario. Works offline.",
+  "id": "/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

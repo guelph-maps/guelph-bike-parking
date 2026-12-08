@@ -3,6 +3,22 @@ const { test, expect } = require('@playwright/test');
 const markers = '.leaflet-marker-pane .bp-marker, .leaflet-marker-pane .bp-cluster';
 const mapPosition = '#16/43.54480/-80.24820';
 
+test('preserves the original installed app identity from both map addresses', async ({ page }) => {
+  for (const path of ['/', '/parking/']) {
+    await page.goto(path);
+    const manifestUrl = new URL(await page.locator('link[rel="manifest"]').getAttribute('href'), page.url());
+    const response = await page.request.get(manifestUrl.href);
+    expect(response.ok()).toBe(true);
+    const manifest = await response.json();
+    expect(typeof manifest.id).toBe('string');
+    expect(manifest.id).not.toBe('');
+    const originalIdentity = new URL('./', manifestUrl).href;
+    const startUrl = new URL(manifest.start_url, manifestUrl);
+    expect(startUrl.href).toBe(originalIdentity);
+    expect(new URL(manifest.id, startUrl.origin).href).toBe(originalIdentity);
+  }
+});
+
 test('loads the full map at /parking/ with URL filters and a shared view', async ({ page }) => {
   const url = '/parking/?legend=open&covered=1&types=stands&search=0&routes=1' + mapPosition;
   const routes = [];
