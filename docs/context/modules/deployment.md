@@ -19,7 +19,7 @@ sourcePaths:
   - "playwright.config.js"
   - "tests/old-drafts.spec.js"
   - "tests/static-server.js"
-lastRefreshedCommit: 2445c053bff40069002a09efde47411286e69c76
+lastRefreshedCommit: df24c39e4740911641c312106d78209b53f14171
 confidence: high
 confidenceReason: "Read the deploy and WebKit workflows, build-site, mark-beta, publish-beta, and get-tiles scripts, the test server and Playwright config, and the GoatCounter setup in js/map.js; the data-refresh and tile workflows were unchanged since the last full read."
 ---

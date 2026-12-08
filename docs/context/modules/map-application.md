@@ -19,7 +19,7 @@ sourcePaths:
   - "tests/parking-route.spec.js"
   - "tests/visitor-count.spec.js"
   - "tests/fixtures/basemap-cache.html"
-lastRefreshedCommit: 2445c053bff40069002a09efde47411286e69c76
+lastRefreshedCommit: df24c39e4740911641c312106d78209b53f14171
 confidence: high
 confidenceReason: "Verified the map entry point, parking alias, search and counting code, visitor-count tests, and README; unrelated map behaviour was carried forward."
 ---

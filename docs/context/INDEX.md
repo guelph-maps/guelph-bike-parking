@@ -22,4 +22,4 @@ Guelph Bike Parking is a mobile-friendly, offline-capable bicycle parking map fo
 | Offline support | `sw.js` | [offline-support](modules/offline-support.md) | Caches app files, data, and visited street-map tiles. |
 | Deployment | `.github/workflows/*.yml`, release scripts, Playwright config, `DATA_FORMAT`, `data/FORMAT` | [deployment](modules/deployment.md) | Publishes beta and production, and runs CI checks. |
 
-Last refreshed at commit: 2445c053bff40069002a09efde47411286e69c76
+Last refreshed at commit: df24c39e4740911641c312106d78209b53f14171

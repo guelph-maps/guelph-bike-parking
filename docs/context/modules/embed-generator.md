@@ -8,7 +8,7 @@ sourcePaths:
   - "css/site.css"
   - "tests/content-pages.spec.js"
   - ".github/ISSUE_TEMPLATE/bike-parking-correction.yml"
-lastRefreshedCommit: 2445c053bff40069002a09efde47411286e69c76
+lastRefreshedCommit: df24c39e4740911641c312106d78209b53f14171
 confidence: high
 confidenceReason: "Read the About and embed pages, scripts, shared styles, and tests, and checked the map's frame logic and the release file list."
 ---
