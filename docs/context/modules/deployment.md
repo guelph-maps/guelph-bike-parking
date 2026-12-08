@@ -19,7 +19,7 @@ sourcePaths:
   - "playwright.config.js"
   - "tests/old-drafts.spec.js"
   - "tests/static-server.js"
-lastRefreshedCommit: 627d391ff51ffc16f19bb1e27c9dfa534029f41a
+lastRefreshedCommit: 2445c053bff40069002a09efde47411286e69c76
 confidence: high
 confidenceReason: "Read the deploy and WebKit workflows, build-site, mark-beta, publish-beta, and get-tiles scripts, the test server and Playwright config, and the GoatCounter setup in js/map.js; the data-refresh and tile workflows were unchanged since the last full read."
 ---
@@ -39,10 +39,10 @@ The module covers the GitHub Pages deployment workflows, the beta/production rel
 - [deploy.yml](../../../.github/workflows/deploy.yml): Beta publishes from `main`; production only runs on `v*` and `data-*` tags; beta jobs pass `BETA_DEPLOY_KEY` and `BETA_DEPLOY_KEY_PASSPHRASE` to `publish-beta.sh`, and production smoke-tests the deployed page for the app's title. Run by hand from `main` with a `pr` number, it puts that pull request on beta instead (`beta-pr-build`, `beta-pr-publish`), optionally with a base map built from the pull request (`tiles`).
 - [data-refresh.yml](../../../.github/workflows/data-refresh.yml): Weekly automation fetches fresh OSM data and opens or updates a PR against `main`.
 - [tiles.yml](../../../.github/workflows/tiles.yml): Weekly (Mondays) and manual workflow builds a draft `data-*` release with the new PMTiles asset, replaces older drafts it made (picked by `scripts/old-drafts.jq`, tested in `tests/old-drafts.spec.js`), and updates beta; a scheduled week whose tiles match the last file (`scripts/tiles-changed.mjs`) publishes nothing.
-- [build-site.sh](../../../scripts/build-site.sh): Validates app/data refs and `DATA_FORMAT` / `data/FORMAT`, then assembles `_site` from the selected app and data tags, stamps `sw.js`, and publishes tiles when `build/guelph.pmtiles` exists. Later files (`robots.txt`, `sitemap.xml`, `404.html`, `parking`) are taken only when the app ref has them.
+- [build-site.sh](../../../scripts/build-site.sh): Validates app/data refs and `DATA_FORMAT` / `data/FORMAT`, then assembles `_site` from the selected app and data tags, stamps `sw.js`, and publishes tiles when `build/guelph.pmtiles` exists. Later files (`robots.txt`, `sitemap.xml`, `404.html`, `parking`, `embed`, `about`) are taken only when the app ref has them.
 - [get-tiles.sh](../../../scripts/get-tiles.sh): Downloads the relevant `guelph.pmtiles` release asset for beta or production.
 - [get-live-tiles.sh](../../../scripts/get-live-tiles.sh): Downloads the PMTiles file a site serves now, so the deploy keeps it beside the new one for pages still streaming it; failures only warn.
-- [mark-beta.mjs](../../../scripts/mark-beta.mjs): Adds "(Beta)" and `noindex` to the root, legacy redirect, parking, and embed pages when present; drops canonical links, `robots.txt`, and `sitemap.xml`; renames the installed app; and writes a `beta.guelph.bike` `CNAME`.
+- [mark-beta.mjs](../../../scripts/mark-beta.mjs): Adds "(Beta)" and `noindex` to the root, legacy redirect, parking, embed, and About pages when present; drops canonical links, `robots.txt`, and `sitemap.xml`; renames the installed app; and writes a `beta.guelph.bike` `CNAME`.
 - [publish-beta.sh](../../../scripts/publish-beta.sh): Checks the built site has `tiles/tiles.json`, rejects a missing or unencrypted deploy key, loads the key into `ssh-agent`, force-pushes a fresh single-commit repository to `Coehill/guelph-bike-parking-beta`, and waits for beta.guelph.bike to serve the app's title. Both beta paths use it.
 - [webkit-tests.yml](../../../.github/workflows/webkit-tests.yml): Runs the Playwright suite in a WebKit container with jq available.
 - [static-server.js](../../../tests/static-server.js) and [playwright.config.js](../../../playwright.config.js): The tests' static server listens on `127.0.0.1:4173`, serves `index.html` for paths ending in `/` (so `/parking/` works through the symlink), and answers only `GET` and `HEAD`.

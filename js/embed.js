@@ -32,7 +32,7 @@
     var f = form.elements;
     var h = Math.max(250, Math.min(1200, parseInt(f.height.value, 10) || 500));
     var query = mapQuery();
-    var previewUrl = previewBase + query;
+    var previewUrl = previewBase + (query ? query + '&' : '?') + 'builder-preview=1';
     var width = f.responsive.checked ? '100%' : '800';
     var html = '<iframe src="' + publicBase + query + '" title="Map of bike parking in Guelph" ' +
       'width="' + width + '" height="' + h + '" style="border:0;max-width:100%;" ' +

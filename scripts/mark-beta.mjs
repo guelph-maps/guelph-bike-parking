@@ -20,7 +20,7 @@ function edit(file, change) {
 }
 
 const pages = ['index.html', 'embed.html'];
-for (const page of ['parking/index.html', 'embed/index.html', 'embed/parking/index.html']) {
+for (const page of ['parking/index.html', 'embed/index.html', 'embed/parking/index.html', 'about/index.html']) {
   if (existsSync(join(site, page))) pages.push(page);
 }
 for (const page of pages) {

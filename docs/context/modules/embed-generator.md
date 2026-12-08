@@ -2,33 +2,37 @@
 sourcePaths:
   - "embed/**"
   - "embed.html"
+  - "about/**"
   - "js/embed.js"
   - "js/embed-redirect.js"
   - "css/site.css"
   - "tests/content-pages.spec.js"
-lastRefreshedCommit: 2417c9dec98e8ac5b69d1adf2576e536df23336b
+  - ".github/ISSUE_TEMPLATE/bike-parking-correction.yml"
+lastRefreshedCommit: 2445c053bff40069002a09efde47411286e69c76
 confidence: high
-confidenceReason: "Read the embed pages, scripts, shared styles, and tests, and checked the map's frame logic and the release file list."
+confidenceReason: "Read the About and embed pages, scripts, shared styles, and tests, and checked the map's frame logic and the release file list."
 ---
 
 # Embed generator
 
 ## Purpose
 
-The embed landing page explains adding the map to a website or WordPress. The parking builder lets site owners configure a preview and copy an iframe without constructing URL parameters by hand.
+The embed landing page explains adding the map to a website or WordPress. The parking builder lets site owners configure a preview and copy an iframe without constructing URL parameters by hand. The About page describes the project, privacy, accessibility, contact, and credits.
 
 ## Source paths
 
-The module covers the embed pages, their browser scripts, the shared content-page stylesheet, and the content-page Playwright spec. The embedded map itself is the separate [Map application](../modules/map-application.md), which does not load [site.css](../../../css/site.css).
+The module covers the embed and About pages, their browser scripts, the shared content-page stylesheet, and the content-page Playwright spec. The embedded map itself is the separate [Map application](../modules/map-application.md), which does not load [site.css](../../../css/site.css).
 
 ## Key files and public entry points
 
 - [embed/index.html](../../../embed/index.html): Landing page with installation instructions, limitations, and a link to the builder.
 - [embed/parking/index.html](../../../embed/parking/index.html): Builder with breadcrumbs, options form, preview iframe, copy button and live status, and parameter reference.
 - [embed.html](../../../embed.html) and [embed-redirect.js](../../../js/embed-redirect.js): Legacy address; replaces the location with `/embed/parking/`, preserving the query and fragment. A plain link works without JavaScript.
+- [about/index.html](../../../about/index.html): Describes the map and its data, privacy (`#privacy`), accessibility, contact, and credits.
+- [bike-parking-correction.yml](../../../.github/ISSUE_TEMPLATE/bike-parking-correction.yml): GitHub issue form linked from the About page for reporting parking corrections. GitHub serves the form from the repository's default branch.
 - [embed.js](../../../js/embed.js): Reads form state, builds map query parameters, updates preview and code output, and handles copy feedback.
 - [site.css](../../../css/site.css): Colour variables (`--ink`, `--muted`, `--line`, `--accent`), base body and link styles, visible `:focus-visible` outlines, and the `.site-header`, `.site-nav`, `.site-footer`, and `.footer-*` classes. Its header comment says it serves the content pages (`/embed/…`, `/about/`).
-- [content-pages.spec.js](../../../tests/content-pages.spec.js): Checks responsive layout, keyboard focus, shared chrome, builder navigation, redirect, preview, generated code, and copying.
+- [content-pages.spec.js](../../../tests/content-pages.spec.js): Checks responsive layout, keyboard focus, shared chrome, About navigation, beta marking, builder navigation, redirect, preview, generated code, and copying.
 
 ## Dependencies
 
@@ -50,7 +54,6 @@ The module covers the embed pages, their browser scripts, the shared content-pag
 ## Gotchas and non-obvious behaviour
 
 - The generator omits default options from the URL; an empty query therefore relies on the map application's defaults.
-- The builder's preview isn't counted in GoatCounter: `js/map.js` skips counting when framed and the referrer hostname equals its own. The generated `strict-origin-when-cross-origin` policy keeps the embedding site's origin in the referrer, which the map records as that site's hostname (inferred).
-- `/about/` and `/about/#privacy` are linked from the header and footer, but no `about/` page exists in the repository yet, so those links 404 for now (inferred).
+- The builder adds `builder-preview=1` to its preview iframe only; `js/map.js` uses it to exclude the preview even without a referrer. Copied embed code and the link from the preview to the full map omit the flag. The generated `strict-origin-when-cross-origin` policy keeps the embedding site's origin in the referrer, which the map records as that site's hostname (inferred).
 - Asset URLs are root-relative so nested routes load the same shared files.
 - Clipboard failure (or no Clipboard API and a failed `execCommand`) selects the generated HTML and asks the user to press Ctrl+C.

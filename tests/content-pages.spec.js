@@ -1,12 +1,16 @@
 const { test, expect } = require('@playwright/test');
+const { execFileSync } = require('node:child_process');
+const { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
+const { tmpdir } = require('node:os');
+const path = require('node:path');
 
-// Add /about/ here when it arrives.
 const contentPages = [
-  { path: '/embed/', current: 'page' },
-  { path: '/embed/parking/', current: 'true' }
+  { path: '/embed/', name: 'Embed', current: 'page' },
+  { path: '/embed/parking/', name: 'Embed', current: 'true' },
+  { path: '/about/', name: 'About', current: 'page' }
 ];
 
-for (const { path, current } of contentPages) {
+for (const { path, name, current } of contentPages) {
   test(`${path} has the shared header and footer`, async ({ page }) => {
     await page.goto(path);
 
@@ -14,9 +18,8 @@ for (const { path, current } of contentPages) {
     await expect(header.getByRole('link', { name: 'guelph.bike' })).toHaveAttribute('href', '/');
     const nav = header.getByRole('navigation', { name: 'Site' });
     await expect(nav.getByRole('link')).toHaveText(['Map', 'Embed', 'About']);
-    const embed = nav.getByRole('link', { name: 'Embed' });
-    await expect(embed).toHaveAttribute('aria-current', current);
-    await expect(embed).toHaveAttribute('href', '/embed/');
+    await expect(nav.getByRole('link', { name })).toHaveAttribute('aria-current', current);
+    await expect(nav.getByRole('link', { name: 'Embed' })).toHaveAttribute('href', '/embed/');
 
     const footer = page.getByRole('contentinfo');
     await expect(footer.getByRole('link', { name: 'OpenStreetMap contributors' }))
@@ -129,18 +132,106 @@ test('the builder previews locally and generates production code with matching o
     });
   });
   await page.goto('/embed/parking/');
+  await expect(page.locator('#preview')).toHaveAttribute('src', `${new URL('/parking/', page.url()).href}?builder-preview=1`);
+  expect(await page.getByRole('textbox', { name: 'Embed code' }).inputValue()).not.toContain('builder-preview');
   await page.getByRole('checkbox', { name: 'Covered or indoor only' }).check();
   await page.getByRole('radio', { name: 'Downtown' }).check();
   const query = '?covered=1&lat=43.5446&lng=-80.2489&zoom=16';
-  await expect(page.locator('#preview')).toHaveAttribute('src', `${new URL('/parking/', page.url()).href}${query}`);
+  await expect(page.locator('#preview')).toHaveAttribute('src', `${new URL('/parking/', page.url()).href}${query}&builder-preview=1`);
   await expect(page.frameLocator('#preview').locator('.leaflet-container')).toBeVisible();
+  await expect(page.frameLocator('#preview').locator('#bp-title a')).not.toHaveAttribute('href', /builder-preview/);
   const code = await page.getByRole('textbox', { name: 'Embed code' }).inputValue();
   expect(code).toContain(`src="https://guelph.bike/parking/${query}"`);
+  expect(code).not.toContain('builder-preview');
   expect(code).toContain('href="https://guelph.bike/parking/"');
   expect(code).toContain('referrerpolicy="strict-origin-when-cross-origin"');
   await page.getByRole('button', { name: 'Copy code' }).click();
   await expect(page.getByRole('status')).toHaveText('Embed code copied to clipboard.');
   expect(await page.evaluate(() => window.copiedEmbedCode)).toBe(code);
+});
+
+test('About page links to the privacy section and fits at 320 px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const response = await page.goto('/about/#privacy');
+  expect(response.status()).toBe(200);
+  await expect(page.getByRole('heading', { name: 'Privacy', exact: true })).toHaveAttribute('id', 'privacy');
+  await expect(page.getByRole('heading', { name: 'About guelph.bike' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'bike parking map', exact: true })).toHaveAttribute('href', '/parking/');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test('About page contents links can be followed by keyboard at 320 px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/about/');
+  const contents = page.getByRole('navigation', { name: 'On this page' });
+  const destinations = [
+    ['Maps', 'maps', 'Maps'],
+    ['Map corrections', 'corrections', 'Map data and corrections'],
+    ['Accessibility', 'accessibility', 'Accessibility'],
+    ['Contact', 'contact', 'Contact'],
+    ['Privacy', 'privacy', 'Privacy'],
+    ['Credits', 'credits', 'Credits and licences']
+  ];
+  await expect(contents.getByRole('link')).toHaveText(destinations.map(([label]) => label));
+  await expect(page.locator('main h2')).toHaveText(destinations.map(([, , heading]) => heading));
+  for (const [label, id, heading] of destinations) {
+    const link = contents.getByRole('link', { name: label, exact: true });
+    await link.focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(new RegExp(`#${id}$`));
+    const target = page.getByRole('heading', { name: heading, exact: true });
+    await expect(target).toHaveAttribute('id', id);
+    await expect(target).toBeInViewport();
+  }
+});
+
+test('About page links to the bike parking correction form', async ({ page }) => {
+  await page.goto('/about/');
+  await expect(page.getByRole('link', { name: 'send us a correction' }))
+    .toHaveAttribute('href', 'https://github.com/guelph-maps/guelph-bike-parking/issues/new?template=bike-parking-correction.yml');
+});
+
+test('About page links to bicycle parking guidance and mapping apps', async ({ page }) => {
+  await page.goto('/about/#corrections');
+  for (const [name, url] of [
+    ['guide to mapping bicycle parking', 'https://wiki.openstreetmap.org/wiki/Tag:amenity%3Dbicycle_parking'],
+    ['Every Door', 'https://every-door.app/'],
+    ['StreetComplete', 'https://streetcomplete.app/']
+  ]) {
+    await expect(page.getByRole('link', { name, exact: true })).toHaveAttribute('href', url);
+  }
+});
+
+test('About page explains when search and location information can be shared', async ({ page }) => {
+  await page.goto('/about/#privacy');
+  const main = page.getByRole('main');
+  await expect(main.getByText(/at least three characters, pause/)).toContainText("You don't have to press Enter");
+  await expect(main.getByText(/The street map uses images/)).toContainText('the bike map fails to load');
+  await expect(main.getByText(/where to put the dot/)).toContainText('tell OpenStreetMap roughly where you are');
+});
+
+test('beta marking handles all content pages and older builds without them', () => {
+  const site = mkdtempSync(path.join(tmpdir(), 'parking-beta-'));
+  try {
+    const html = '<title>Page</title>\n  <link rel="canonical" href="https://guelph.bike/">';
+    for (const file of ['index.html', 'embed.html']) writeFileSync(path.join(site, file), html);
+    writeFileSync(path.join(site, 'manifest.webmanifest'), JSON.stringify({ name: 'Parking', short_name: 'Parking' }));
+    const markBeta = path.join(__dirname, '../scripts/mark-beta.mjs');
+    execFileSync(process.execPath, [markBeta, site]);
+
+    for (const dir of ['parking', 'embed/parking', 'about']) mkdirSync(path.join(site, dir), { recursive: true });
+    const pages = ['parking/index.html', 'embed/index.html', 'embed/parking/index.html', 'about/index.html'];
+    for (const file of pages) writeFileSync(path.join(site, file), html);
+    execFileSync(process.execPath, [markBeta, site]);
+    for (const file of pages) {
+      const page = readFileSync(path.join(site, file), 'utf8');
+      expect(page).toContain('<title>Page (Beta)</title>');
+      expect(page).toContain('<meta name="robots" content="noindex">');
+      expect(page).not.toContain('rel="canonical"');
+    }
+  } finally {
+    rmSync(site, { recursive: true, force: true });
+  }
 });
 
 for (const path of ['/', '/parking/']) {

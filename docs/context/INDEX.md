@@ -16,10 +16,10 @@ Guelph Bike Parking is a mobile-friendly, offline-capable bicycle parking map fo
 | Module | Source paths | Context file | Purpose |
 | --- | --- | --- | --- |
 | Map application | `index.html`, `parking/index.html`, `404.html`, `robots.txt`, `sitemap.xml`, `js/{basemap,style,types,map}.js`, `css/map.css`, `icons/`, map tests | [map-application](modules/map-application.md) | Renders the map at `/` and `/parking/`, counts visits, and supplies public site metadata. |
-| Embed generator | `embed/`, `embed.html`, `js/embed*.js`, `css/site.css`, content-page tests | [embed-generator](modules/embed-generator.md) | Explains how to embed the map and builds configurable iframe previews and production code. |
+| Embed generator | `embed/`, `embed.html`, `about/`, `js/embed*.js`, `css/site.css`, content-page tests | [embed-generator](modules/embed-generator.md) | Explains embedding, builds iframe previews and code, and provides the About page. |
 | Parking data | `scripts/fetch-data.mjs`, `data/FORMAT` | [parking-data](modules/parking-data.md) | Fetches and transforms parking, boundary, and route data, while keeping the source dataset in git. |
 | Basemap tiles | `scripts/build-tiles.mjs`, `scripts/publish-tiles.mjs`, `scripts/tiles/`, tile tests | [basemap-tiles](modules/basemap-tiles.md) | Builds and publishes the PMTiles cycling basemap. |
 | Offline support | `sw.js` | [offline-support](modules/offline-support.md) | Caches app files, data, and visited street-map tiles. |
 | Deployment | `.github/workflows/*.yml`, release scripts, Playwright config, `DATA_FORMAT`, `data/FORMAT` | [deployment](modules/deployment.md) | Publishes beta and production, and runs CI checks. |
 
-Last refreshed at commit: d648401ae7e324447e3537ca699b5c5816f5ffc6
+Last refreshed at commit: 2445c053bff40069002a09efde47411286e69c76

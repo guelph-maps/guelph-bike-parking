@@ -280,8 +280,10 @@ Previously, both guelph.bike maps were counted together under `/guelph-bike-park
 both beta maps under `/beta/`, and embedded maps weren't counted. For standalone and
 embedded visits, the analytics referrer field contains only the referring site's
 hostname, if the browser provides one.
-The embed builder's preview, local runs, and test runs aren't counted. The counter is set
-up near the top of `js/map.js`.
+The builder adds `builder-preview=1` only to its preview iframe, so it isn't counted even
+when the referrer is suppressed. Other same-site embeds are counted. The flag is not
+included in copied embed code or the link to the full map. Local and test runs aren't
+counted. The counter is set up near the top of `js/map.js`.
 
 GoatCounter is set to retain aggregate visit statistics for up to 1,825 days (about
 five years). We use them to compare traffic year over year, plan hosting capacity,

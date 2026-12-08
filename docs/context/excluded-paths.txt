@@ -11,6 +11,7 @@ vendor/**
 # Repository documentation, legal and version-control files.
 README*
 docs/screenshots/**
+docs/privacy-review.md
 LICENSE*
 .gitignore
 .gitattributes
