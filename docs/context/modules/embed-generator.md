@@ -5,6 +5,7 @@ sourcePaths:
   - "js/embed.js"
   - "css/site.css"
   - "tests/content-pages.spec.js"
+  - ".github/ISSUE_TEMPLATE/bike-parking-correction.yml"
 lastRefreshedCommit: 39894e01d1044c7cf34c79de9ff719f2ce54b78c
 confidence: high
 confidenceReason: "Read the About and embed pages, shared stylesheet, and content-page tests, and checked the embed script, map counting logic, and build file list; the hosting layout behind the map URL base is inferred."
@@ -24,6 +25,7 @@ The module covers the standalone embed and About pages, the embed script, the sh
 
 - [embed.html](../../../embed.html): Defines the shared header, the options form, preview iframe, generated-code field, copy button with a polite live status, parameter reference table, and shared footer. Page-specific styles stay inline; base styles come from `/css/site.css`.
 - [about/index.html](../../../about/index.html): Describes the map and its data, privacy (`#privacy`), accessibility, contact, and credits.
+- [bike-parking-correction.yml](../../../.github/ISSUE_TEMPLATE/bike-parking-correction.yml): GitHub issue form linked from the About page for reporting parking corrections. GitHub serves the form from the repository's default branch.
 - [embed.js](../../../js/embed.js): Reads form state, builds map query parameters, updates preview and code output, and handles copy feedback.
 - [site.css](../../../css/site.css): Colour variables (`--ink`, `--muted`, `--line`, `--accent`), base body and link styles, visible `:focus-visible` outlines, and the `.site-header`, `.site-nav`, `.site-footer`, and `.footer-*` classes. Its header comment says it serves the content pages (`/embed/…`, `/about/`).
 - [content-pages.spec.js](../../../tests/content-pages.spec.js): Checks the header and footer links and accessible names, footer layout (one row at 960 px, two rows at 390 px), keyboard focus order and outlines at 320 px, 44 px icon targets, and that `/` and `/parking/` have no header, footer, or `site.css`.

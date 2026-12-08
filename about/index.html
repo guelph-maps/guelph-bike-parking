@@ -10,12 +10,21 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/site.css">
   <style>
-    main { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
-    main > * { max-width: 65ch; }
-    h1 { font-size: 26px; margin: 0 0 12px; }
-    h2 { font-size: 20px; margin: 32px 0 8px; }
-    h3 { font-size: 17px; margin: 24px 0 8px; }
-    p { margin: 0 0 12px; }
+    main { max-width: 960px; margin: 0 auto; padding: clamp(28px, 5vw, 64px) 16px 48px; }
+    main > * { max-width: 41rem; }
+    main h1, main h2, main h3 { line-height: 1.2; }
+    main h1 { font-size: clamp(2rem, 5vw, 3rem); margin: 0 0 12px; }
+    main h2 { font-size: 1.5rem; margin: 36px 0 12px; padding-top: 20px; border-top: 1px solid var(--line); }
+    main h3 { font-size: 1.125rem; margin: 24px 0 8px; }
+    main p { margin: 0 0 12px; }
+    main a { text-underline-offset: 3px; }
+    main [id] { scroll-margin-top: 16px; }
+    .about-intro { font-size: 1.125rem; max-width: 58ch; }
+    .about-nav { margin-top: 24px; }
+    .about-nav ul { display: flex; flex-wrap: wrap; gap: 0 16px; list-style: none; margin: 0; padding: 0; }
+    .about-nav a { display: inline-flex; align-items: center; min-height: 32px; }
+    .visit-details { margin: 0 0 12px; padding-inline-start: 24px; }
+    .visit-details li + li { margin-top: 4px; }
   </style>
 </head>
 <body>
@@ -33,43 +42,61 @@
 </header>
 <main>
   <h1>About guelph.bike</h1>
-  <p>guelph.bike is a free project made by a few local riders. It is not an official City of Guelph map.</p>
+  <p class="about-intro">A free map of bike parking in Guelph, made by a few local riders. This independent community project is not affiliated with the City of Guelph.</p>
 
-  <h2>Our maps</h2>
-  <p><a href="/parking/">Bike parking map</a>: find public places to lock your bike and see the rack type, capacity, and cover where known.</p>
-  <p>Organizations can <a href="/embed.html">embed the bike parking map</a> on their own websites. A separate bike map is planned.</p>
+  <nav class="about-nav" aria-label="On this page">
+    <strong>On this page</strong>
+    <ul>
+      <li><a href="#maps">Maps</a></li>
+      <li><a href="#corrections">Map corrections</a></li>
+      <li><a href="#accessibility">Accessibility</a></li>
+      <li><a href="#contact">Contact</a></li>
+      <li><a href="#privacy">Privacy</a></li>
+      <li><a href="#credits">Credits</a></li>
+    </ul>
+  </nav>
 
-  <h2>Map data and corrections</h2>
-  <p>The map uses data from <a href="https://www.openstreetmap.org/">OpenStreetMap</a>, a map anyone can improve. We check for new parking data weekly, then review and publish updates; changes may not appear immediately.</p>
-  <p>To fix a parking location, select it on the map and choose <strong>Details / fix</strong>. You can also <a href="https://www.openstreetmap.org/edit">add missing parking in OpenStreetMap</a> or <a href="https://github.com/guelph-maps/guelph-bike-parking/issues/new?title=Bike%20parking%20correction">report a correction</a>.</p>
+  <h2 id="maps">Maps</h2>
+  <p>Use the <a href="/parking/">bike parking map</a> to find public bike parking in Guelph. Select a location to see available details, such as rack type, capacity, and whether it's covered.</p>
+  <p>You can <a href="/embed.html">embed</a> the parking map on your website, but please consider reaching out if you do. We'd love to hear how you use our maps!. We're also working on a separate bike map, so stay tuned for more.</p>
 
-  <h2 id="privacy">Privacy</h2>
-  <p>The map works without an account. Some features contact other services, as described below. Those services also receive ordinary network information, such as your IP address.</p>
+  <h2 id="corrections">Map data and corrections</h2>
+  <p>The parking listings come from <a href="https://www.openstreetmap.org/">OpenStreetMap</a>, which is maintained by a community of mappers. We check for changes every week and review them before publishing, so an edit won't show up here right away.</p>
+  <p>Spotted a mistake? Pick the rack on the map and choose <strong>Details / fix</strong>, or <a href="https://github.com/guelph-maps/guelph-bike-parking/issues/new?template=bike-parking-correction.yml">send us a correction</a>. If a rack is missing, you can <a href="https://www.openstreetmap.org/edit">add it in OpenStreetMap</a>.</p>
+  <p>For more detail, see OpenStreetMap's <a href="https://wiki.openstreetmap.org/wiki/Tag:amenity%3Dbicycle_parking">guide to mapping bicycle parking</a>. New to mapping? Try <a href="https://every-door.app/">Every Door</a> to add or edit places, or <a href="https://streetcomplete.app/">StreetComplete</a> to answer simple questions about nearby map features.</p>
 
-  <h3>Visitor statistics</h3>
-  <p>We use <a href="https://www.goatcounter.com/help/privacy">GoatCounter</a> to count map visits, including visits to embedded maps. It receives the map path, page title, screen width, a bot score, the map address's query, and the referring site's hostname when available. It does not set a visitor tracking cookie or a persistent visitor ID for ordinary pageviews. Its separate HTTP requests may also include browser-supplied headers. Sessions use temporary in-memory information for up to eight hours; individual pageviews are not stored for export.</p>
-  <p>We keep aggregate statistics for up to 1,825 days (about five years) to compare traffic year over year, plan hosting capacity, and optimise the site for visitors' devices. Provider logs and backup retention have not been verified.</p>
+  <h2 id="accessibility">Accessibility</h2>
+  <p>If something on the site is hard to read or use, please <a href="mailto:hello@guelph.bike">let us know by email</a>. We aim to meet WCAG 2.2 AA, a standard for website accessibility.</p>
 
-  <h3>Searching for a place</h3>
-  <p>After you type at least three characters and pause, the map sends your search text and a fixed Guelph search area to <a href="https://photon.komoot.io/">Photon</a>, a place search service by Komoot. You do not need to press Enter. The map does not send your device's location with that search. Photon also receives ordinary network information; its retention has not been verified.</p>
-
-  <h3>Street map and location</h3>
-  <p>OpenStreetMap street tiles load if you choose the street map, open a link that selects it, or the bike map is unavailable and the app falls back to the street map. Tile requests can reveal the area being viewed and zoom level to OpenStreetMap. See the <a href="https://osmfoundation.org/wiki/Privacy_Policy">OpenStreetMap Foundation privacy policy</a>.</p>
-  <p>When you tap <strong>My location</strong>, your browser gives the map your coordinates so it can show where you are. The map does not save those coordinates or send them directly to a server. If the street map is active, the tiles it requests can still reveal your approximate location to OpenStreetMap. A map link you share can include the area you are viewing. Browser and operating-system location services were not audited.</p>
-
-  <h3>Saved data</h3>
-  <p>Your browser can save the app, map data, visited street tiles, and the bike map on your device for offline use. The map's About panel can remove the saved bike map or clear its caches and reload; reloading can create caches again. To remove local copies without immediately recreating them, close the map and clear its site data in your browser settings. This does not erase data already sent to other services.</p>
-  <p>GitHub Pages hosts the site. Links to other sites take you there only when followed. An embedding website, your browser, or your device may contact services outside the map's control.</p>
-
-  <h2>Accessibility</h2>
-  <p>We aim to meet WCAG 2.2 level AA. If you encounter a barrier, please tell us at <a href="mailto:hello@guelph.bike">hello@guelph.bike</a>.</p>
-
-  <h2>Contact</h2>
+  <h2 id="contact">Contact</h2>
   <p>Questions, corrections, or feedback? Email <a href="mailto:hello@guelph.bike">hello@guelph.bike</a>.</p>
 
-  <h2>Credits and licences</h2>
-  <p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, available under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database Licence</a>. Street tiles are provided by OpenStreetMap, and place search by <a href="https://photon.komoot.io/">Photon</a>.</p>
-  <p>The <a href="https://github.com/guelph-maps/guelph-bike-parking">source code</a> is available under the <a href="https://github.com/guelph-maps/guelph-bike-parking/blob/main/LICENSE">Apache License 2.0</a>. Libraries, fonts, and icons have their own licences, listed in the <a href="https://github.com/guelph-maps/guelph-bike-parking#credits">project credits</a>.</p>
+  <h2 id="privacy">Privacy</h2>
+  <p>No account or login is needed. Some map features use other services, so when your browser connects to it, that service also sees the IP address your device used to connect to the internet.</p>
+
+  <h3>Visitor statistics</h3>
+  <p>We use <a href="https://www.goatcounter.com/help/privacy">GoatCounter</a> to count visits, including when someone opens a map embedded on another website. We use the counts to compare visitor trends so we can plan for busy periods, and see which screen sizes to test. <strong>We do not sell your data or share your data with advertisers.</strong></p>
+  <p>Our map sends GoatCounter:</p>
+  <ul class="visit-details">
+    <li>The map page, its title, and any details in its address, such as the area shown.</li>
+    <li>Your screen width and an estimate of whether the visit was automated.</li>
+    <li>The name of the website you came from, if available. Your browser may also send the full address of that page separately.</li>
+  </ul>
+
+  <h3>Searching for a place</h3>
+  <p>Type at least three characters, pause, and the map sends what you typed to <a href="https://photon.komoot.io/">Photon</a>, Komoot's place search service. You don't have to press Enter. The search looks in and around Guelph without sending your device's location.</p>
+
+  <h3>Street map and location</h3>
+  <p>The street map uses images from OpenStreetMap. It appears when you select it, open a link to it, or the bike map fails to load. When your browser requests those images, OpenStreetMap can tell what area you're looking at and how far you've zoomed in. See the <a href="https://osmfoundation.org/wiki/Privacy_Policy">OpenStreetMap Foundation privacy policy</a>.</p>
+  <p>When you tap <strong>My location</strong>, your browser tells the map where to put the dot. The map doesn't save your location or send it directly to a server. If you're on the street map, the images it loads can still tell OpenStreetMap roughly where you are.</p>
+
+  <h3>Saved data</h3>
+  <p>Your browser can keep a copy of the app and map data so they work offline. In the map's About panel, you can remove the saved bike map or clear the map's saved data and reload. Reloading can save some of that data again.</p>
+  <p>To clear that data without reloading, close the map first, then clear site data for guelph.bike in your browser settings. This won't erase anything already sent to another service.</p>
+
+  <h2 id="credits">Credits and licences</h2>
+  <p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, available under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database Licence</a>. Street map images are provided by OpenStreetMap, and place search by <a href="https://photon.komoot.io/">Photon</a>.</p>
+  <p>The <a href="https://github.com/guelph-maps/guelph-bike-parking">code for this site</a> is available under the <a href="https://github.com/guelph-maps/guelph-bike-parking/blob/main/LICENSE">Apache License 2.0</a>. Other parts of the site, including fonts and icons, have their own licences, listed in the <a href="https://github.com/guelph-maps/guelph-bike-parking#credits">project credits</a>.</p>
 </main>
 <footer class="site-footer">
   <div>
