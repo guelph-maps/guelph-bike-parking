@@ -19,7 +19,7 @@ sourcePaths:
   - "tests/parking-route.spec.js"
   - "tests/visitor-count.spec.js"
   - "tests/fixtures/basemap-cache.html"
-lastRefreshedCommit: 39894e01d1044c7cf34c79de9ff719f2ce54b78c
+lastRefreshedCommit: df24c39e4740911641c312106d78209b53f14171
 confidence: high
 confidenceReason: "Verified the map entry point, parking alias, search and counting code, visitor-count tests, and README; unrelated map behaviour was carried forward."
 ---
@@ -36,7 +36,7 @@ The globs cover the standalone entry point and its `/parking/` alias, first-part
 
 ## Key files and public entry points
 
-- [index.html](../../../index.html): Loads vendored browser libraries, then `basemap.js`, `style.js`, `types.js`, and `map.js` in dependency order. All asset, data, and link URLs are root-relative (`/js/...`, `/data/...`, `/embed.html`).
+- [index.html](../../../index.html): Loads vendored browser libraries, then `basemap.js`, `style.js`, `types.js`, and `map.js` in dependency order. Site asset, data, and navigation URLs are root-relative (`/js/...`, `/data/...`, `/embed/parking/`).
 - [parking/index.html](../../../parking/index.html): A git symlink to `../index.html`, so the full map also loads at `/parking/`.
 - [map.js](../../../js/map.js): Reads URL options and GeoJSON, creates Leaflet layers and controls, counts visits, and exposes the interactive map behaviour.
 - [types.js](../../../js/types.js): Defines `window.BIKE_PARKING_TYPES`, including raw OSM type resolution and marker glyphs.
@@ -59,14 +59,14 @@ The globs cover the standalone entry point and its `/parking/` alias, first-part
 - Parking with `access=private` or `access=no` is omitted from markers and totals. Unknown capacity is not included in summed spaces.
 - URL parameters (`embed`, `lat`/`lng`/`zoom`, `types`, `covered`, `cluster`, `legend`, `basemap`, `routes`, `search`) configure the initial view, filters, legend, basemap, route overlay, search, and compact embed layout. A `#zoom/lat/lng` hash also sets the view, and outside embeds it is kept updated on `moveend`.
 - The default initial view fits the fixed `CITY_BOUNDS`, not the complete boundary polygon; zoom snaps to half steps and stops at 11.5.
-- In embed mode, the title becomes a "Guelph bike parking" link that opens the current path, query (minus `embed`), and hash in a new tab, so `/parking/` embeds link to `/parking/`.
+- In embed mode, the title becomes a "Guelph bike parking" link that opens the current path, query (minus `embed` and `builder-preview`), and hash in a new tab, so `/parking/` embeds link to `/parking/`.
 - Markers and clusters use a `LabelledIcon` (a `L.DivIcon` subclass) that sets `aria-label`. Single markers are named like "Name: Type, N spaces, covered" or "..., capacity not recorded"; clusters list location and space counts plus a per-type breakdown.
 - The legend body holds a "Covered or indoor only" checkbox, a "Reset filters" button shown only while filtering, a polite live filter summary (for example "Covered or indoor only. Hidden types: Rack."), a "Map symbols" key, and a "Parking type / Spaces" list. Reset re-enables every type, clears the covered filter (including filters from the URL), and refocuses the checkbox.
 - A "Scroll for more" cue under the legend shows only while the legend is open and content extends below its scrollable body; it updates on scroll, resize, and `ResizeObserver` changes.
 - MapLibre draws the bike basemap beneath Leaflet. The page uses PMTiles metadata to select a versioned archive and can cache a whole copy locally.
 - Existing saved maps update automatically at 30 days behind, on browser-reported Wi-Fi/ethernet (Chrome on Android, per the code comment), or on rollback or missing dates; embeds and Save-Data disable automatic saving.
 - The static About dialog links to `/about/` and discloses that address and place search sends typed text to Photon before Enter. Search runs after at least three trimmed characters and a 250 ms pause, using a fixed Guelph search area rather than the device's location. `map.js` fills in map counts, release details, and offline state. Beta builds such as `0.1.3-dev.abc1234` link the commit, and `...pr31` builds also link the pull request on GitHub.
-- Visits are counted only on `guelph.bike` and `beta.guelph.bike`, under hostname-prefixed paths: `/guelph.bike/` or `/guelph.bike/parking/` (and the `beta.` equivalents). The GoatCounter referrer field is set to the referring site's hostname or an empty string, so `count.js` does not fall back to the full `document.referrer`. Inside an iframe the path gains " (embedded)" and `allow_frame` is set. Frames whose referrer hostname matches the map's own hostname (the embed builder preview) are not counted, nor are local runs.
+- Visits are counted only on `guelph.bike` and `beta.guelph.bike`, under hostname-prefixed paths: `/guelph.bike/` or `/guelph.bike/parking/` (and the `beta.` equivalents). The GoatCounter referrer field is set to the referring site's hostname or an empty string, so `count.js` does not fall back to the full `document.referrer`. Inside an iframe the path gains " (embedded)" and `allow_frame` is set. Frames with `builder-preview=1` are excluded regardless of referrer; other same-site frames are counted. Local runs are not counted.
 - The hosted GoatCounter account has individual pageview storage off and retains aggregates for 1,825 days (about five years, the hosted maximum). This account setting, not code, supports year-over-year traffic comparisons, hosting capacity planning, and optimisation for visitors' browsers, operating systems, and screen sizes.
 
 ## Gotchas and non-obvious behaviour

@@ -26,15 +26,15 @@
   // Visits are counted on the two public sites under each map's own path, prefixed
   // with the site's hostname to keep them apart from the other sites sharing this
   // GoatCounter account. Embedded loads get their own path. Only the referring
-  // site's hostname is recorded, never its full address. The embed builder's own
-  // preview isn't counted.
+  // site's hostname is recorded, never its full address. The builder marks its
+  // preview explicitly so it is excluded even when the referrer is unavailable.
   var countPrefix = {
     'guelph.bike': '/guelph.bike',
     'beta.guelph.bike': '/beta.guelph.bike'
   }[location.hostname];
   var referrerHost = '';
   try { referrerHost = new URL(document.referrer).hostname; } catch (e) { /* no referrer */ }
-  if (countPrefix !== undefined && !(inFrame && referrerHost === location.hostname)) {
+  if (countPrefix !== undefined && !(inFrame && params.get('builder-preview') === '1')) {
     // An empty referrer stops count.js falling back to the full document.referrer.
     var countSettings = {
       path: countPrefix + (/^\/parking(\/|$)/.test(location.pathname) ? '/parking/' : '/'),
@@ -440,7 +440,7 @@
           'Data: ' + link('https://www.openstreetmap.org/copyright', 'OpenStreetMap') +
           (updated ? ', ' + updated : '') + '. ' +
           '<a href="#" class="bp-about-link">About &amp; corrections</a>' +
-          (embed ? '' : ' · <a href="/embed.html">Embed this map</a>');
+          (embed ? '' : ' · <a href="/embed/parking/">Embed this map</a>');
         L.DomEvent.on(this._el.querySelector('.bp-about-link'), 'click', function (e) {
           L.DomEvent.preventDefault(e);
           showAbout();
@@ -502,6 +502,7 @@
       if (h1) h1.remove();
       var fullParams = new URLSearchParams(location.search);
       fullParams.delete('embed');
+      fullParams.delete('builder-preview');
       var full = location.pathname + (fullParams.toString() ? '?' + fullParams : '') + location.hash;
       el.innerHTML = '<a href="' + esc(full) + '" target="_blank" rel="noopener">Guelph bike parking <span aria-hidden="true">&#8599;</span></a>';
     } else {

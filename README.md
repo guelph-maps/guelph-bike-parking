@@ -18,7 +18,7 @@ both `/` and `/parking/`.
   button, and an About panel behind the title (or its "i") that also gives the version and
   its release date, "Update now" when a newer one is ready (the "i" gets a dot), and
   "Clear cache & reload"
-- **Embed code generator:** `embed.html`
+- **Embed pages:** `/embed/` and `/embed/parking/`
 - **Data:** generated into `data/` from [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL)
 
 The map key's space totals exclude locations without a recorded capacity. Filters can be
@@ -44,10 +44,10 @@ Existing embeds that point to `/` still work.
 <p><a href="https://guelph.bike/parking/">Guelph bike parking map</a>, with data from OpenStreetMap</p>
 ```
 
-To customize the embed, open [the embed generator](https://guelph.bike/embed.html),
-choose your options, and copy the code. The generator still uses `/`. Change the
-iframe's `src` and the fallback link's `href` to use `/parking/`, keeping any query
-parameters and position fragment.
+Once released, open [the embed generator](https://guelph.bike/embed/parking/),
+choose your options, and copy the code. The generated iframe and fallback link
+use the production parking address, even when previewing the builder on beta.
+The old `/embed.html` address redirects to the builder.
 
 Keep the link under the map: it gives search engines a crawlable link back to the map,
 and provides a fallback for visitors when the iframe is blocked.
@@ -280,8 +280,10 @@ Previously, both guelph.bike maps were counted together under `/guelph-bike-park
 both beta maps under `/beta/`, and embedded maps weren't counted. For standalone and
 embedded visits, the analytics referrer field contains only the referring site's
 hostname, if the browser provides one.
-The embed builder's preview, local runs, and test runs aren't counted. The counter is set
-up near the top of `js/map.js`.
+The builder adds `builder-preview=1` only to its preview iframe, so it isn't counted even
+when the referrer is suppressed. Other same-site embeds are counted. The flag is not
+included in copied embed code or the link to the full map. Local and test runs aren't
+counted. The counter is set up near the top of `js/map.js`.
 
 GoatCounter is set to retain aggregate visit statistics for up to 1,825 days (about
 five years). We use them to compare traffic year over year, plan hosting capacity,
