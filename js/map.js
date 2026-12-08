@@ -23,13 +23,30 @@
   //   search=0            hide the address search box
   var params = new URLSearchParams(location.search);
   var inFrame = (function () { try { return window.self !== window.top; } catch (e) { return true; } })();
-  // Visits are counted on the two public sites, each under its own path, and never
-  // inside someone else's page.
-  var countAs = { 'guelph.bike': '/guelph-bike-parking/', 'beta.guelph.bike': '/beta/' }[location.hostname];
-  if (countAs && !inFrame) {
+  // Visits are counted on the two public sites under each map's own path, prefixed
+  // with the site's hostname to keep them apart from the other sites sharing this
+  // GoatCounter account. Embedded loads get their own path. Only the referring
+  // site's hostname is recorded, never its full address. The embed builder's own
+  // preview isn't counted.
+  var countPrefix = {
+    'guelph.bike': '/guelph.bike',
+    'beta.guelph.bike': '/beta.guelph.bike'
+  }[location.hostname];
+  var referrerHost = '';
+  try { referrerHost = new URL(document.referrer).hostname; } catch (e) { /* no referrer */ }
+  if (countPrefix !== undefined && !(inFrame && referrerHost === location.hostname)) {
+    // An empty referrer stops count.js falling back to the full document.referrer.
+    var countSettings = {
+      path: countPrefix + (/^\/parking(\/|$)/.test(location.pathname) ? '/parking/' : '/'),
+      referrer: referrerHost
+    };
+    if (inFrame) {
+      countSettings.path += ' (embedded)';
+      countSettings.allow_frame = true;
+    }
     var counter = document.createElement('script');
     counter.dataset.goatcounter = 'https://osm-guelph.goatcounter.com/count';
-    counter.dataset.goatcounterSettings = JSON.stringify({ path: countAs });
+    counter.dataset.goatcounterSettings = JSON.stringify(countSettings);
     counter.async = true;
     // Don't pin a SRI hash here: the GoatCounter CDN script changes over time and
     // the browser will reject a stale hash even though the script is valid.
