@@ -1,0 +1,30 @@
+name: Bike parking correction
+description: Report missing or incorrect bike parking on the map.
+title: "Bike parking: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve the map. Issues are public, so please don't include personal information.
+  - type: input
+    id: location
+    attributes:
+      label: Where is the bike parking?
+      description: Give an address, nearby landmark, or link to the location on the map.
+      placeholder: e.g., near the main entrance to Guelph Central Station
+    validations:
+      required: true
+  - type: textarea
+    id: correction
+    attributes:
+      label: What needs to be corrected?
+      description: Tell us what's missing or wrong and what the map should show instead.
+    validations:
+      required: true
+  - type: textarea
+    id: additional-details
+    attributes:
+      label: Anything else?
+      description: If helpful, add a photo, an OpenStreetMap link, or other details.
+    validations:
+      required: false

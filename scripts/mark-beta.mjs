@@ -21,6 +21,7 @@ function edit(file, change) {
 
 const pages = ['index.html', 'embed.html'];
 if (existsSync(join(site, 'parking/index.html'))) pages.push('parking/index.html');
+if (existsSync(join(site, 'about/index.html'))) pages.push('about/index.html');
 for (const page of pages) {
   edit(page, (html) => html
     .replace(/<title>(.*?)<\/title>/, '<title>$1 (Beta)</title>\n  <meta name="robots" content="noindex">')

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About guelph.bike</title>
+  <meta name="description" content="About guelph.bike, its map data, privacy, and accessibility.">
+  <link rel="canonical" href="https://guelph.bike/about/">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; style-src 'self' 'unsafe-inline'; form-action 'self'">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/site.css">
+  <style>
+    main { max-width: 960px; margin: 0 auto; padding: clamp(28px, 5vw, 64px) 16px 48px; }
+    main > * { max-width: 41rem; }
+    main h1, main h2, main h3 { line-height: 1.2; }
+    main h1 { font-size: clamp(2rem, 5vw, 3rem); margin: 0 0 12px; }
+    main h2 { font-size: 1.5rem; margin: 36px 0 12px; padding-top: 20px; border-top: 1px solid var(--line); }
+    main h3 { font-size: 1.125rem; margin: 24px 0 8px; }
+    main p { margin: 0 0 12px; }
+    main a { text-underline-offset: 3px; }
+    main [id] { scroll-margin-top: 16px; }
+    .about-intro { font-size: 1.125rem; max-width: 58ch; }
+    .about-nav { margin-top: 24px; }
+    .about-nav ul { display: flex; flex-wrap: wrap; gap: 0 16px; list-style: none; margin: 0; padding: 0; }
+    .about-nav a { display: inline-flex; align-items: center; min-height: 32px; }
+    .visit-details { margin: 0 0 12px; padding-inline-start: 24px; }
+    .visit-details li + li { margin-top: 4px; }
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <div>
+    <a class="site-name" href="/">guelph.bike</a>
+    <nav class="site-nav" aria-label="Site">
+      <ul>
+        <li><a href="/">Map</a></li>
+        <li><a href="/embed.html">Embed</a></li>
+        <li><a href="/about/" aria-current="page">About</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main>
+  <h1>About guelph.bike</h1>
+  <p class="about-intro">A free map of bike parking in Guelph, made by a few local riders. This independent community project is not affiliated with the City of Guelph.</p>
+
+  <nav class="about-nav" aria-label="On this page">
+    <strong>On this page</strong>
+    <ul>
+      <li><a href="#maps">Maps</a></li>
+      <li><a href="#corrections">Map corrections</a></li>
+      <li><a href="#accessibility">Accessibility</a></li>
+      <li><a href="#contact">Contact</a></li>
+      <li><a href="#privacy">Privacy</a></li>
+      <li><a href="#credits">Credits</a></li>
+    </ul>
+  </nav>
+
+  <h2 id="maps">Maps</h2>
+  <p>Use the <a href="/parking/">bike parking map</a> to find public bike parking in Guelph. Select a location to see available details, such as rack type, capacity, and whether it's covered.</p>
+  <p>You can <a href="/embed.html">embed</a> the parking map on your website, but please consider reaching out if you do. We'd love to hear how you use our maps!. We're also working on a separate bike map, so stay tuned for more.</p>
+
+  <h2 id="corrections">Map data and corrections</h2>
+  <p>The parking listings come from <a href="https://www.openstreetmap.org/">OpenStreetMap</a>, which is maintained by a community of mappers. We check for changes every week and review them before publishing, so an edit won't show up here right away.</p>
+  <p>Spotted a mistake? Pick the rack on the map and choose <strong>Details / fix</strong>, or <a href="https://github.com/guelph-maps/guelph-bike-parking/issues/new?template=bike-parking-correction.yml">send us a correction</a>. If a rack is missing, you can <a href="https://www.openstreetmap.org/edit">add it in OpenStreetMap</a>.</p>
+  <p>For more detail, see OpenStreetMap's <a href="https://wiki.openstreetmap.org/wiki/Tag:amenity%3Dbicycle_parking">guide to mapping bicycle parking</a>. New to mapping? Try <a href="https://every-door.app/">Every Door</a> to add or edit places, or <a href="https://streetcomplete.app/">StreetComplete</a> to answer simple questions about nearby map features.</p>
+
+  <h2 id="accessibility">Accessibility</h2>
+  <p>If something on the site is hard to read or use, please <a href="mailto:hello@guelph.bike">let us know by email</a>. We aim to meet WCAG 2.2 AA, a standard for website accessibility.</p>
+
+  <h2 id="contact">Contact</h2>
+  <p>Questions, corrections, or feedback? Email <a href="mailto:hello@guelph.bike">hello@guelph.bike</a>.</p>
+
+  <h2 id="privacy">Privacy</h2>
+  <p>No account or login is needed. Some map features use other services, so when your browser connects to it, that service also sees the IP address your device used to connect to the internet.</p>
+
+  <h3>Visitor statistics</h3>
+  <p>We use <a href="https://www.goatcounter.com/help/privacy">GoatCounter</a> to count visits, including when someone opens a map embedded on another website. We use the counts to compare visitor trends so we can plan for busy periods, and see which screen sizes to test. <strong>We do not sell your data or share your data with advertisers.</strong></p>
+  <p>Our map sends GoatCounter:</p>
+  <ul class="visit-details">
+    <li>The map page, its title, and any details in its address, such as the area shown.</li>
+    <li>Your screen width and an estimate of whether the visit was automated.</li>
+    <li>The name of the website you came from, if available. Your browser may also send the full address of that page separately.</li>
+  </ul>
+
+  <h3>Searching for a place</h3>
+  <p>Type at least three characters, pause, and the map sends what you typed to <a href="https://photon.komoot.io/">Photon</a>, Komoot's place search service. You don't have to press Enter. The search looks in and around Guelph without sending your device's location.</p>
+
+  <h3>Street map and location</h3>
+  <p>The street map uses images from OpenStreetMap. It appears when you select it, open a link to it, or the bike map fails to load. When your browser requests those images, OpenStreetMap can tell what area you're looking at and how far you've zoomed in. See the <a href="https://osmfoundation.org/wiki/Privacy_Policy">OpenStreetMap Foundation privacy policy</a>.</p>
+  <p>When you tap <strong>My location</strong>, your browser tells the map where to put the dot. The map doesn't save your location or send it directly to a server. If you're on the street map, the images it loads can still tell OpenStreetMap roughly where you are.</p>
+
+  <h3>Saved data</h3>
+  <p>Your browser can keep a copy of the app and map data so they work offline. In the map's About panel, you can remove the saved bike map or clear the map's saved data and reload. Reloading can save some of that data again.</p>
+  <p>To clear that data without reloading, close the map first, then clear site data for guelph.bike in your browser settings. This won't erase anything already sent to another service.</p>
+
+  <h2 id="credits">Credits and licences</h2>
+  <p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, available under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database Licence</a>. Street map images are provided by OpenStreetMap, and place search by <a href="https://photon.komoot.io/">Photon</a>.</p>
+  <p>The <a href="https://github.com/guelph-maps/guelph-bike-parking">code for this site</a> is available under the <a href="https://github.com/guelph-maps/guelph-bike-parking/blob/main/LICENSE">Apache License 2.0</a>. Other parts of the site, including fonts and icons, have their own licences, listed in the <a href="https://github.com/guelph-maps/guelph-bike-parking#credits">project credits</a>.</p>
+</main>
+<footer class="site-footer">
+  <div>
+    <ul class="footer-links footer-primary-links">
+      <li><a href="/about/#privacy">Privacy</a></li>
+      <li><a href="https://github.com/guelph-maps/guelph-bike-parking">Source code</a></li>
+      <li><a href="mailto:hello@guelph.bike">
+        <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round">
+        <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+        <path d="m3 6 9 7 9-7"></path>
+      </svg>
+        hello@guelph.bike
+      </a></li>
+    </ul>
+    <ul class="footer-links footer-social-links">
+      <li><a class="footer-icon-link" href="https://mstdn.ca/@guelphbike" aria-label="Mastodon" title="Mastodon">
+        <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M23.268 5.313c-.35-2.578-2.617-4.61-5.304-5.004C17.51.242 15.792 0 11.813 0h-.03c-3.98 0-4.835.242-5.288.309C3.882.692 1.496 2.518.917 5.127.64 6.412.61 7.837.661 9.143c.074 1.874.088 3.745.26 5.611.118 1.24.325 2.47.62 3.68.55 2.237 2.777 4.098 4.96 4.857 2.336.792 4.849.923 7.256.38.265-.061.527-.132.786-.213.585-.184 1.27-.39 1.774-.753a.057.057 0 0 0 .023-.043v-1.809a.052.052 0 0 0-.02-.041.053.053 0 0 0-.046-.01 20.282 20.282 0 0 1-4.709.545c-2.73 0-3.463-1.284-3.674-1.818a5.593 5.593 0 0 1-.319-1.433.053.053 0 0 1 .066-.054c1.517.363 3.072.546 4.632.546.376 0 .75 0 1.125-.01 1.57-.044 3.224-.124 4.768-.422.038-.008.077-.015.11-.024 2.435-.464 4.753-1.92 4.989-5.604.008-.145.03-1.52.03-1.67.002-.512.167-3.63-.024-5.545zm-3.748 9.195h-2.561V8.29c0-1.309-.55-1.976-1.67-1.976-1.23 0-1.846.79-1.846 2.35v3.403h-2.546V8.663c0-1.56-.617-2.35-1.848-2.35-1.112 0-1.668.668-1.67 1.977v6.218H4.822V8.102c0-1.31.337-2.35 1.011-3.12.696-.77 1.608-1.164 2.74-1.164 1.311 0 2.302.5 2.962 1.498l.638 1.06.638-1.06c.66-.999 1.65-1.498 2.96-1.498 1.13 0 2.043.395 2.74 1.164.675.77 1.012 1.81 1.012 3.12z"></path>
+      </svg>
+      </a></li>
+      <li><a class="footer-icon-link" href="https://bsky.app/profile/guelph.bike" aria-label="Bluesky" title="Bluesky">
+        <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M5.202 2.857C7.954 4.922 10.913 9.11 12 11.358c1.087-2.247 4.046-6.436 6.798-8.501C20.783 1.366 24 .213 24 3.883c0 .732-.42 6.156-.667 7.037-.856 3.061-3.978 3.842-6.755 3.37 4.854.826 6.089 3.562 3.422 6.299-5.065 5.196-7.28-1.304-7.847-2.97-.104-.305-.152-.448-.153-.327 0-.121-.05.022-.153.327-.568 1.666-2.782 8.166-7.847 2.97-2.667-2.737-1.432-5.473 3.422-6.3-2.777.473-5.899-.308-6.755-3.369C.42 10.04 0 4.615 0 3.883c0-3.67 3.217-2.517 5.202-1.026"></path>
+      </svg>
+      </a></li>
+    </ul>
+    <p class="footer-credit">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p>
+  </div>
+</footer>
+</body>
+</html>
