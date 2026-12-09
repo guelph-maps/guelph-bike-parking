@@ -38,6 +38,7 @@ test('opens the static About dialog from the title and keyboard button', async (
   expect(coordinates[1]).toBeCloseTo(-80.2482, 3);
   await expect(dialog.locator('.bp-release-line')).toContainText(/Version unknown|Development copy/);
   await expect(dialog.getByRole('button', { name: 'Clear cache & reload' })).toBeVisible();
+  await expect(dialog.getByRole('link', { name: 'About guelph.bike' })).toHaveAttribute('href', '/about/');
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
 
   const button = page.getByRole('button', { name: 'About this map', exact: true });
@@ -138,6 +139,190 @@ test('keeps the mobile key above the title and search', async ({ page }) => {
   await page.locator('.bp-legend-toggle').click();
   await expectAbove('.bp-legend', '#bp-title');
   await expectAbove('.bp-legend', '.bp-search');
+});
+
+for (const viewport of [{ width: 320, height: 675 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
+  test(`keeps the legend clear of map controls at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('/index.html?legend=open');
+    const legend = page.locator('.bp-legend');
+    await expect(legend.locator('.bp-legend-key-title')).toHaveText('Map symbols');
+    await expect(legend.locator('.bp-legend-help')).toBeVisible();
+    await expect(legend.locator('.bp-legend-help p')).toHaveCount(5);
+    const descriptions = legend.locator('.bp-legend-help p span:nth-child(2)');
+    await expect(descriptions.nth(0)).toHaveText('Bike capacity');
+    await expect(descriptions.nth(1)).toHaveText('All covered or indoors');
+    await expect(descriptions.nth(2)).toHaveText('Some covered');
+    await expect(descriptions.nth(3)).toHaveText('Spaces of same type');
+    await expect(descriptions.nth(4)).toHaveText('Mixed types, zoom for details');
+    await expect(legend.locator('.bp-legend-key summary')).toHaveCount(0);
+    await expect(page.getByRole('checkbox', { name: 'Covered or indoor only' })).toBeInViewport();
+    const panel = await legend.boundingBox();
+    const layers = page.locator('.leaflet-control-layers-toggle');
+    const overlaps = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width &&
+      a.y < b.y + b.height && b.y < a.y + a.height;
+    expect(overlaps(panel, await layers.boundingBox())).toBe(false);
+    if (viewport.width <= 390) {
+      expect(panel.width * panel.height).toBeLessThan(viewport.width * viewport.height * 0.55);
+    }
+    await page.getByRole('checkbox', { name: 'Covered or indoor only' }).check();
+    const filteredPanel = await legend.boundingBox();
+    expect(overlaps(filteredPanel, await layers.boundingBox())).toBe(false);
+    if (viewport.width <= 390) {
+      expect((await page.getByRole('button', { name: 'Reset filters' }).boundingBox()).height).toBeGreaterThanOrEqual(44);
+    }
+  });
+}
+
+test('keeps the first type and symbol key visible on small screens', async ({ page }) => {
+  for (const viewport of [{ width: 320, height: 675 }, { width: 844, height: 390 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto('/index.html?legend=open');
+    await expect(page.locator('.bp-types li')).not.toHaveCount(0);
+    const body = page.locator('.bp-legend-body');
+    const visibleWithinBody = locator => locator.evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      const panel = el.closest('.bp-legend-body').getBoundingClientRect();
+      return rect.top >= panel.top && rect.bottom <= panel.bottom;
+    });
+    await expect.poll(() => visibleWithinBody(page.locator('.bp-types li').first())).toBe(true);
+    await expect.poll(() => visibleWithinBody(page.locator('.bp-legend-help p').last())).toBe(true);
+    if (viewport.width === 844) {
+      expect(await body.evaluate(el => el.clientHeight)).toBeGreaterThanOrEqual(250);
+      expect(await page.locator('.bp-types li').evaluateAll(rows => {
+        const panel = rows[0].closest('.bp-legend-body').getBoundingClientRect();
+        return rows.filter(row => {
+          const rect = row.getBoundingClientRect();
+          return rect.top >= panel.top && rect.bottom <= panel.bottom;
+        }).length;
+      })).toBeGreaterThanOrEqual(5);
+    }
+  }
+});
+
+test.describe('compact portrait touch layout', () => {
+  test.use({ hasTouch: true });
+
+  for (const viewport of [
+    { width: 320, height: 675, visibleTypes: 1 },
+    { width: 390, height: 844, visibleTypes: 6 }
+  ]) {
+    test(`separates icons and exposes type filters at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.goto('/index.html?legend=open');
+      await expect(page.locator('.bp-types li')).not.toHaveCount(0);
+      const iconGaps = await page.locator('.bp-legend-help p').evaluateAll(rows => {
+        const icons = rows.map(row => {
+          const icon = row.querySelector('span > span');
+          const rects = [icon.getBoundingClientRect()];
+          const roof = icon.querySelector('.bp-roof');
+          if (roof) rects.push(roof.getBoundingClientRect());
+          return {
+            top: Math.min(...rects.map(rect => rect.top)),
+            bottom: Math.max(...rects.map(rect => rect.bottom))
+          };
+        });
+        return icons.slice(1).map((icon, i) => icon.top - icons[i].bottom);
+      });
+      for (const gap of iconGaps) expect(gap).toBeGreaterThan(0);
+      await expect.poll(() => page.locator('.bp-types li').evaluateAll(rows => {
+        const body = rows[0].closest('.bp-legend-body').getBoundingClientRect();
+        return rows.filter(row => {
+          const rect = row.getBoundingClientRect();
+          return rect.top >= body.top && rect.bottom <= body.bottom;
+        }).length;
+      })).toBeGreaterThanOrEqual(viewport.visibleTypes);
+      const legend = await page.locator('.bp-legend').boundingBox();
+      const layers = await page.locator('.leaflet-control-layers-toggle').boundingBox();
+      expect(legend.y + legend.height).toBeLessThanOrEqual(layers.y);
+      expect((await page.locator('.bp-types label').first().boundingBox()).height).toBe(36);
+      expect((await page.locator('.bp-filter').boundingBox()).height).toBe(36);
+      const filterSpacing = await page.locator('.bp-filter').evaluate(el => {
+        const rect = el.getBoundingClientRect();
+        const body = el.closest('.bp-legend-body').getBoundingClientRect();
+        const title = el.closest('.bp-legend-symbols').querySelector('.bp-legend-key-title').getBoundingClientRect();
+        return { above: rect.top - body.top, below: title.top - rect.bottom };
+      });
+      expect(filterSpacing.above).toBeLessThanOrEqual(5);
+      expect(filterSpacing.below).toBeLessThanOrEqual(4);
+      const firstType = page.locator('.bp-types input').first();
+      await firstType.uncheck();
+      const reset = page.getByRole('button', { name: 'Reset filters' });
+      expect((await reset.boundingBox()).height).toBeGreaterThanOrEqual(44);
+      await reset.click();
+      await expect(firstType).toBeChecked();
+    });
+  }
+});
+
+test.describe('short landscape touch layout', () => {
+  test.use({ hasTouch: true });
+
+  test('keeps filters usable and the scroll cue accurate', async ({ page }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.goto('/index.html?legend=open');
+    const body = page.locator('.bp-legend-body');
+    const cue = page.locator('.bp-scroll-hint');
+    const covered = page.getByRole('checkbox', { name: 'Covered or indoor only' });
+    const firstType = page.locator('.bp-types input').first();
+    await expect(firstType).toBeChecked();
+    expect((await page.locator('.bp-filter').boundingBox()).height).toBe(36);
+    expect((await page.locator('.bp-types label').first().boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await firstType.uncheck();
+    await covered.check();
+    const reset = page.getByRole('button', { name: 'Reset filters' });
+    expect((await reset.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await reset.click();
+    await expect(firstType).toBeChecked();
+    await expect(covered).not.toBeChecked();
+    await expect(cue).toBeVisible();
+    await body.evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await expect(cue).toBeHidden();
+    await body.evaluate(el => { el.scrollTop = 0; });
+    await expect(cue).toBeVisible();
+  });
+});
+
+test('keeps the standard legend layout at 1920x1080', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto('/index.html?legend=open');
+  await expect(page.locator('.bp-types li')).not.toHaveCount(0);
+  const symbols = await page.locator('.bp-legend-symbols').boundingBox();
+  const types = await page.locator('.bp-legend-types').boundingBox();
+  expect(types.y).toBeGreaterThanOrEqual(symbols.y + symbols.height);
+  const panel = await page.locator('.bp-legend').boundingBox();
+  const layers = await page.locator('.leaflet-control-layers-toggle').boundingBox();
+  expect(panel.y + panel.height).toBeLessThanOrEqual(layers.y);
+});
+
+test('shows a scroll cue only while more legend content is below', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/index.html?legend=open');
+  await expect(page.locator('.bp-types li')).not.toHaveCount(0);
+  const body = page.locator('.bp-legend-body');
+  const cue = page.locator('.bp-scroll-hint');
+  await expect(cue).toBeVisible();
+  await expect.poll(() => page.locator('.bp-types li:first-child').evaluate(el => {
+    const row = el.getBoundingClientRect();
+    const panel = el.closest('.bp-legend-body').getBoundingClientRect();
+    return row.top >= panel.top && row.bottom <= panel.bottom;
+  })).toBe(true);
+  const box = await body.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, 2000);
+  await expect.poll(() => body.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  await expect(cue).toBeHidden();
+  await expect(page.getByRole('link', { name: 'About & corrections' })).toBeVisible();
+  await body.evaluate(el => { el.scrollTop = 0; });
+  await expect(cue).toBeVisible();
+
+  await page.locator('.bp-legend-toggle').click();
+  await expect(cue).toBeHidden();
+  await page.setViewportSize({ width: 1600, height: 1600 });
+  await page.locator('.bp-legend-toggle').click();
+  await expect(cue).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(cue).toBeVisible();
 });
 
 test('removes the heading in embed mode', async ({ page }) => {

@@ -14,7 +14,6 @@
   var BLUE = '#2563eb';
   var BROWN = '#8a5a2b';
   var ROAD_CASE = '#c9c2b6';
-  var base = new URL('.', location.href).href;
 
   function zoomWidth(stops) {
     return ['interpolate', ['exponential', 1.6], ['zoom']].concat(stops);
@@ -208,7 +207,7 @@
   window.bikeStyle = function (tilesUrl) {
     return {
       version: 8,
-      glyphs: base + 'vendor/fonts/{fontstack}/{range}.pbf',
+      glyphs: location.origin + '/vendor/fonts/{fontstack}/{range}.pbf',
       sources: {
         guelph: {
           type: 'vector', url: tilesUrl,

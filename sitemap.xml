@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://guelph.bike/</loc></url>
-  <url><loc>https://guelph.bike/embed.html</loc></url>
+  <url><loc>https://guelph.bike/embed/</loc></url>
+  <url><loc>https://guelph.bike/embed/parking/</loc></url>
+  <url><loc>https://guelph.bike/about/</loc></url>
 </urlset>

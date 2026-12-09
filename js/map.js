@@ -2,9 +2,9 @@
   'use strict';
 
   var T = window.BIKE_PARKING_TYPES;
-  var DATA_URL = 'data/bike-parking.geojson';
-  var BOUNDARY_URL = 'data/guelph-boundary.geojson';
-  var ROUTES_URL = 'data/cycle-routes.geojson';
+  var DATA_URL = '/data/bike-parking.geojson';
+  var BOUNDARY_URL = '/data/guelph-boundary.geojson';
+  var ROUTES_URL = '/data/cycle-routes.geojson';
   var REPO_URL = 'https://github.com/guelph-maps/guelph-bike-parking';
   var SEARCH_BBOX = '-80.335,43.475,-80.140,43.605'; // west,south,east,north
   var GUELPH = [43.5448, -80.2482];
@@ -23,13 +23,30 @@
   //   search=0            hide the address search box
   var params = new URLSearchParams(location.search);
   var inFrame = (function () { try { return window.self !== window.top; } catch (e) { return true; } })();
-  // Visits are counted on the two public sites, each under its own path, and never
-  // inside someone else's page.
-  var countAs = { 'guelph.bike': '/guelph-bike-parking/', 'beta.guelph.bike': '/beta/' }[location.hostname];
-  if (countAs && !inFrame) {
+  // Visits are counted on the two public sites under each map's own path, prefixed
+  // with the site's hostname to keep them apart from the other sites sharing this
+  // GoatCounter account. Embedded loads get their own path. Only the referring
+  // site's hostname is recorded, never its full address. The builder marks its
+  // preview explicitly so it is excluded even when the referrer is unavailable.
+  var countPrefix = {
+    'guelph.bike': '/guelph.bike',
+    'beta.guelph.bike': '/beta.guelph.bike'
+  }[location.hostname];
+  var referrerHost = '';
+  try { referrerHost = new URL(document.referrer).hostname; } catch (e) { /* no referrer */ }
+  if (countPrefix !== undefined && !(inFrame && params.get('builder-preview') === '1')) {
+    // An empty referrer stops count.js falling back to the full document.referrer.
+    var countSettings = {
+      path: countPrefix + (/^\/parking(\/|$)/.test(location.pathname) ? '/parking/' : '/'),
+      referrer: referrerHost
+    };
+    if (inFrame) {
+      countSettings.path += ' (embedded)';
+      countSettings.allow_frame = true;
+    }
     var counter = document.createElement('script');
     counter.dataset.goatcounter = 'https://osm-guelph.goatcounter.com/count';
-    counter.dataset.goatcounterSettings = JSON.stringify({ path: countAs });
+    counter.dataset.goatcounterSettings = JSON.stringify(countSettings);
     counter.async = true;
     // Don't pin a SRI hash here: the GoatCounter CDN script changes over time and
     // the browser will reject a stale hash even though the script is valid.
@@ -112,14 +129,23 @@
       '<path d="M1.5 8L17-5l15.5 13"/><path d="M1.5 8L17-5l15.5 13" pathLength="40"/></svg>';
   }
 
+  var LabelledIcon = L.DivIcon.extend({
+    createIcon: function (oldIcon) {
+      var el = L.DivIcon.prototype.createIcon.call(this, oldIcon);
+      el.setAttribute('aria-label', this.options.label);
+      return el;
+    }
+  });
+
   function markerIcon(type, capacity, covered, stack, title) {
     var badge = capacity == null
       ? '<span class="bp-badge bp-badge-unknown" title="Capacity not recorded">?</span>'
       : '<span class="bp-badge">' + fmt.format(capacity) + '</span>';
-    return L.divIcon({
+    return new LabelledIcon({
       className: 'bp-marker-wrap',
+      label: title,
       html: '<div class="bp-marker' + (stack ? ' bp-stack' : '') + '" style="--c:' + type.color + '"' +
-        (title ? ' title="' + title + '"' : '') + '>' + roof(covered) + T.svg(type, 20) + badge + '</div>',
+        (stack && title ? ' title="' + esc(title) + '"' : '') + '>' + roof(covered) + T.svg(type, 20) + badge + '</div>',
       iconSize: [34, 34],
       iconAnchor: [17, 17],
       // Open the popup above the roof rather than over it.
@@ -147,12 +173,12 @@
     order.sort(function (a, b) {
       return (a === 'unknown') - (b === 'unknown') || groups[b].sites - groups[a].sites;
     });
-    var title = esc(plural(children.length, 'location') + (counted ? ', ' + plural(spaces, 'bike space') : '') +
+    var title = plural(children.length, 'location') + (counted ? ', ' + plural(spaces, 'bike space') : '') +
       (covered === true ? ', all covered' : covered === 'some' ? ', some covered' : '') + ': ' +
       order.map(function (k) {
         var g = groups[k];
         return g.type.label + ' ×' + g.sites + (g.spaces ? ' (' + fmt.format(g.spaces) + ')' : '');
-      }).join(', '));
+      }).join(', ');
 
     // All the same kind (spots whose type isn't recorded go along with
     // anything): draw it as that type's pin, stacked, with the spaces added up.
@@ -175,9 +201,10 @@
     // Close up, a pin-sized stack with a split-colour body, so it doesn't
     // cover the single pins around it.
     if ((cluster._zoom != null ? cluster._zoom : map.getZoom()) >= 15) {
-      return L.divIcon({
+      return new LabelledIcon({
         className: 'bp-marker-wrap',
-        html: '<div class="bp-marker bp-stack bp-mixed" title="' + title + '" style="--c:' + groups[order[0]].type.color +
+        label: title,
+        html: '<div class="bp-marker bp-stack bp-mixed" title="' + esc(title) + '" style="--c:' + groups[order[0]].type.color +
           ';background:' + gradient + '">' + roof(covered) + T.svg(shelter ? shelter.type : T.resolve('other'), 20) +
           (counted ? '<span class="bp-badge">' + fmt.format(spaces) + '</span>'
             : '<span class="bp-badge bp-badge-unknown" title="Capacity not recorded">?</span>') + '</div>',
@@ -191,9 +218,10 @@
     var label = counted ? fmt.format(spaces) : String(children.length);
     var unit = counted ? '' : '<span>sites</span>';
     var size = 36 + 5 * label.length;
-    return L.divIcon({
+    return new LabelledIcon({
       className: 'bp-cluster-wrap',
-      html: '<div class="bp-cluster" title="' + title + '" style="width:' + size + 'px;height:' + size + 'px;' +
+      label: title,
+      html: '<div class="bp-cluster" title="' + esc(title) + '" style="width:' + size + 'px;height:' + size + 'px;' +
         'background:' + gradient + '">' + roof(covered) +
         '<div class="bp-cluster-core"><b>' + label + '</b>' + unit + '</div></div>',
       iconSize: [size, size]
@@ -315,38 +343,76 @@
           '<span class="bp-legend-total"></span>' +
           '<span class="bp-chevron" aria-hidden="true"></span>' +
         '</button>' +
-        '<div class="bp-legend-body" id="bp-legend-body">' +
-          '<div class="bp-legend-help">' +
-            '<p><span><span class="bp-key-badge">8</span></span><span>how many bikes fit (<b>?</b> = not recorded yet)</span></p>' +
-            '<p><span class="bp-key-roof"><span class="bp-marker" style="--c:' + T.list[0].color + '">' + roof(true) +
-              T.svg(T.list[0], 14) + '</span></span><span>all spots covered or indoor</span></p>' +
-            '<p><span class="bp-key-roof"><span class="bp-marker" style="--c:' + T.list[0].color + '">' + roof('some') +
-              T.svg(T.list[0], 14) + '</span></span><span>some spots covered</span></p>' +
-            '<p><span class="bp-key-stack"><span class="bp-marker" style="--c:' + T.list[0].color + '">' + T.svg(T.list[0], 14) + '</span></span>' +
-              '<span>several spots of one type, spaces added up</span></p>' +
-            '<p><span><span class="bp-key-cluster"><b>42</b></span></span><span>mixed types nearby, colours show the mix; zoom in for each spot</span></p>' +
+        '<div class="bp-legend-body" id="bp-legend-body"><div class="bp-legend-content">' +
+          '<div class="bp-legend-symbols">' +
+          '<div class="bp-filter-row">' +
+            '<label class="bp-filter"><input type="checkbox" class="bp-covered"> Covered or indoor only</label>' +
+            '<button type="button" class="bp-filter-reset" hidden>Reset filters</button>' +
           '</div>' +
+          '<p class="bp-filter-summary" aria-live="polite"></p>' +
+          '<p class="bp-legend-key-title">Map symbols</p>' +
+          '<div class="bp-legend-help">' +
+            '<p><span><span class="bp-key-badge">8</span></span><span>Bike capacity</span></p>' +
+            '<p><span class="bp-key-roof"><span class="bp-marker" style="--c:' + T.list[0].color + '">' + roof(true) +
+              T.svg(T.list[0], 14) + '</span></span><span>All covered or indoors</span></p>' +
+            '<p><span class="bp-key-roof"><span class="bp-marker" style="--c:' + T.list[0].color + '">' + roof('some') +
+              T.svg(T.list[0], 14) + '</span></span><span>Some covered</span></p>' +
+            '<p><span class="bp-key-stack"><span class="bp-marker" style="--c:' + T.list[0].color + '">' + T.svg(T.list[0], 14) + '</span></span>' +
+              '<span>Spaces of same type</span></p>' +
+            '<p><span><span class="bp-key-cluster"><b>42</b></span></span><span>Mixed types, zoom for details</span></p>' +
+          '</div>' +
+          '</div>' +
+          '<div class="bp-legend-types">' +
+          '<div class="bp-type-heading"><span>Parking type</span><span>Spaces</span></div>' +
           '<ul class="bp-types"></ul>' +
-          '<label class="bp-filter"><input type="checkbox" class="bp-covered"> Covered or indoor only</label>' +
+          '</div>' +
           '<p class="bp-source"></p>' +
-        '</div>';
+        '</div></div>' +
+        '<div class="bp-scroll-hint" aria-hidden="true" hidden>Scroll for more <span></span></div>';
       L.DomEvent.disableClickPropagation(el);
       L.DomEvent.disableScrollPropagation(el);
 
       var toggle = el.querySelector('.bp-legend-toggle');
       this._el = el;
+      var body = el.querySelector('.bp-legend-body');
+      L.DomEvent.on(body, 'scroll', this.updateScrollHint, this);
+      L.DomEvent.on(window, 'resize', this.updateScrollHint, this);
+      if (window.ResizeObserver) {
+        this._scrollObserver = new ResizeObserver(this.updateScrollHint.bind(this));
+        this._scrollObserver.observe(body);
+        this._scrollObserver.observe(el.querySelector('.bp-legend-content'));
+      }
       this.setOpen(legendMode === 'open');
       L.DomEvent.on(toggle, 'click', function () { this.setOpen(!this._open); }, this);
 
       var covered = el.querySelector('.bp-covered');
       covered.checked = coveredOnly;
       L.DomEvent.on(covered, 'change', function () { coveredOnly = covered.checked; refresh(); });
+      L.DomEvent.on(el.querySelector('.bp-filter-reset'), 'click', function () {
+        coveredOnly = false;
+        covered.checked = false;
+        T.list.forEach(function (t) { enabledTypes[t.key] = true; });
+        el.querySelectorAll('.bp-types input').forEach(function (input) { input.checked = true; });
+        refresh();
+        covered.focus();
+      });
       return el;
+    },
+    onRemove: function () {
+      L.DomEvent.off(window, 'resize', this.updateScrollHint, this);
+      if (this._scrollObserver) this._scrollObserver.disconnect();
     },
     setOpen: function (open) {
       this._open = open;
       this._el.classList.toggle('is-open', open);
       this._el.querySelector('.bp-legend-toggle').setAttribute('aria-expanded', open);
+      this.updateScrollHint();
+    },
+    updateScrollHint: function () {
+      var body = this._el.querySelector('.bp-legend-body');
+      var content = this._el.querySelector('.bp-legend-content');
+      this._el.querySelector('.bp-scroll-hint').hidden = !this._open ||
+        content.getBoundingClientRect().bottom <= body.getBoundingClientRect().bottom + 1;
     },
     build: function (stats) {
       var ul = this._el.querySelector('.bp-types');
@@ -374,7 +440,7 @@
           'Data: ' + link('https://www.openstreetmap.org/copyright', 'OpenStreetMap') +
           (updated ? ', ' + updated : '') + '. ' +
           '<a href="#" class="bp-about-link">About &amp; corrections</a>' +
-          (embed ? '' : ' · <a href="embed.html">Embed this map</a>');
+          (embed ? '' : ' · <a href="/embed/parking/">Embed this map</a>');
         L.DomEvent.on(this._el.querySelector('.bp-about-link'), 'click', function (e) {
           L.DomEvent.preventDefault(e);
           showAbout();
@@ -393,13 +459,20 @@
       this._el.querySelectorAll('.bp-types li').forEach(function (li) {
         var s = per[li.dataset.type];
         li.querySelector('.bp-type-count').textContent = s ? fmt.format(s.spaces || 0) : '–';
-        li.querySelector('.bp-type-count').title = s ? plural(s.n, 'location') + ', ' + plural(s.spaces, 'known space') : '';
+        li.querySelector('.bp-type-count').title = s ? plural(s.n, 'location') + ', ' + plural(s.spaces, 'space') : '';
       });
       // Make it obvious when the totals (and the map) leave some parking out.
-      var filtered = coveredOnly || T.list.some(function (t) { return !enabledTypes[t.key]; });
+      var hiddenTypes = T.list.filter(function (t) { return !enabledTypes[t.key]; });
+      var filtered = coveredOnly || hiddenTypes.length > 0;
       this._el.querySelector('.bp-legend-filtered').hidden = !filtered;
+      this._el.querySelector('.bp-filter-reset').hidden = !filtered;
+      var summary = [];
+      if (coveredOnly) summary.push('Covered or indoor only');
+      if (hiddenTypes.length) summary.push('Hidden types: ' + hiddenTypes.map(function (t) { return t.label; }).join(', '));
+      this._el.querySelector('.bp-filter-summary').textContent = summary.join('. ') + (filtered ? '.' : '');
       this._el.querySelector('.bp-legend-total').textContent = fmt.format(spaces) + ' spaces';
       this._el.querySelector('.bp-legend-total').title = plural(shown.length, 'location');
+      this.updateScrollHint();
     }
   });
 
@@ -429,7 +502,8 @@
       if (h1) h1.remove();
       var fullParams = new URLSearchParams(location.search);
       fullParams.delete('embed');
-      var full = location.pathname + (fullParams.toString() ? '?' + fullParams : '');
+      fullParams.delete('builder-preview');
+      var full = location.pathname + (fullParams.toString() ? '?' + fullParams : '') + location.hash;
       el.innerHTML = '<a href="' + esc(full) + '" target="_blank" rel="noopener">Guelph bike parking <span aria-hidden="true">&#8599;</span></a>';
     } else {
       if (!h1) {
@@ -844,7 +918,7 @@
   // The service worker keeps the app, the data and viewed map tiles, so the map
   // still opens with no signal. Tell people when they're seeing a saved copy.
   var sw = 'serviceWorker' in navigator && location.protocol !== 'file:' ? navigator.serviceWorker : null;
-  var swReg = sw ? sw.register('sw.js').catch(function () { return null; /* the map works without it */ }) : Promise.resolve(null);
+  var swReg = sw ? sw.register('/sw.js').catch(function () { return null; /* the map works without it */ }) : Promise.resolve(null);
 
   var offlineNote = L.DomUtil.create('div', 'bp-offline', map.getContainer());
   offlineNote.setAttribute('role', 'status');
@@ -1004,10 +1078,11 @@
         if (p.access === 'private' || p.access === 'no') return;
         var type = T.resolve(p.type);
         var latlng = L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]);
-        var title = type.label + (p.capacity != null ? ', ' + plural(p.capacity, 'space') : '') +
+        var title = (p.name ? p.name + ': ' : '') + type.label +
+          (p.capacity != null ? ', ' + plural(p.capacity, 'space') : ', capacity not recorded') +
           (p.indoor === 'yes' ? ', indoor' : isCovered(p) ? ', covered' : '');
         var m = L.marker(latlng, {
-          icon: markerIcon(type, p.capacity, isCovered(p)),
+          icon: markerIcon(type, p.capacity, isCovered(p), false, title),
           capacity: p.capacity,
           title: title,
           alt: title,

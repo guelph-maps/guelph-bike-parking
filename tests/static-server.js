@@ -25,6 +25,7 @@ http.createServer((request, response) => {
     response.writeHead(400).end();
     return;
   }
+  if (pathname.endsWith('/')) pathname += 'index.html';
 
   const file = path.resolve(root, `.${pathname}`);
   if (!file.startsWith(`${root}${path.sep}`)) {
