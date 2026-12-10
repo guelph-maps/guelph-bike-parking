@@ -2,8 +2,11 @@
   "name": "guelph-bike-parking",
   "private": true,
   "scripts": {
-    "test:tiles": "node scripts/test-tiles.mjs",
-    "test:webkit": "playwright test"
+    "test": "playwright test",
+    "test:webkit": "playwright test --project=webkit",
+    "test:firefox": "playwright test --project=firefox",
+    "test:chromium": "playwright test --project=chromium",
+    "test:tiles": "node scripts/test-tiles.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.65.0"

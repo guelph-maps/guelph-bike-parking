@@ -187,28 +187,45 @@ the data file from `file://`.
 
 ## Tests
 
-The Playwright WebKit tests cover both map addresses, the compact iframe layout,
+The same Playwright suite runs in WebKit (Safari), Firefox (Gecko), and Chromium
+(Chrome). The tests cover both map addresses, the compact iframe layout,
 offline navigation, and first visits to `/parking/` with an older app cache.
-The basemap-cache tests mock PMTiles responses to check that streaming and
-downloads use `no-store` and that saving a new copy removes the outdated one.
-This is WebKit coverage, not a test of the Safari app, iOS Safari, or live hosting.
+The browser-cache tests mock PMTiles responses to check that streamed range requests
+and offline downloads use `no-store`, and that saving a new offline copy removes the
+outdated one. These tests cover browser engines rather than installed browser apps or
+live hosting.
 
 Run locally with Node.js 22. The tests start their own Node.js static server; Python
 is not required.
 
 ```sh
 npm ci
-npx playwright install --with-deps webkit
-npm run test:webkit
+npx playwright install --with-deps webkit firefox chromium
+npm test
 ```
 
-The [test workflow](.github/workflows/webkit-tests.yml) runs on pushes to `main`,
-pull requests and manual dispatch. Its WebKit job uses Node.js 22 inside the Playwright Docker
-image. A separate Java 21 job runs the schema and line direction tests with Planetiler 0.10.2.
-Keep the image version in sync with the Playwright version in
-`package-lock.json`. The container supplies browser system dependencies;
-`npx playwright install webkit` reuses its browser or downloads the matching version
-if needed, without `--with-deps`.
+To run one browser, install that browser and use its matching command:
+
+```sh
+npm run test:webkit
+npm run test:firefox
+npm run test:chromium
+```
+
+The [WebKit](.github/workflows/webkit-tests.yml),
+[Firefox](.github/workflows/firefox-tests.yml), and
+[Chromium](.github/workflows/chromium-tests.yml) workflows each run the same suite
+on pushes to `main`, pull requests and manual dispatch, using Node.js 22 inside the
+Playwright Docker image. Keep the image version in sync with the Playwright version
+in `package-lock.json`. The container supplies browser system dependencies;
+`npx playwright install <browser>` reuses its browser or downloads the matching
+version if needed, without `--with-deps`.
+
+The WebKit workflow also runs schema and line direction tests in a separate Java 21
+job with Planetiler 0.10.2.
+
+Firefox CI runs with `xvfb-run` and `--headed` to provide a virtual display for the
+map's WebGL renderer.
 
 New pull-request runs cancel older runs for the same PR. Every `main` and manually
 dispatched run is preserved, including pending runs.
