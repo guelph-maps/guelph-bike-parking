@@ -188,7 +188,7 @@ the data file from `file://`.
 ## Tests
 
 The same Playwright suite runs in WebKit (Safari), Firefox (Gecko), and Chromium
-(Chrome). The WebKit tests cover both map addresses, the compact iframe layout,
+(Chrome). The tests cover both map addresses, the compact iframe layout,
 offline navigation, and first visits to `/parking/` with an older app cache.
 The browser-cache tests mock PMTiles responses to check that streamed range requests
 and offline downloads use `no-store`, and that saving a new offline copy removes the
