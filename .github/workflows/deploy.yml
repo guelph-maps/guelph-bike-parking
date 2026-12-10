@@ -144,7 +144,7 @@ jobs:
           else
             echo "::warning title=Version not marked::Couldn't find the build version in sw.js; About won't name #$PR."
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: beta-site
           path: _site
