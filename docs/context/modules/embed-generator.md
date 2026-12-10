@@ -8,7 +8,7 @@ sourcePaths:
   - "css/site.css"
   - "tests/content-pages.spec.js"
   - ".github/ISSUE_TEMPLATE/bike-parking-correction.yml"
-lastRefreshedCommit: cec11d7696bbc38b049dc4252a3f390f2b76f124
+lastRefreshedCommit: e627a8fdd01ffc95258fd22e519e11aeeb175b80
 confidence: high
 confidenceReason: "Read the About and embed pages, scripts, shared styles, and tests, and checked the map's frame logic and the release file list."
 ---
@@ -42,6 +42,7 @@ The module covers the embed and About pages, their browser scripts, the shared c
 
 ## Data flow / important invariants
 
+- `/embed/`, `/embed/parking/`, and `/about/` each have their own title, description, canonical URL, and social preview metadata. The legacy `/embed.html` page points its canonical link to `/embed/parking/`.
 - Form selections become shared query parameters through `URLSearchParams`. The preview iframe uses the current origin's `/parking/`; the generated iframe uses `https://guelph.bike/parking/`. `update()` runs on form `input` and `change`, and once on load.
 - Emitted parameters: `legend` (unless `closed`), `cluster=0`, `covered=1`, `basemap=street`, `routes=1`, `search=0`, and `lat`, `lng`, and `zoom` for a non-city view.
 - The generated iframe always includes `title`, `style="border:0;max-width:100%;"`, `loading="lazy"`, `allow="geolocation; fullscreen"`, `allowfullscreen`, `referrerpolicy="strict-origin-when-cross-origin"`, and a height clamped to 250 to 1200 pixels (500 if blank). Width is `100%` when "Full width of the page" is checked, otherwise `800`.

@@ -25,8 +25,8 @@ Conventions observed in the source code, each with an example. When this file an
 
 ## Testing
 
-- Tile schema examples are verified by Planetiler rather than a JavaScript test runner. Example: [schema.spec.yml](../../scripts/tiles/schema.spec.yml); command: `java -jar path/to/planetiler.jar verify scripts/tiles/schema.yml`.
-- Playwright runs browser and Node-side tests with WebKit; CI installs jq for the draft-filter test. Example: [playwright.config.js](../../playwright.config.js), [webkit-tests.yml](../../.github/workflows/webkit-tests.yml).
+- `npm run test:tiles` uses the same Planetiler jar as the tile build for schema examples and the Java road-direction test. Examples: [test-tiles.mjs](../../scripts/test-tiles.mjs), [schema.spec.yml](../../scripts/tiles/schema.spec.yml), [TransportationDirectionTest.java](../../tests/TransportationDirectionTest.java).
+- Playwright runs the same suite in WebKit, Firefox, and Chromium; each CI workflow ensures jq is available for the draft-filter test. Examples: [playwright.config.js](../../playwright.config.js), [webkit-tests.yml](../../.github/workflows/webkit-tests.yml), [firefox-tests.yml](../../.github/workflows/firefox-tests.yml), [chromium-tests.yml](../../.github/workflows/chromium-tests.yml).
 - Browser tests stub network responses with `page.route`, and serve the local site under a production or beta hostname to exercise host-dependent behaviour. Example: [map-markers.spec.js](../../tests/map-markers.spec.js), [visitor-count.spec.js](../../tests/visitor-count.spec.js).
 - Deployment smoke tests curl the beta and production sites and verify expected HTML before a workflow reports success. Example: [deploy.yml](../../.github/workflows/deploy.yml).
 

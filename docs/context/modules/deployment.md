@@ -4,6 +4,8 @@ sourcePaths:
   - ".github/workflows/data-refresh.yml"
   - ".github/workflows/tiles.yml"
   - ".github/workflows/webkit-tests.yml"
+  - ".github/workflows/firefox-tests.yml"
+  - ".github/workflows/chromium-tests.yml"
   - "scripts/build-site.sh"
   - "scripts/delta-summary.mjs"
   - "scripts/get-tiles.sh"
@@ -19,9 +21,9 @@ sourcePaths:
   - "playwright.config.js"
   - "tests/old-drafts.spec.js"
   - "tests/static-server.js"
-lastRefreshedCommit: df24c39e4740911641c312106d78209b53f14171
+lastRefreshedCommit: d3d38dbae69182ffbbc1bc9aec47c379ec065d37
 confidence: high
-confidenceReason: "Read the deploy and WebKit workflows, build-site, mark-beta, publish-beta, and get-tiles scripts, the test server and Playwright config, and the GoatCounter setup in js/map.js; the data-refresh and tile workflows were unchanged since the last full read."
+confidenceReason: "Verified the deploy, tile, and browser workflows, the test commands and Playwright config, and the tile release selection script."
 ---
 
 # Deployment
@@ -32,7 +34,7 @@ The repository keeps the map data in git and uses GitHub Actions to publish a be
 
 ## Source paths
 
-The module covers the GitHub Pages deployment workflows, the beta/production release logic, the build scripts that assemble the site, and the format guardrails that prevent incompatible app/data releases. Generated site output and vendored assets are excluded.
+The module covers the GitHub Pages deployment workflows, the beta/production release logic, the build scripts and format guardrails, and the shared browser-test setup. Generated site output and vendored assets are excluded.
 
 ## Key files and public entry points
 
@@ -44,7 +46,7 @@ The module covers the GitHub Pages deployment workflows, the beta/production rel
 - [get-live-tiles.sh](../../../scripts/get-live-tiles.sh): Downloads the PMTiles file a site serves now, so the deploy keeps it beside the new one for pages still streaming it; failures only warn.
 - [mark-beta.mjs](../../../scripts/mark-beta.mjs): Adds "(Beta)" and `noindex` to the root, legacy redirect, parking, embed, and About pages when present; drops canonical links, `robots.txt`, and `sitemap.xml`; renames the installed app; and writes a `beta.guelph.bike` `CNAME`.
 - [publish-beta.sh](../../../scripts/publish-beta.sh): Checks the built site has `tiles/tiles.json`, rejects a missing or unencrypted deploy key, loads the key into `ssh-agent`, force-pushes a fresh single-commit repository to `Coehill/guelph-bike-parking-beta`, and waits for beta.guelph.bike to serve the app's title. Both beta paths use it.
-- [webkit-tests.yml](../../../.github/workflows/webkit-tests.yml): Runs the Playwright suite in a WebKit container with jq available.
+- [webkit-tests.yml](../../../.github/workflows/webkit-tests.yml), [firefox-tests.yml](../../../.github/workflows/firefox-tests.yml), and [chromium-tests.yml](../../../.github/workflows/chromium-tests.yml): Run the same Playwright suite per browser in the Playwright container on `main` pushes, pull requests, and manual dispatch. The WebKit workflow also runs the tile tests in a separate Java 21 job with Planetiler 0.10.2. Firefox runs headed under Xvfb for WebGL.
 - [static-server.js](../../../tests/static-server.js) and [playwright.config.js](../../../playwright.config.js): The tests' static server listens on `127.0.0.1:4173`, serves `index.html` for paths ending in `/` (so `/parking/` works through the symlink), and answers only `GET` and `HEAD`.
 - [DATA_FORMAT](../../../DATA_FORMAT): App compatibility contract used by the deployment preflight.
 - [data/FORMAT](../../../data/FORMAT): Data compatibility marker used alongside the app format.
@@ -52,7 +54,7 @@ The module covers the GitHub Pages deployment workflows, the beta/production rel
 ## Dependencies
 
 - Internal: [Parking data](../modules/parking-data.md), [Basemap tiles](../modules/basemap-tiles.md), [Offline support](../modules/offline-support.md), and the [Map application](../modules/map-application.md) are all part of the release pipeline.
-- External: GitHub Actions, GitHub Pages, GitHub Releases, Node.js 22, Java 21, Planetiler, and the published PMTiles asset.
+- External: GitHub Actions, GitHub Pages, GitHub Releases, Node.js 22, Playwright, Java 21, Planetiler, and the published PMTiles asset.
 - Dependents: The pipeline publishes the [Map application](../modules/map-application.md) and the packaged site to both beta and production hosts.
 
 ## Data flow / important invariants
@@ -68,7 +70,7 @@ The module covers the GitHub Pages deployment workflows, the beta/production rel
 - `scripts/get-tiles.sh` chooses the most recently created matching release with a `guelph.pmtiles` asset. Production limits candidates to published data releases whose tags are at or before the selected tag, and refuses to deploy if none exists.
 - Weekly drafts pin the data tag to the build commit, so publishing releases out of order cannot change the parking data selected by later app releases.
 - The weekly data refresh opens or updates a PR rather than deploying directly; it closes that PR when committed and fetched data match.
-- Weekly tile builds are safe for phones because `js/basemap.js` replaces a saved base map once it is 30 days behind, when the site rolls back, or on Android Wi-Fi. Publish weekly drafts only after an app release newer than v0.1.1 is live; older apps re-download the map (about 2.4 MB) on every file change.
+- Weekly tile builds are safe for phones because `js/basemap.js` replaces a saved base map once it is 30 days behind, when the site rolls back, or on Android Wi-Fi. Publish weekly drafts only after an app release newer than v0.1.1 is live; older apps re-download the entire archive on every file change.
 - Beta publish exits early when `tiles/tiles.json` is missing, when either deploy secret is missing, or when `BETA_DEPLOY_KEY` is unencrypted.
 - Beta runs share one `beta` concurrency group that cancels older runs; production's `pages` group never cancels a running release.
 
