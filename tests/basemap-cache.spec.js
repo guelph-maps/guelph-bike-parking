@@ -24,7 +24,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/tests/fixtures/basemap-cache.html');
 });
 
-test('streams PMTiles ranges with no-store in WebKit', async ({ page }) => {
+test('streams PMTiles ranges with no-store', async ({ page }) => {
   await page.route('**/archive.pmtiles', route => route.fulfill({
     status: 206,
     headers: {
@@ -45,7 +45,7 @@ test('streams PMTiles ranges with no-store in WebKit', async ({ page }) => {
   expect(await page.evaluate(() => window.archiveFetchModes)).toEqual(['no-store']);
 });
 
-test('downloads the offline copy with no-store in WebKit', async ({ page }) => {
+test('downloads the offline copy with no-store', async ({ page }) => {
   await page.route('**/archive.pmtiles', route => route.fulfill({
     contentType: 'application/octet-stream',
     body: 'archive'
@@ -64,7 +64,7 @@ test('downloads the offline copy with no-store in WebKit', async ({ page }) => {
   expect(await page.evaluate(() => window.archiveFetchModes)).toEqual(['no-store']);
 });
 
-test('replaces an outdated offline copy in WebKit', async ({ page }) => {
+test('replaces an outdated offline copy', async ({ page }) => {
   await page.route('**/archive.pmtiles', route => route.fulfill({
     contentType: 'application/octet-stream',
     body: 'archive'

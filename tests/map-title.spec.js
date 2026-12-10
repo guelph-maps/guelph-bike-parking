@@ -337,9 +337,13 @@ test('removes the heading in embed mode', async ({ page }) => {
 });
 
 test('adds the beta badge on the beta host', async ({ page }) => {
-  await page.route('http://beta.guelph.bike:4173/**', route => route.continue({
-    url: route.request().url().replace('http://beta.guelph.bike:4173', 'http://127.0.0.1:4173')
-  }));
+  // Fulfill locally so every engine keeps the beta hostname in location.
+  await page.route('http://beta.guelph.bike:4173/**', async route => {
+    const response = await route.fetch({
+      url: route.request().url().replace('http://beta.guelph.bike:4173', 'http://127.0.0.1:4173')
+    });
+    await route.fulfill({ response });
+  });
   await page.goto('http://beta.guelph.bike:4173/index.html?legend=closed');
 
   await expect(page.locator('#bp-title > .bp-beta')).toHaveText('Beta');

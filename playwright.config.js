@@ -8,9 +8,13 @@ module.exports = defineConfig({
   reporter: 'list',
   outputDir: 'test-results',
   use: {
-    baseURL: 'http://127.0.0.1:4173',
-    browserName: 'webkit'
+    baseURL: 'http://127.0.0.1:4173'
   },
+  projects: [
+    { name: 'webkit', use: { browserName: 'webkit' } },
+    { name: 'firefox', use: { browserName: 'firefox' } },
+    { name: 'chromium', use: { browserName: 'chromium' } }
+  ],
   webServer: {
     command: 'node tests/static-server.js',
     url: 'http://127.0.0.1:4173/tests/fixtures/basemap-cache.html',
