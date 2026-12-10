@@ -215,9 +215,12 @@ test('beta marking handles all content pages and older builds without them', () 
   try {
     const html = '<title>Page</title>\n  <link rel="canonical" href="https://guelph.bike/">';
     for (const file of ['index.html', 'embed.html']) writeFileSync(path.join(site, file), html);
-    writeFileSync(path.join(site, 'manifest.webmanifest'), JSON.stringify({ name: 'Parking', short_name: 'Parking' }));
+    writeFileSync(path.join(site, 'manifest.webmanifest'), JSON.stringify({ name: 'Parking', short_name: 'Parking', id: '/', start_url: './' }));
     const markBeta = path.join(__dirname, '../scripts/mark-beta.mjs');
     execFileSync(process.execPath, [markBeta, site]);
+    const manifest = JSON.parse(readFileSync(path.join(site, 'manifest.webmanifest'), 'utf8'));
+    expect(manifest.id).toBe('/');
+    expect(manifest.start_url).toBe('./');
 
     for (const dir of ['parking', 'embed/parking', 'about']) mkdirSync(path.join(site, dir), { recursive: true });
     const pages = ['parking/index.html', 'embed/index.html', 'embed/parking/index.html', 'about/index.html'];

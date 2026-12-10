@@ -19,7 +19,7 @@ sourcePaths:
   - "tests/parking-route.spec.js"
   - "tests/visitor-count.spec.js"
   - "tests/fixtures/basemap-cache.html"
-lastRefreshedCommit: df24c39e4740911641c312106d78209b53f14171
+lastRefreshedCommit: cec11d7696bbc38b049dc4252a3f390f2b76f124
 confidence: high
 confidenceReason: "Verified the map entry point, parking alias, search and counting code, visitor-count tests, and README; unrelated map behaviour was carried forward."
 ---
@@ -43,7 +43,7 @@ The globs cover the standalone entry point and its `/parking/` alias, first-part
 - [basemap.js](../../../js/basemap.js): Defines `window.BikeBasemap`, which selects, saves, and reports the state of the PMTiles basemap; it reads `/tiles/tiles.json`.
 - [style.js](../../../js/style.js): Defines `window.bikeStyle(tilesUrl)` for the cycling basemap, with glyphs from `location.origin + '/vendor/fonts/...'`.
 - [map.css](../../../css/map.css): Styles map markers, popups, controls, the legend (filters, symbol key, type list, scroll cue), and responsive layouts.
-- [manifest.webmanifest](../../../manifest.webmanifest): Declares the installable app name, scope, display mode, theme, and icons.
+- [manifest.webmanifest](../../../manifest.webmanifest): Declares the installable app identity, name, scope, display mode, theme, and icons.
 - [404.html](../../../404.html): Provides the root-relative missing-page link and image; `robots.txt` and `sitemap.xml` describe production to crawlers.
 - Tests: [map-title.spec.js](../../../tests/map-title.spec.js) (About dialog, release links, legend layout across viewports), [map-markers.spec.js](../../../tests/map-markers.spec.js) (accessible marker and cluster names, filter summary and reset), [parking-route.spec.js](../../../tests/parking-route.spec.js) (`/parking/` options, iframes, stale caches, offline), [visitor-count.spec.js](../../../tests/visitor-count.spec.js) (GoatCounter paths and referrers), and [basemap-cache.spec.js](../../../tests/basemap-cache.spec.js).
 
@@ -56,6 +56,7 @@ The globs cover the standalone entry point and its `/parking/` alias, first-part
 ## Data flow / important invariants
 
 - The map reads `/data/bike-parking.geojson`, `/data/guelph-boundary.geojson`, and, when enabled, `/data/cycle-routes.geojson`. Parking features become markers and popup content; the legend and clusters summarize visible parking.
+- The manifest's `id` is `/`, preserving the identity previously derived from its root `start_url` (`./`); beta resolves that ID on its own origin.
 - Parking with `access=private` or `access=no` is omitted from markers and totals. Unknown capacity is not included in summed spaces.
 - URL parameters (`embed`, `lat`/`lng`/`zoom`, `types`, `covered`, `cluster`, `legend`, `basemap`, `routes`, `search`) configure the initial view, filters, legend, basemap, route overlay, search, and compact embed layout. A `#zoom/lat/lng` hash also sets the view, and outside embeds it is kept updated on `moveend`.
 - The default initial view fits the fixed `CITY_BOUNDS`, not the complete boundary polygon; zoom snaps to half steps and stops at 11.5.
