@@ -11,6 +11,23 @@ const contentPages = [
 ];
 
 for (const { path, name, current } of contentPages) {
+  test(`${path} has metadata for search and link previews`, async ({ page }) => {
+    const response = await page.goto(path, { waitUntil: 'domcontentloaded' });
+    expect(response.ok()).toBe(true);
+    const url = `https://guelph.bike${path}`;
+    const title = await page.title();
+    expect(title).toMatch(/\S/);
+    const description = page.locator('meta[name="description"]');
+    await expect(description).toHaveAttribute('content', /\S/);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', url);
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', url);
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', title);
+    await expect(page.locator('meta[property="og:description"]'))
+      .toHaveAttribute('content', await description.getAttribute('content'));
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /^https:\/\/guelph\.bike\/.+/);
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image');
+  });
+
   test(`${path} has the shared header and footer`, async ({ page }) => {
     await page.goto(path);
 
@@ -120,6 +137,9 @@ test('the embed landing page leads to the builder and legacy links keep their su
   await page.getByRole('link', { name: 'Embed the bike parking map' }).click();
   await expect(page).toHaveURL(/\/embed\/parking\/$/);
   await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByText('Bike parking')).toBeVisible();
+  const response = await page.request.get('/embed.html');
+  expect(response.ok()).toBe(true);
+  expect(await response.text()).toContain('<link rel="canonical" href="https://guelph.bike/embed/parking/">');
   await page.goto('/embed.html?example=1#link-parameters');
   await expect(page).toHaveURL(/\/embed\/parking\/\?example=1#link-parameters$/);
   await expect(page.locator('#link-parameters')).toBeVisible();

@@ -202,8 +202,10 @@ controls and links to `/about/`.
   - Move the generator to `/embed/parking/`, add `/embed/`, and redirect
     `/embed.html`.
   - Add `/about/`.
-  - Point the canonical link and structured data at `/parking/`, and update
-    `sitemap.xml`.
+  - Use `/parking/` as the canonical, structured-data, and social preview URL
+    for both parking map addresses. List `/parking/`, `/embed/`,
+    `/embed/parking/`, and `/about/` in `sitemap.xml`; omit the duplicate `/`
+    and the legacy `/embed.html` redirect.
   - Count each page separately, and count embeds.
 - Files:
   - `index.html`; new `parking/`, `embed/` and `about/` folders;

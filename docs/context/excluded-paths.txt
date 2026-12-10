@@ -12,6 +12,7 @@ vendor/**
 README*
 docs/screenshots/**
 docs/privacy-review.md
+docs/site-architecture.md
 LICENSE*
 .gitignore
 .gitattributes

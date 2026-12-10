@@ -3,6 +3,17 @@ const { test, expect } = require('@playwright/test');
 const markers = '.leaflet-marker-pane .bp-marker, .leaflet-marker-pane .bp-cluster';
 const mapPosition = '#16/43.54480/-80.24820';
 
+test('the sitemap lists only the canonical public pages', async ({ page, request }) => {
+  const response = await request.get('/sitemap.xml');
+  expect(response.ok()).toBe(true);
+  const urls = await page.evaluate(xml => {
+    const sitemap = new DOMParser().parseFromString(xml, 'application/xml');
+    return Array.from(sitemap.querySelectorAll('urlset > url > loc'), loc => loc.textContent);
+  }, await response.text());
+  expect(urls.sort()).toEqual(['/about/', '/embed/', '/embed/parking/', '/parking/']
+    .map(path => `https://guelph.bike${path}`));
+});
+
 test('loads the full map at /parking/ with URL filters and a shared view', async ({ page }) => {
   const url = '/parking/?legend=open&covered=1&types=stands&search=0&routes=1' + mapPosition;
   const routes = [];
@@ -28,6 +39,21 @@ test('loads the full map at /parking/ with URL filters and a shared view', async
 });
 
 for (const path of ['/', '/parking/']) {
+  test(`${path} serves the parking map and points search and previews to /parking/`, async ({ page }) => {
+    const response = await page.goto(path, { waitUntil: 'domcontentloaded' });
+    expect(response.ok()).toBe(true);
+    await expect(page.locator(markers).first()).toBeVisible();
+    await expect(page).toHaveURL(current => current.pathname === path);
+    const url = 'https://guelph.bike/parking/';
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', url);
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', url);
+    const { '@graph': entities } = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
+    expect(entities).toEqual(expect.arrayContaining([
+      expect.objectContaining({ '@type': 'WebApplication', '@id': `${url}#app`, url }),
+      expect.objectContaining({ '@type': 'Dataset', '@id': `${url}#data`, url })
+    ]));
+  });
+
   test(`uses the compact layout in an iframe at ${path} and links to its own full map`, async ({ page }) => {
     const src = `${path}?search=0${mapPosition}`;
     await page.route('**/parking-embed-test', route => route.fulfill({
