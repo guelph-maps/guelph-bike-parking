@@ -38,6 +38,7 @@ test('opens the static About dialog from the title and keyboard button', async (
   expect(coordinates[1]).toBeCloseTo(-80.2482, 3);
   await expect(dialog.locator('.bp-release-line')).toContainText(/Version unknown|Development copy/);
   await expect(dialog.getByRole('button', { name: 'Clear cache & reload' })).toBeVisible();
+  await expect(dialog.getByRole('link', { name: 'About guelph.bike' })).toHaveAttribute('href', '/about/');
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
 
   const button = page.getByRole('button', { name: 'About this map', exact: true });

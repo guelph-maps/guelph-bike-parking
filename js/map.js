@@ -2,9 +2,9 @@
   'use strict';
 
   var T = window.BIKE_PARKING_TYPES;
-  var DATA_URL = 'data/bike-parking.geojson';
-  var BOUNDARY_URL = 'data/guelph-boundary.geojson';
-  var ROUTES_URL = 'data/cycle-routes.geojson';
+  var DATA_URL = '/data/bike-parking.geojson';
+  var BOUNDARY_URL = '/data/guelph-boundary.geojson';
+  var ROUTES_URL = '/data/cycle-routes.geojson';
   var REPO_URL = 'https://github.com/guelph-maps/guelph-bike-parking';
   var SEARCH_BBOX = '-80.335,43.475,-80.140,43.605'; // west,south,east,north
   var GUELPH = [43.5448, -80.2482];
@@ -23,13 +23,30 @@
   //   search=0            hide the address search box
   var params = new URLSearchParams(location.search);
   var inFrame = (function () { try { return window.self !== window.top; } catch (e) { return true; } })();
-  // Visits are counted on the two public sites, each under its own path, and never
-  // inside someone else's page.
-  var countAs = { 'guelph.bike': '/guelph-bike-parking/', 'beta.guelph.bike': '/beta/' }[location.hostname];
-  if (countAs && !inFrame) {
+  // Visits are counted on the two public sites under each map's own path, prefixed
+  // with the site's hostname to keep them apart from the other sites sharing this
+  // GoatCounter account. Embedded loads get their own path. Only the referring
+  // site's hostname is recorded, never its full address. The builder marks its
+  // preview explicitly so it is excluded even when the referrer is unavailable.
+  var countPrefix = {
+    'guelph.bike': '/guelph.bike',
+    'beta.guelph.bike': '/beta.guelph.bike'
+  }[location.hostname];
+  var referrerHost = '';
+  try { referrerHost = new URL(document.referrer).hostname; } catch (e) { /* no referrer */ }
+  if (countPrefix !== undefined && !(inFrame && params.get('builder-preview') === '1')) {
+    // An empty referrer stops count.js falling back to the full document.referrer.
+    var countSettings = {
+      path: countPrefix + (/^\/parking(\/|$)/.test(location.pathname) ? '/parking/' : '/'),
+      referrer: referrerHost
+    };
+    if (inFrame) {
+      countSettings.path += ' (embedded)';
+      countSettings.allow_frame = true;
+    }
     var counter = document.createElement('script');
     counter.dataset.goatcounter = 'https://osm-guelph.goatcounter.com/count';
-    counter.dataset.goatcounterSettings = JSON.stringify({ path: countAs });
+    counter.dataset.goatcounterSettings = JSON.stringify(countSettings);
     counter.async = true;
     // Don't pin a SRI hash here: the GoatCounter CDN script changes over time and
     // the browser will reject a stale hash even though the script is valid.
@@ -423,7 +440,7 @@
           'Data: ' + link('https://www.openstreetmap.org/copyright', 'OpenStreetMap') +
           (updated ? ', ' + updated : '') + '. ' +
           '<a href="#" class="bp-about-link">About &amp; corrections</a>' +
-          (embed ? '' : ' · <a href="embed.html">Embed this map</a>');
+          (embed ? '' : ' · <a href="/embed/parking/">Embed this map</a>');
         L.DomEvent.on(this._el.querySelector('.bp-about-link'), 'click', function (e) {
           L.DomEvent.preventDefault(e);
           showAbout();
@@ -485,7 +502,8 @@
       if (h1) h1.remove();
       var fullParams = new URLSearchParams(location.search);
       fullParams.delete('embed');
-      var full = location.pathname + (fullParams.toString() ? '?' + fullParams : '');
+      fullParams.delete('builder-preview');
+      var full = location.pathname + (fullParams.toString() ? '?' + fullParams : '') + location.hash;
       el.innerHTML = '<a href="' + esc(full) + '" target="_blank" rel="noopener">Guelph bike parking <span aria-hidden="true">&#8599;</span></a>';
     } else {
       if (!h1) {
@@ -900,7 +918,7 @@
   // The service worker keeps the app, the data and viewed map tiles, so the map
   // still opens with no signal. Tell people when they're seeing a saved copy.
   var sw = 'serviceWorker' in navigator && location.protocol !== 'file:' ? navigator.serviceWorker : null;
-  var swReg = sw ? sw.register('sw.js').catch(function () { return null; /* the map works without it */ }) : Promise.resolve(null);
+  var swReg = sw ? sw.register('/sw.js').catch(function () { return null; /* the map works without it */ }) : Promise.resolve(null);
 
   var offlineNote = L.DomUtil.create('div', 'bp-offline', map.getContainer());
   offlineNote.setAttribute('role', 'status');

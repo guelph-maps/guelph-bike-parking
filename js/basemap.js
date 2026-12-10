@@ -9,13 +9,13 @@
 (function () {
   'use strict';
 
-  var INFO_URL = 'tiles/tiles.json';
+  var INFO_URL = '/tiles/tiles.json';
   var CACHE = 'basemap-v1';
   var KEY = 'guelph'; // what the style's pmtiles:// URL points at
   var STALE_DAYS = 30;
 
   // A phone with an older saved map: download the new one now? A fresh file
-  // is built every week, so "newer" alone would cost every phone about 2.4 MB a week.
+  // is built every week, so "newer" alone would cost every phone about 3.0 MB a week.
   // Update once the saved copy's OpenStreetMap data is a month behind, or
   // sooner where the browser says it's on Wi-Fi. Only Chrome on Android
   // says; iPhones get the age rule. Save-Data turns autoSave off altogether.
@@ -34,8 +34,6 @@
     for (var k in patch) state[k] = patch[k];
     listeners.forEach(function (fn) { fn(state); });
   }
-
-  function abs(url) { return new URL(url, location.href).href; }
 
   function timeout(promise, ms) {
     return Promise.race([
@@ -66,7 +64,7 @@
     var r = await timeout(fetch(INFO_URL, { cache: 'no-cache' }), 8000);
     if (!r.ok) throw new Error('HTTP ' + r.status);
     var info = await r.json();
-    info.url = abs(new URL(info.url, abs(INFO_URL)).href);
+    info.url = new URL(info.url, new URL(INFO_URL, location.origin)).href;
     return info;
   }
 

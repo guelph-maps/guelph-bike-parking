@@ -5,7 +5,8 @@
     "test": "playwright test",
     "test:webkit": "playwright test --project=webkit",
     "test:firefox": "playwright test --project=firefox",
-    "test:chromium": "playwright test --project=chromium"
+    "test:chromium": "playwright test --project=chromium",
+    "test:tiles": "node scripts/test-tiles.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.65.0"

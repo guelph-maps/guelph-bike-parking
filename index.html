@@ -54,16 +54,16 @@
     ]
   }
   </script>
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="apple-touch-icon" href="icons/icon-180.png">
-  <link rel="preload" href="vendor/maplibre-gl/maplibre-gl.js" as="script" fetchpriority="high">
-  <link rel="preload" href="data/bike-parking.geojson" as="fetch" crossorigin fetchpriority="low">
-  <link rel="preload" href="data/guelph-boundary.geojson" as="fetch" crossorigin fetchpriority="low">
-  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="vendor/leaflet.markercluster/MarkerCluster.css">
-  <link rel="stylesheet" href="vendor/maplibre-gl/maplibre-gl.css">
-  <link rel="stylesheet" href="css/map.css">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <link rel="preload" href="/vendor/maplibre-gl/maplibre-gl.js" as="script" fetchpriority="high">
+  <link rel="preload" href="/data/bike-parking.geojson" as="fetch" crossorigin fetchpriority="low">
+  <link rel="preload" href="/data/guelph-boundary.geojson" as="fetch" crossorigin fetchpriority="low">
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/vendor/leaflet.markercluster/MarkerCluster.css">
+  <link rel="stylesheet" href="/vendor/maplibre-gl/maplibre-gl.css">
+  <link rel="stylesheet" href="/css/map.css?root-paths=1">
 </head>
 <body>
   <main>
@@ -82,24 +82,27 @@
       <p class="bp-about-count">Public bike racks and bicycle parking in Guelph, from bollards to covered shelters.</p>
       <h3>Something missing or wrong?</h3>
       <p>Tap the spot and choose <b>Details / fix</b> to correct it in OpenStreetMap, the free map anyone can edit. Counting the spaces helps most. You can also <a class="bp-about-add" href="https://www.openstreetmap.org/edit#map=17/43.54460/-80.24890" target="_blank" rel="noopener">add new parking</a>. Not a mapper? <a href="https://github.com/guelph-maps/guelph-bike-parking/issues/new?title=Bike%20parking%20correction" target="_blank" rel="noopener">Report it here</a>.</p>
+      <h3>Searching for a place</h3>
+      <p>After you type at least three characters and pause, the map sends your search text to <a href="https://photon.komoot.io/" target="_blank" rel="noopener">Photon</a>, komoot's place search service. You don't need to press Enter. Photon receives your IP address, but the map doesn't send your device's location with the search. Bike parking matches are found on your device.</p>
       <h3>Using it without signal</h3>
       <div class="bp-offline-box"></div>
+      <p><a href="/about/">About guelph.bike →</a></p>
       <div class="bp-about-foot">
-        <p>Map data &copy; OpenStreetMap contributors (ODbL). <span class="bp-about-embed"><a href="embed.html">Embed this map</a> · </span><a href="https://github.com/guelph-maps/guelph-bike-parking" target="_blank" rel="noopener">Source code</a></p>
+        <p>Map data &copy; OpenStreetMap contributors (ODbL). <span class="bp-about-embed"><a href="/embed/parking/">Embed this map</a> · </span><a href="https://github.com/guelph-maps/guelph-bike-parking" target="_blank" rel="noopener">Source code</a></p>
         <p class="bp-release-line"></p>
       </div>
     </div>
   </dialog>
-  <noscript>This map needs JavaScript. The data is available as <a href="data/bike-parking.geojson">GeoJSON</a>.</noscript>
+  <noscript>This map needs JavaScript. The data is available as <a href="/data/bike-parking.geojson">GeoJSON</a>.</noscript>
   </main>
-  <script src="vendor/leaflet/leaflet.js"></script>
-  <script src="vendor/leaflet.markercluster/leaflet.markercluster.js"></script>
-  <script src="vendor/maplibre-gl/maplibre-gl.js"></script>
-  <script src="vendor/maplibre-gl-leaflet/leaflet-maplibre-gl.js"></script>
-  <script src="vendor/pmtiles/pmtiles.js"></script>
-  <script src="js/basemap.js"></script>
-  <script src="js/style.js"></script>
-  <script src="js/types.js"></script>
-  <script src="js/map.js"></script>
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script src="/vendor/leaflet.markercluster/leaflet.markercluster.js"></script>
+  <script src="/vendor/maplibre-gl/maplibre-gl.js"></script>
+  <script src="/vendor/maplibre-gl-leaflet/leaflet-maplibre-gl.js"></script>
+  <script src="/vendor/pmtiles/pmtiles.js"></script>
+  <script src="/js/basemap.js?root-paths=1"></script>
+  <script src="/js/style.js?root-paths=1"></script>
+  <script src="/js/types.js"></script>
+  <script src="/js/map.js?root-paths=1"></script>
 </body>
 </html>

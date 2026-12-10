@@ -7,17 +7,18 @@ are grouped and their spaces added up: spots of one type show as a stacked pin o
 type, mixed ones in the colours of the types they contain, and a group gets the roof if
 any spot in it is covered. Private parking
 (`access=private`) is left off. The map can be embedded in other websites, such as
-GCAT's, with an `<iframe>`. It works with no signal: the whole city's bike map is
-saved on the device (about 2.4 MB).
+GCAT's, with an `<iframe>`. The standalone map works with no signal after the
+whole city's bike map is saved on the device (about 2.4 MB).
 
-Production at **https://guelph.bike/**
+Production at **https://guelph.bike/**. This version serves the parking map at
+both `/` and `/parking/`.
 
-- **Map:** `index.html`: our own cycling base map, address search, filter by rack type or
+- **Map:** both addresses use `index.html`: our own cycling base map, address search, filter by rack type or
   covered, city boundary, optional cycling-route overlay, "my location", full-screen
   button, and an About panel behind the title (or its "i") that also gives the version and
   its release date, "Update now" when a newer one is ready (the "i" gets a dot), and
   "Clear cache & reload"
-- **Embed code generator:** `embed.html`
+- **Embed pages:** `/embed/` and `/embed/parking/`
 - **Data:** generated into `data/` from [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL)
 
 The map key's space totals exclude locations without a recorded capacity. Filters can be
@@ -29,24 +30,35 @@ roof icons. A scrolling cue indicates when more content remains below.
 
 ## Embedding
 
-Open `embed.html` on the published site to choose options and copy the code. The
-basic version:
+Use the following `/parking/` embed after an app release containing this change
+is deployed to **production**. A beta deployment or merge to `main` does not
+enable that production address. Until then, keep using `https://guelph.bike/`.
+Existing embeds that point to `/` still work.
 
 ```html
-<iframe src="https://guelph.bike/"
+<iframe src="https://guelph.bike/parking/"
         title="Map of bike parking in Guelph"
         width="100%" height="500" style="border:0;max-width:100%;"
-        loading="lazy" allow="geolocation; fullscreen" allowfullscreen></iframe>
-<p><a href="https://guelph.bike/">Guelph bike parking map</a>, with data from OpenStreetMap</p>
+        loading="lazy" allow="geolocation; fullscreen" allowfullscreen
+        referrerpolicy="strict-origin-when-cross-origin"></iframe>
+<p><a href="https://guelph.bike/parking/">Guelph bike parking map</a>, with data from OpenStreetMap</p>
 ```
+
+Once released, open [the embed generator](https://guelph.bike/embed/parking/),
+choose your options, and copy the code. The generated iframe and fallback link
+use the production parking address, even when previewing the builder on beta.
+The old `/embed.html` address redirects to the builder.
 
 Keep the link under the map: it gives search engines a crawlable link back to the map,
 and provides a fallback for visitors when the iframe is blocked.
 
 Inside an iframe the map switches to a compact layout on its own: the key starts
-collapsed, scroll-wheel zoom waits for a click so it doesn't take over page scrolling,
-and a link opens the full map in a new tab. `allow="geolocation; fullscreen"` lets the
-"my location" and full-screen buttons work.
+collapsed by default, and scroll-wheel zoom waits for a click or focus. The
+**Guelph bike parking ↗** link opens the full map at the same address in a new
+tab, keeping the URL options (except `embed`) and the starting position fragment.
+`allow="geolocation; fullscreen"` lets the "my location" and full-screen buttons
+work where supported. Embedded maps stream tiles instead of saving the whole
+basemap automatically. Open the full map to save it for offline use.
 
 URL parameters:
 
@@ -61,6 +73,10 @@ URL parameters:
 | `routes=1` | Show signed cycling routes from OpenStreetMap on top |
 | `search=0` | Hide the address search box |
 | `embed` | `1` forces the compact layout, `0` turns it off inside an iframe |
+
+You can also set the starting view with `#zoom/lat/lng`, for example
+`/parking/?legend=open#16/43.5446/-80.2489`. If both `lat` and `lng` are set in
+the query, they take precedence over the fragment.
 
 ## Data
 
@@ -135,13 +151,15 @@ To build locally (Java 21+ and the
 ```sh
 PLANETILER_JAR=path/to/planetiler.jar node scripts/build-tiles.mjs [ontario.osm.pbf]
 node scripts/publish-tiles.mjs        # → tiles/ for the local server
-java -jar path/to/planetiler.jar verify scripts/tiles/schema.yml   # schema tests
+PLANETILER_JAR=path/to/planetiler.jar npm run test:tiles  # schema and line direction tests
 ```
 
 Without an argument, `build-tiles.mjs` reads the Ontario extract named in
 `$OSM_DATA_DIR/ontario/latest.json` (default `~/Code/.osm-data`). It takes about a minute.
 Each zoom level covers the city boundary in `data/guelph-boundary.geojson` grown by
 its own margin, from 8 km at the most zoomed-out level to 2 km close up (`MARGIN_KM`).
+Transportation ways are kept separate: merging adjoining ways can reverse a segment
+and put its `bike_left` / `bike_right` infrastructure on the wrong side of the road.
 
 ## Running locally
 
@@ -150,8 +168,16 @@ the PMTiles file before it's saved), for example:
 
 ```sh
 npx http-server -c-1 .
-# open http://localhost:8080
+# open http://localhost:8080/ or http://localhost:8080/parking/
 ```
+
+In a source checkout, `parking/index.html` is a symlink to `index.html`. The
+deployment build publishes both as regular files. To preview that output
+instead, run `scripts/build-site.sh HEAD HEAD` and serve `_site/`.
+
+Windows checkouts need Git symlink support (for example, Developer Mode with
+`core.symlinks=true`). Otherwise `parking/index.html` is checked out as a text
+file, and `/parking/` previews and tests cannot load the map.
 
 Python's `http.server` doesn't support range requests, so the bike map only shows up
 there once the whole file has been saved.
@@ -162,10 +188,12 @@ the data file from `file://`.
 ## Tests
 
 The same Playwright suite runs in WebKit (Safari), Firefox (Gecko), and Chromium
-(Chrome). The browser-cache tests check that streamed PMTiles range requests and
-offline downloads use `no-store`, and that saving a new offline copy removes the
-outdated one. PMTiles responses are mocked; these tests cover the browser engines
-rather than the installed Safari, Firefox, or Chrome apps or live hosting.
+(Chrome). The WebKit tests cover both map addresses, the compact iframe layout,
+offline navigation, and first visits to `/parking/` with an older app cache.
+The browser-cache tests mock PMTiles responses to check that streamed range requests
+and offline downloads use `no-store`, and that saving a new offline copy removes the
+outdated one. These tests cover browser engines rather than installed browser apps or
+live hosting.
 
 Run locally with Node.js 22. The tests start their own Node.js static server; Python
 is not required.
@@ -192,6 +220,9 @@ Playwright Docker image. Keep the image version in sync with the Playwright vers
 in `package-lock.json`. The container supplies browser system dependencies;
 `npx playwright install <browser>` reuses its browser or downloads the matching
 version if needed, without `--with-deps`.
+
+The WebKit workflow also runs schema and line direction tests in a separate Java 21
+job with Planetiler 0.10.2.
 
 Firefox CI runs with `xvfb-run` and `--headed` to provide a virtual display for the
 map's WebGL renderer.
@@ -252,18 +283,32 @@ punctuation ranges) from [protomaps/basemaps-assets](https://github.com/protomap
 
 ## Visitor stats
 
-Visits are counted with [GoatCounter](https://www.goatcounter.com/), which keeps no
-cookies and stores no personal data. The dashboard is at
+Visits are counted with [GoatCounter](https://www.goatcounter.com/) without analytics
+cookies. Individual pageview storage is disabled for this account. The dashboard is at
 [osm-guelph.goatcounter.com](https://osm-guelph.goatcounter.com/) (sign in to see it).
-Each site counts under its own path, so filter by path to see one:
+The account is shared with other sites, so each path starts with the site's hostname.
+Filter by path to see one site or map:
 
-| Site | Path |
-|---|---|
-| [guelph.bike](https://guelph.bike/) | `/guelph-bike-parking/` |
-| [beta.guelph.bike](https://beta.guelph.bike/) | `/beta/` |
+| Address | Path | Embedded path |
+|---|---|---|
+| [guelph.bike](https://guelph.bike/) | `/guelph.bike/` | `/guelph.bike/ (embedded)` |
+| [guelph.bike/parking/](https://guelph.bike/parking/) | `/guelph.bike/parking/` | `/guelph.bike/parking/ (embedded)` |
+| [beta.guelph.bike](https://beta.guelph.bike/) | `/beta.guelph.bike/` | `/beta.guelph.bike/ (embedded)` |
+| [beta.guelph.bike/parking/](https://beta.guelph.bike/parking/) | `/beta.guelph.bike/parking/` | `/beta.guelph.bike/parking/ (embedded)` |
 
-Embedded maps, local runs and test runs aren't counted. The counter is set up near the
-top of `js/map.js`.
+Previously, both guelph.bike maps were counted together under `/guelph-bike-parking/`,
+both beta maps under `/beta/`, and embedded maps weren't counted. For standalone and
+embedded visits, the analytics referrer field contains only the referring site's
+hostname, if the browser provides one.
+The builder adds `builder-preview=1` only to its preview iframe, so it isn't counted even
+when the referrer is suppressed. Other same-site embeds are counted. The flag is not
+included in copied embed code or the link to the full map. Local and test runs aren't
+counted. The counter is set up near the top of `js/map.js`.
+
+GoatCounter is set to retain aggregate visit statistics for up to 1,825 days (about
+five years). We use them to compare traffic year over year, plan hosting capacity,
+and optimise the site for visitors' devices based on browser, operating-system,
+and screen-size statistics.
 
 ## Offline
 
@@ -292,6 +337,7 @@ visit unless it's added to the home screen.
 
 ## Credits
 
+- Mastodon and Bluesky footer icons: [Simple Icons](https://github.com/simple-icons/simple-icons) (CC0-1.0)
 - Map data © OpenStreetMap contributors, ODbL
 - Street map tiles: OpenStreetMap
 - Search: [Photon](https://photon.komoot.io) by Komoot
