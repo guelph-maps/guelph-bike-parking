@@ -221,7 +221,7 @@ jobs:
         run: scripts/get-tiles.sh "${{ steps.pick.outputs.data }}"
       - name: Keep the base map that's live now, for pages still streaming it
         run: scripts/get-live-tiles.sh https://guelph.bike
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
       - name: Collect site files
         env:
           GH_TOKEN: ${{ github.token }}
