@@ -151,13 +151,15 @@ To build locally (Java 21+ and the
 ```sh
 PLANETILER_JAR=path/to/planetiler.jar node scripts/build-tiles.mjs [ontario.osm.pbf]
 node scripts/publish-tiles.mjs        # → tiles/ for the local server
-java -jar path/to/planetiler.jar verify scripts/tiles/schema.yml   # schema tests
+PLANETILER_JAR=path/to/planetiler.jar npm run test:tiles  # schema and line direction tests
 ```
 
 Without an argument, `build-tiles.mjs` reads the Ontario extract named in
 `$OSM_DATA_DIR/ontario/latest.json` (default `~/Code/.osm-data`). It takes about a minute.
 Each zoom level covers the city boundary in `data/guelph-boundary.geojson` grown by
 its own margin, from 8 km at the most zoomed-out level to 2 km close up (`MARGIN_KM`).
+Transportation ways are kept separate: merging adjoining ways can reverse a segment
+and put its `bike_left` / `bike_right` infrastructure on the wrong side of the road.
 
 ## Running locally
 
@@ -200,9 +202,10 @@ npx playwright install --with-deps webkit
 npm run test:webkit
 ```
 
-The [WebKit workflow](.github/workflows/webkit-tests.yml) runs on pushes to `main`,
-pull requests and manual dispatch, using Node.js 22 inside the Playwright Docker
-image. Keep the image version in sync with the Playwright version in
+The [test workflow](.github/workflows/webkit-tests.yml) runs on pushes to `main`,
+pull requests and manual dispatch. Its WebKit job uses Node.js 22 inside the Playwright Docker
+image. A separate Java 21 job runs the schema and line direction tests with Planetiler 0.10.2.
+Keep the image version in sync with the Playwright version in
 `package-lock.json`. The container supplies browser system dependencies;
 `npx playwright install webkit` reuses its browser or downloads the matching version
 if needed, without `--with-deps`.
