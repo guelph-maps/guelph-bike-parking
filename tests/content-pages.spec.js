@@ -47,7 +47,7 @@ for (const { path, name, current } of contentPages) {
       .toHaveAttribute('href', 'https://github.com/guelph-maps/guelph-bike-parking');
     const mastodon = footer.getByRole('link', { name: 'Mastodon', exact: true });
     await expect(mastodon)
-      .toHaveAttribute('href', 'https://mstdn.ca/@guelphbike');
+      .toHaveAttribute('href', 'https://mastodon.social/@guelph.bike@bsky.brid.gy');
     const bluesky = footer.getByRole('link', { name: 'Bluesky', exact: true });
     await expect(bluesky)
       .toHaveAttribute('href', 'https://bsky.app/profile/guelph.bike');
