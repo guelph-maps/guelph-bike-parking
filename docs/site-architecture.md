@@ -14,7 +14,7 @@ any part of it.
 | `/` | Shows the parking map until the bike map is finished and embeds have moved off `/`; then shows the bike map. |
 | Embed pages | `/embed/` explains embedding and links to one page per map: `/embed/parking/` now, `/embed/map/` later. |
 | Embeds | GORBA, Guelph Cycling Club and GCAT all point at `/parking/`. |
-| Contact | hello@guelph.bike. Mastodon and Bluesky later, with no placeholders until then. |
+| Contact | hello@guelph.bike and official Mastodon and Bluesky links in the content-page footer. |
 | Analytics | GoatCounter, counting embedded loads anonymously. Organizations can later tell us they use the map. |
 | Hosting | One repository. Keep the site portable so it can leave GitHub Pages later. |
 
@@ -126,7 +126,8 @@ header bar.
 
 - **Header:** "guelph.bike" (links to `/`), then Map · Embed · About.
 - **Footer:** OpenStreetMap credit (required by its licence), hello@guelph.bike,
-  Privacy, Source code; later Mastodon and Bluesky.
+  Privacy, Source code, [Mastodon](https://mastodon.social/@guelph.bike@bsky.brid.gy),
+  and [Bluesky](https://bsky.app/profile/guelph.bike).
 - **Breadcrumbs:** only on the per-map embed pages, e.g. "Embed › Bike parking".
 
 **Installed app:** one app covers both maps.
