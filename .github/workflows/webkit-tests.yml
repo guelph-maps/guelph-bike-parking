@@ -20,7 +20,7 @@ jobs:
       # Keep the Playwright image version in sync with package-lock.json.
       image: mcr.microsoft.com/playwright:v1.65.0-noble
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -37,7 +37,7 @@ jobs:
     env:
       PLANETILER_JAR: build/planetiler.jar
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
