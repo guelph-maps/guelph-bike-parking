@@ -3,4 +3,5 @@ test-results/
 .DS_Store
 .claude/worktrees/
 build/
+_site/
 tiles/

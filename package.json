@@ -3,12 +3,14 @@
   "private": true,
   "scripts": {
     "test": "playwright test",
+    "test:production": "node tests/production-build.mjs",
     "test:webkit": "playwright test --project=webkit",
     "test:firefox": "playwright test --project=firefox",
     "test:chromium": "playwright test --project=chromium",
     "test:tiles": "node scripts/test-tiles.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.0"
+    "@playwright/test": "1.65.0",
+    "terser": "5.51.4"
   }
 }

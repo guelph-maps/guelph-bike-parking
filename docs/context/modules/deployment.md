@@ -7,6 +7,7 @@ sourcePaths:
   - ".github/workflows/firefox-tests.yml"
   - ".github/workflows/chromium-tests.yml"
   - "scripts/build-site.sh"
+  - "scripts/minify-js.mjs"
   - "scripts/delta-summary.mjs"
   - "scripts/get-tiles.sh"
   - "scripts/get-live-tiles.sh"
@@ -20,10 +21,11 @@ sourcePaths:
   - "package-lock.json"
   - "playwright.config.js"
   - "tests/old-drafts.spec.js"
+  - "tests/production-build.mjs"
   - "tests/static-server.js"
-lastRefreshedCommit: d3d38dbae69182ffbbc1bc9aec47c379ec065d37
+lastRefreshedCommit: c732f3215b87762b829ec307efdcb1a35aa0ecb4
 confidence: high
-confidenceReason: "Verified the deploy, tile, and browser workflows, the test commands and Playwright config, and the tile release selection script."
+confidenceReason: "Reviewed the deploy, tile and browser workflows and ran both development and minified release builds with Playwright."
 ---
 
 # Deployment
@@ -42,6 +44,8 @@ The module covers the GitHub Pages deployment workflows, the beta/production rel
 - [data-refresh.yml](../../../.github/workflows/data-refresh.yml): Weekly automation fetches fresh OSM data and opens or updates a PR against `main`.
 - [tiles.yml](../../../.github/workflows/tiles.yml): Weekly (Mondays) and manual workflow builds a draft `data-*` release with the new PMTiles asset, replaces older drafts it made (picked by `scripts/old-drafts.jq`, tested in `tests/old-drafts.spec.js`), and updates beta; a scheduled week whose tiles match the last file (`scripts/tiles-changed.mjs`) publishes nothing.
 - [build-site.sh](../../../scripts/build-site.sh): Validates app/data refs and `DATA_FORMAT` / `data/FORMAT`, then assembles `_site` from the selected app and data tags, stamps `sw.js`, and publishes tiles when `build/guelph.pmtiles` exists. Later files (`robots.txt`, `sitemap.xml`, `404.html`, `parking`, `embed`, `about`) are taken only when the app ref has them.
+- [minify-js.mjs](../../../scripts/minify-js.mjs) uses Terser on the selected release's `_site/js/*.js` and writes a separate source map next to each script. The production job installs the locked dependencies. Beta builds from `HEAD` skip minification.
+- [production-build.mjs](../../../tests/production-build.mjs) runs with `npm run test:production`. It compares development and tagged builds of the same commit in a temporary clone, checks gzip sizes, source maps and vendor files, and runs Playwright on the release. Chromium CI runs this in addition to the source tests.
 - [get-tiles.sh](../../../scripts/get-tiles.sh): Downloads the relevant `guelph.pmtiles` release asset for beta or production.
 - [get-live-tiles.sh](../../../scripts/get-live-tiles.sh): Downloads the PMTiles file a site serves now, so the deploy keeps it beside the new one for pages still streaming it; failures only warn.
 - [mark-beta.mjs](../../../scripts/mark-beta.mjs): Adds "(Beta)" and `noindex` to the root, legacy redirect, parking, embed, and About pages when present; drops canonical links, `robots.txt`, and `sitemap.xml`; renames the installed app; and writes a `beta.guelph.bike` `CNAME`.
@@ -54,7 +58,7 @@ The module covers the GitHub Pages deployment workflows, the beta/production rel
 ## Dependencies
 
 - Internal: [Parking data](../modules/parking-data.md), [Basemap tiles](../modules/basemap-tiles.md), [Offline support](../modules/offline-support.md), and the [Map application](../modules/map-application.md) are all part of the release pipeline.
-- External: GitHub Actions, GitHub Pages, GitHub Releases, Node.js 22, Playwright, Java 21, Planetiler, and the published PMTiles asset.
+- External dependencies include GitHub Actions, GitHub Pages, GitHub Releases, Node.js 22, Terser, Playwright, Java 21, Planetiler, and the published PMTiles asset.
 - Dependents: The pipeline publishes the [Map application](../modules/map-application.md) and the packaged site to both beta and production hosts.
 
 ## Data flow / important invariants

@@ -19,9 +19,9 @@ sourcePaths:
   - "tests/parking-route.spec.js"
   - "tests/visitor-count.spec.js"
   - "tests/fixtures/basemap-cache.html"
-lastRefreshedCommit: e627a8fdd01ffc95258fd22e519e11aeeb175b80
+lastRefreshedCommit: c732f3215b87762b829ec307efdcb1a35aa0ecb4
 confidence: high
-confidenceReason: "Verified the map entry point, parking alias, search and counting code, visitor-count tests, and README; unrelated map behaviour was carried forward."
+confidenceReason: "Checked map loading, URL options and release handling against the scripts and ran the browser tests on source and release builds."
 ---
 
 # Map application
@@ -74,7 +74,7 @@ The globs cover the standalone entry point and its `/parking/` alias, first-part
 
 ## Gotchas and non-obvious behaviour
 
-- Browser scripts communicate through globals rather than modules, so the script order in `index.html` is significant.
+- Browser scripts communicate through globals, so the script order in `index.html` is significant. [Production builds](deployment.md) minify each script separately and keep its URL. The About dialog test checks the stamped version when the release test sets `PARKING_TEST_RELEASE`.
 - Because the page is also served from `/parking/`, every URL in `index.html`, `map.js`, `basemap.js`, and `style.js` must stay root-relative or origin-based; relative paths would resolve under `/parking/`. The service worker registers as `/sw.js`.
 - `index.html` loads `map.css`, `basemap.js`, `style.js`, and `map.js` with a `?root-paths=1` query so an older service worker cannot serve its cached page-relative copies (per the comment in `sw.js`, which precaches the same URLs); `parking-route.spec.js` tests this.
 - `parking/index.html` is a symlink in git; the site build replaces it with a regular copy for static hosts (seen in `scripts/build-site.sh`).

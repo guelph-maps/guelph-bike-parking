@@ -20,6 +20,12 @@ jobs:
       # Keep the Playwright image version in sync with package-lock.json.
       image: mcr.microsoft.com/playwright:v1.65.0-noble
     steps:
+      # The release test needs a Git checkout. The draft filter uses jq.
+      - run: |
+          if ! command -v git || ! command -v jq; then
+            apt-get update
+            apt-get install -y --no-install-recommends git jq
+          fi
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -27,6 +33,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install chromium
-      # tests/old-drafts.spec.js runs the release filter with jq.
-      - run: command -v jq || (apt-get update && apt-get install -y --no-install-recommends jq)
       - run: npm run test:chromium
+      - name: Test the minified production build
+        run: npm run test:production -- --project=chromium

@@ -215,6 +215,8 @@ jobs:
           fi
           echo "app=$app" >> "$GITHUB_OUTPUT"
           echo "data=$data" >> "$GITHUB_OUTPUT"
+      - name: Install the JavaScript minifier
+        run: npm ci --include=dev --ignore-scripts
       - name: Get the base map
         env:
           GH_TOKEN: ${{ github.token }}
