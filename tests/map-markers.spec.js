@@ -2,6 +2,28 @@ const { test, expect } = require('@playwright/test');
 
 test.use({ serviceWorkers: 'block' });
 
+test('renders parking clusters without waiting for their animation stylesheet', async ({ page, browserName }) => {
+  let releaseStylesheet;
+  const pendingStylesheet = new Promise(resolve => { releaseStylesheet = resolve; });
+  await page.route('**/MarkerCluster.css', async route => {
+    await pendingStylesheet;
+    await route.continue();
+  });
+
+  let response;
+  try {
+    await page.goto('/parking/?legend=closed&lat=43.5448&lng=-80.2482&zoom=12', { waitUntil: 'commit' });
+    await expect(page.locator('.bp-cluster').first()).toBeVisible();
+    if (browserName === 'chromium') {
+      await expect.poll(() => page.evaluate(() => performance.getEntriesByName('first-contentful-paint').length)).toBe(1);
+    }
+    response = page.waitForResponse('**/MarkerCluster.css');
+  } finally {
+    releaseStylesheet();
+  }
+  expect((await response).ok()).toBe(true);
+});
+
 async function showParking(page, properties, options = '') {
   const features = properties.map((props, i) => ({
     type: 'Feature',

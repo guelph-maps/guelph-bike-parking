@@ -63,6 +63,7 @@ The globs cover the standalone entry point and its `/parking/` alias, first-part
 - The default initial view fits the fixed `CITY_BOUNDS`, not the complete boundary polygon; zoom snaps to half steps and stops at 11.5.
 - In embed mode, the title becomes a "Guelph bike parking" link that opens the current path, query (minus `embed` and `builder-preview`), and hash in a new tab, so `/parking/` embeds link to `/parking/`.
 - Markers and clusters use a `LabelledIcon` (a `L.DivIcon` subclass) that sets `aria-label`. Single markers are named like "Name: Type, N spaces, covered" or "..., capacity not recorded"; clusters list location and space counts plus a per-type breakdown.
+- `map.js` loads the cluster animation stylesheet without blocking the initial map render, and only when clustering is enabled. The stylesheet is still precached for offline use.
 - The legend body holds a "Covered or indoor only" checkbox, a "Reset filters" button shown only while filtering, a polite live filter summary (for example "Covered or indoor only. Hidden types: Rack."), a "Map symbols" key, and a "Parking type / Spaces" list. Reset re-enables every type, clears the covered filter (including filters from the URL), and refocuses the checkbox.
 - A "Scroll for more" cue under the legend shows only while the legend is open and content extends below its scrollable body; it updates on scroll, resize, and `ResizeObserver` changes.
 - MapLibre draws the bike basemap beneath Leaflet. The page uses PMTiles metadata to select a versioned archive and can cache a whole copy locally.
