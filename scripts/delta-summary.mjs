@@ -152,7 +152,7 @@ async function changesetComments(ids) {
 // A bare @name on GitHub notifies whoever holds that login, and OSM names aren't
 // GitHub logins, so an @ inside a name gets a zero-width space after it.
 function mapper(name) {
-  const text = name.replace(/[|[\]]/g, '\\$&').replace(/@/g, '@\u200b');
+  const text = name.replace(/[\\|[\]]/g, '\\$&').replace(/@/g, '@\u200b');
   return `[${text}](${OSM}/user/${encodeURIComponent(name)})`;
 }
 
