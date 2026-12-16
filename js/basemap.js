@@ -118,7 +118,12 @@
       }
       var current = saved && saved.url === info.url;
       set({ info: info, status: current ? 'saved' : saved ? 'outdated' : 'online' });
-      if (!current && opts.autoSave && (!saved || shouldUpdate(saved, info))) await save();
+      if (!current && opts.autoSave && (!saved || shouldUpdate(saved, info))) {
+        await opts.saveAfter;
+        // Skip if, while we waited, the copy was saved or removed by hand.
+        var savedByHand = state.saved && state.saved.url === info.url;
+        if (!savedByHand && !removedByHand) await save();
+      }
     } catch (err) {
       if (state.saved) return;
       rejectSource(err);
@@ -180,7 +185,9 @@
     return saving;
   }
 
+  var removedByHand = false;
   async function remove() {
+    removedByHand = true;
     if (!window.caches) return;
     await caches.delete(CACHE);
     set({ status: state.info ? 'online' : 'unavailable', saved: null });
@@ -188,7 +195,7 @@
 
   window.BikeBasemap = {
     url: 'pmtiles://' + KEY,
-    start: start, // { autoSave: bool }
+    start: start, // { autoSave: bool, saveAfter: promise to wait for before saving }
     save: save,
     remove: remove,
     state: function () { return state; },

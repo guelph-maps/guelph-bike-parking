@@ -103,7 +103,7 @@
   // embedding site would keep its own copy) or when the phone asks to save data.
   var saveData = navigator.connection && navigator.connection.saveData;
   var autoSave = !embed && !saveData;
-  BikeBasemap.start({ autoSave: autoSave });
+  BikeBasemap.start({ autoSave: autoSave, saveAfter: autoSave && firstViewLoaded() });
   BikeBasemap.onChange(function (s) {
     if (s.status === 'unavailable' && map.hasLayer(bikeMap)) {
       map.removeLayer(bikeMap);
@@ -768,6 +768,29 @@
 
   // Signed cycling routes from OpenStreetMap (route=bicycle relations), loaded
   // the first time the overlay is switched on.
+  // Resolves once the page has loaded and the bike map has drawn its first
+  // view, so saving the whole file doesn't slow down the tiles, scripts, and
+  // parking data people are waiting for.
+  function firstViewLoaded() {
+    return new Promise(function (resolve) {
+      var waiting = 2;
+      function done() {
+        if (--waiting) return;
+        if (window.requestIdleCallback) requestIdleCallback(resolve, { timeout: 2000 });
+        else setTimeout(resolve, 0);
+      }
+      if (document.readyState === 'complete') done();
+      else window.addEventListener('load', done, { once: true });
+      // Layers are added when the map gets its view, so ask once it has one.
+      map.whenReady(function () {
+        var gl = map.hasLayer(bikeMap) && bikeMap.getMaplibreMap();
+        if (gl && !gl.loaded()) gl.once('idle', done);
+        else done();
+      });
+      setTimeout(resolve, 15000); // don't wait forever if the map never settles
+    });
+  }
+
   function routesLayer() {
     var NETWORKS = {
       ncn: ['#dc2626', 'National route'],

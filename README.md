@@ -114,7 +114,9 @@ The default base map is ours: vector tiles of Guelph and its surroundings in one
 [PMTiles](https://docs.protomaps.com/pmtiles/) file, drawn by
 [MapLibre GL](https://maplibre.org) underneath Leaflet. All of Guelph at every zoom is
 about 2.4 MB, so the app saves the whole file on the device (`js/basemap.js`) and the map
-works with no signal anywhere in the city. It's styled for cycling (`js/style.js`):
+works with no signal anywhere in the city. The save starts once the first view has
+loaded, so it doesn't slow down the map people are waiting for. It's styled for
+cycling (`js/style.js`):
 
 - solid blue: cycleways and paths designated for bikes; dashed blue: bikes allowed;
   dashed brown: unpaved
@@ -197,7 +199,8 @@ The same Playwright suite runs in WebKit (Safari), Firefox (Gecko), and Chromium
 (Chrome). The tests cover both map addresses, the compact iframe layout,
 offline navigation, and first visits to `/parking/` with an older app cache.
 The browser-cache tests mock PMTiles responses to check that streamed range requests
-and offline downloads use `no-store`, and that saving a new offline copy removes the
+and offline downloads use `no-store`, that the map waits until its first view has
+loaded before saving, and that saving a new offline copy removes the
 outdated one. These tests cover browser engines rather than installed browser apps or
 live hosting.
 
