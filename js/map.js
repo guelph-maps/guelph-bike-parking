@@ -58,6 +58,14 @@
   var smallScreen = window.matchMedia('(max-width: 640px)').matches;
   var legendMode = params.get('legend') || (embed || smallScreen ? 'closed' : 'open');
 
+  if (useCluster) {
+    // Only transitions depend on this stylesheet; don't block the first paint.
+    var clusterStyles = document.createElement('link');
+    clusterStyles.rel = 'stylesheet';
+    clusterStyles.href = '/vendor/leaflet.markercluster/MarkerCluster.css';
+    document.head.appendChild(clusterStyles);
+  }
+
   var enabledTypes = {};
   var typeParam = params.get('types');
   var typeFilter = typeParam ? typeParam.split(',').map(function (s) { return s.trim(); }) : null;
