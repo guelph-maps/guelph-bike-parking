@@ -4,8 +4,8 @@
 #
 #   scripts/build-site.sh <app-ref> <data-ref> [<released YYYY-MM-DD>]
 #
-# An app ref that's a release tag (v0.1.0) stamps that version; anything else is a
-# development build, stamped with the next patch and its last commit to the app.
+# An app release tag (v0.1.0) stamps that version and minifies the app scripts
+# (run npm ci first). Development builds keep the original scripts.
 # The production workflow passes the day the GitHub release was published; without
 # it the date comes from git.
 set -euo pipefail
@@ -52,7 +52,12 @@ for extra in robots.txt sitemap.xml 404.html parking embed about; do
   if git cat-file -e "$app_ref:$extra" 2>/dev/null; then app="$app $extra"; fi
 done
 
+rm -rf _site
+mkdir _site
+git archive "$app_ref" $app | tar -x -C _site
+
 if [[ "$app_ref" =~ ^v[0-9] ]]; then
+  node "$(dirname "$0")/minify-js.mjs"
   stamp=${app_ref#v}
   # On a tag-triggered run, checkout can swap an annotated tag for a lightweight
   # one, whose date is the commit's; hence the published date above, when given.
@@ -69,9 +74,6 @@ fi
 # A ref that isn't a tag (a branch named v-something) falls back to its commit.
 [ -n "$built" ] || built=$(git log -1 --format=%cs "$app_ref")
 
-rm -rf _site
-mkdir _site
-git archive "$app_ref" $app | tar -x -C _site
 # Keep one HTML source, but publish regular files for static hosts.
 if [ -L _site/parking/index.html ]; then
   cp --remove-destination _site/index.html _site/parking/index.html

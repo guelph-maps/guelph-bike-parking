@@ -175,6 +175,12 @@ In a source checkout, `parking/index.html` is a symlink to `index.html`. The
 deployment build publishes both as regular files. To preview that output
 instead, run `scripts/build-site.sh HEAD HEAD` and serve `_site/`.
 
+For a production build, run `npm ci` first and pass an app release tag to
+`scripts/build-site.sh`, for example `scripts/build-site.sh v0.1.2 data-2026-12-05`.
+Terser minifies each file in `_site/js/` and writes a separate source map for
+debugging. Script URLs, vendored libraries and the service worker's version
+stamping stay the same. Beta and local `HEAD` builds keep readable scripts.
+
 Windows checkouts need Git symlink support (for example, Developer Mode with
 `core.symlinks=true`). Otherwise `parking/index.html` is checked out as a text
 file, and `/parking/` previews and tests cannot load the map.
@@ -211,6 +217,12 @@ npm run test:webkit
 npm run test:firefox
 npm run test:chromium
 ```
+
+`npm run test:production` builds the committed app at `HEAD` twice in a temporary
+local clone, once as a development build and once with a test release tag. It
+compares gzipped script sizes, checks the source maps and vendored files, then
+runs Playwright against the release. The Chromium workflow also runs this check
+with `npm run test:production -- --project=chromium`.
 
 The [WebKit](.github/workflows/webkit-tests.yml),
 [Firefox](.github/workflows/firefox-tests.yml), and

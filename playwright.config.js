@@ -18,6 +18,6 @@ module.exports = defineConfig({
   webServer: {
     command: 'node tests/static-server.js',
     url: 'http://127.0.0.1:4173/tests/fixtures/basemap-cache.html',
-    reuseExistingServer: !process.env.CI
+    reuseExistingServer: !process.env.CI && !process.env.PARKING_TEST_SITE
   }
 });

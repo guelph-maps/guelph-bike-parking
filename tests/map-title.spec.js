@@ -36,7 +36,10 @@ test('opens the static About dialog from the title and keyboard button', async (
   expect(addLink.origin).toBe('https://www.openstreetmap.org');
   expect(coordinates[0]).toBeCloseTo(43.5448, 3);
   expect(coordinates[1]).toBeCloseTo(-80.2482, 3);
-  await expect(dialog.locator('.bp-release-line')).toContainText(/Version unknown|Development copy/);
+  const release = process.env.PARKING_TEST_RELEASE;
+  await expect(dialog.locator('.bp-release-line')).toContainText(
+    release ? `Version ${release}, released` : /Version unknown|Development copy/
+  );
   await expect(dialog.getByRole('button', { name: 'Clear cache & reload' })).toBeVisible();
   await expect(dialog.getByRole('link', { name: 'About guelph.bike' })).toHaveAttribute('href', '/about/');
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
