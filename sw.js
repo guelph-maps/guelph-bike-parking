@@ -2,7 +2,7 @@
 // worse than none because requests hang, so nothing here waits on the network
 // when a saved copy exists:
 //   - the app itself: precached per release, served from cache
-//   - parking data: served from cache at once, refreshed in the background
+//   - map data: served from cache at once, refreshed in the background
 //   - the bike base map: one file the page saves itself (js/basemap.js)
 //   - street map tiles: kept as you browse (capped), served from cache first
 // scripts/build-site.sh replaces __BUILD__ with the app's version, so each
@@ -23,6 +23,10 @@ var APP_FILES = [
   'index.html',
   'parking/',
   'parking/index.html',
+  'map/',
+  'map/index.html',
+  'css/bike-map.css',
+  'js/bike-map.js',
   'css/map.css?root-paths=1',
   'js/types.js',
   // Match index.html so an older worker cannot serve scripts with page-relative paths.

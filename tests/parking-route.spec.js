@@ -10,7 +10,7 @@ test('the sitemap lists only the canonical public pages', async ({ page, request
     const sitemap = new DOMParser().parseFromString(xml, 'application/xml');
     return Array.from(sitemap.querySelectorAll('urlset > url > loc'), loc => loc.textContent);
   }, await response.text());
-  expect(urls.sort()).toEqual(['/about/', '/embed/', '/embed/parking/', '/parking/']
+  expect(urls.sort()).toEqual(['/about/', '/embed/', '/embed/parking/', '/map/', '/parking/']
     .map(path => `https://guelph.bike${path}`));
 });
 

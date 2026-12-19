@@ -106,7 +106,7 @@
     if (started) return;
     started = true;
     try {
-      var saved = await savedCopy();
+      var saved = opts.streamOnly ? null : await savedCopy();
       if (saved) {
         resolveSource(new pmtiles.FileSource(new File([saved.blob], saved.url)));
         set({ status: 'saved', saved: { url: saved.url, bytes: saved.bytes, date: saved.date } });
@@ -195,7 +195,7 @@
 
   window.BikeBasemap = {
     url: 'pmtiles://' + KEY,
-    start: start, // { autoSave: bool, saveAfter: promise to wait for before saving }
+    start: start, // { autoSave, saveAfter, streamOnly }
     save: save,
     remove: remove,
     state: function () { return state; },

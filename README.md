@@ -19,7 +19,16 @@ both `/` and `/parking/`.
   its release date, "Update now" when a newer one is ready (the "i" gets a dot), and
   "Clear cache & reload"
 - **Embed pages:** `/embed/` and `/embed/parking/`
+- **Cycling map:** `/map/` shows paths, painted lanes, trail surfaces, signed routes,
+  simple parking clusters, and amenities. The **Map key** controls repair stations,
+  drinking water, and washrooms independently. Address and place search sends a query
+  to Photon when submitted.
 - **Data:** generated into `data/` from [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL)
+
+The cycling map shares the saved PMTiles basemap with the parking map and caches
+its overlays when visited, including layers turned off at the time. A missing
+overlay is reported separately. See the [bike map spec](docs/bike-map-spec.md#embed-url-contract)
+for supported `/map/` URL options; parking filters do not apply.
 
 The map key's space totals exclude locations without a recorded capacity. Filters can be
 cleared with **Reset filters**, which shows all parking

@@ -242,8 +242,8 @@ test('beta marking handles all content pages and older builds without them', () 
     expect(manifest.id).toBe('/');
     expect(manifest.start_url).toBe('./');
 
-    for (const dir of ['parking', 'embed/parking', 'about']) mkdirSync(path.join(site, dir), { recursive: true });
-    const pages = ['parking/index.html', 'embed/index.html', 'embed/parking/index.html', 'about/index.html'];
+    for (const dir of ['parking', 'map', 'embed/parking', 'about']) mkdirSync(path.join(site, dir), { recursive: true });
+    const pages = ['parking/index.html', 'map/index.html', 'embed/index.html', 'embed/parking/index.html', 'about/index.html'];
     for (const file of pages) writeFileSync(path.join(site, file), html);
     execFileSync(process.execPath, [markBeta, site]);
     for (const file of pages) {
