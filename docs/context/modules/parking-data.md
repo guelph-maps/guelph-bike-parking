@@ -5,7 +5,7 @@ sourcePaths:
   - "scripts/osm-data.mjs"
   - "scripts/bike-map/**"
   - "tests/bike-map-data.test.mjs"
-lastRefreshedCommit: 5549c05d1937dddd91087b21f0175224297dd2ea
+lastRefreshedCommit: ffd18bbc91f607fa861aba22a29c24707446c644
 confidence: high
 confidenceReason: "Read the refresh entry points, query, transformer, and weekly workflow and verified their output with pipeline tests."
 ---
@@ -39,7 +39,7 @@ The module covers the Node.js refresh scripts and pipeline tests. Generated `dat
 - Only a selected set of OSM tags is copied to each parking feature; capacity is parsed as a positive integer or left unknown.
 - Route relations are clipped to the fixed `MAP_BBOX` in the fetch script and written separately from parking and boundary data.
 - Output metadata records the OpenStreetMap source, ODbL licence, data timestamp, and generation details where applicable.
-- The bike-map refresh uses the Guelph boundary relation `7486148`, clips the road and route geometry to the city, validates every overlay, and checks the combined size before writing.
+- The bike-map refresh uses the Guelph boundary relation `7486148`, clips the road and route geometry to the city, validates every overlay, and checks the combined size before writing. It stages overlays and the optional legacy-tag report before publishing; if publishing fails, it restores the prior outputs.
 - Overlay features carry OSM identifiers. Route memberships are grouped by member way; road-side infrastructure can have two features with distinct side suffixes. Valid buffers are retained per side without affecting classification.
 
 ## Gotchas and non-obvious behaviour

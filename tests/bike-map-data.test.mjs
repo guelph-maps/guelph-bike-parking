@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { rename as renameFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
 import { cityBoundary } from '../scripts/bike-map/clipping.mjs';
+import { publishFiles } from '../scripts/bike-map/publish.mjs';
 import { buildBikeMap, LAYERS } from '../scripts/bike-map/transform.mjs';
 
 const rectangle = (w, s, e, n) => [[w, s], [e, s], [e, n], [w, n], [w, s]];
@@ -156,6 +158,27 @@ test('rejects partial responses, invalid geometry, and empty layers instead of r
   assert.throws(() => buildBikeMap(missingRepair, boundary), /No bicycle_repair_station/);
 });
 
+test('restores every previous output if publishing a later file fails', async (t) => {
+  const dir = temporaryDirectory(t);
+  const files = ['infrastructure.geojson', 'routes.geojson', 'amenities.geojson', 'legacy.json'].map((name, index) => ({
+    path: join(dir, name),
+    text: `new ${index}`,
+  }));
+  for (const [index, file] of files.entries()) writeFileSync(file.path, `old ${index}`);
+
+  let failed = false;
+  await assert.rejects(publishFiles(files, async (source, target) => {
+    if (!failed && source.endsWith('3-legacy.json') && target === files[3].path) {
+      failed = true;
+      throw new Error('forced publish failure');
+    }
+    return renameFile(source, target);
+  }), /previous outputs were restored: forced publish failure/);
+
+  assert.equal(failed, true);
+  for (const [index, file] of files.entries()) assert.equal(readFileSync(file.path, 'utf8'), `old ${index}`);
+});
+
 const script = (name) => fileURLToPath(new URL(`../scripts/${name}.mjs`, import.meta.url));
 
 function temporaryDirectory(t) {
@@ -189,10 +212,10 @@ test('refresh CLI builds all overlays and leaves the existing files intact on em
       return Response.json(JSON.parse(readFileSync(${JSON.stringify(payload)}, 'utf8')));
     };
   `);
-  const run = (data) => {
+  const run = (data, reportPath = report) => {
     writeFileSync(payload, JSON.stringify(data));
     return spawnSync(process.execPath, ['--import', pathToFileURL(fixture).href,
-      script('fetch-bike-map'), dir, report], { encoding: 'utf8' });
+      script('fetch-bike-map'), dir, reportPath], { encoding: 'utf8' });
   };
   const valid = response(way(2, { cycleway: 'opposite_lane' }));
   const first = run(valid);
@@ -212,6 +235,24 @@ test('refresh CLI builds all overlays and leaves the existing files intact on em
     assert.match(failed.stderr, diagnostic);
     assert.deepEqual(LAYERS.map((name) => readFileSync(join(dir, `${name}.geojson`), 'utf8')), originals);
   }
+
+  const blockedReportParent = join(dir, 'not-a-directory');
+  writeFileSync(blockedReportParent, 'not a directory');
+  const reportFailure = run(valid, join(blockedReportParent, 'legacy.json'));
+  assert.equal(reportFailure.status, 1, reportFailure.stderr);
+  assert.match(reportFailure.stderr, /EEXIST/);
+  assert.deepEqual(LAYERS.map((name) => readFileSync(join(dir, `${name}.geojson`), 'utf8')), originals);
+
+  const secondOverlay = join(dir, `${LAYERS[1]}.geojson`);
+  rmSync(secondOverlay);
+  mkdirSync(secondOverlay);
+  const writeFailure = run(valid);
+  assert.equal(writeFailure.status, 1, writeFailure.stderr);
+  assert.match(writeFailure.stderr, /Refusing to replace non-file bike-map output/);
+  assert.equal(readFileSync(join(dir, `${LAYERS[0]}.geojson`), 'utf8'), originals[0]);
+  assert.equal(readFileSync(join(dir, `${LAYERS[2]}.geojson`), 'utf8'), originals[2]);
+  assert.equal(existsSync(secondOverlay), true);
+
   for (const file of parking) assert.equal(readFileSync(join(dir, file), 'utf8'), 'existing parking data');
 });
 
