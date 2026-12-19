@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
+import { pathToFileURL, fileURLToPath } from 'node:url';
 
 import { cityBoundary } from '../scripts/bike-map/clipping.mjs';
-import { buildBikeMap } from '../scripts/bike-map/transform.mjs';
+import { buildBikeMap, LAYERS } from '../scripts/bike-map/transform.mjs';
 
 const rectangle = (w, s, e, n) => [[w, s], [e, s], [e, n], [w, n], [w, s]];
 const boundary = { type: 'Polygon', coordinates: [rectangle(0, 0, 10, 10)] };
@@ -29,7 +34,7 @@ const byWay = (layer, id) => layer.features.filter((f) => f.properties.osm === `
 test('clips road direction through disjoint city parts, holes, and edges', () => {
   const city = cityBoundary({
     type: 'MultiPolygon',
-    coordinates: [ [rectangle(0, 0, 7, 7), rectangle(2, 2, 5, 5)], [rectangle(8, 0, 9, 1)] ],
+    coordinates: [[rectangle(0, 0, 7, 7), rectangle(2, 2, 5, 5)], [rectangle(8, 0, 9, 1)]],
   });
   assert.deepEqual(city.clipLine([[10, 0.5], [-1, 0.5]]).coordinates,
     [[[9, 0.5], [8, 0.5]], [[7, 0.5], [0, 0.5]]]);
@@ -144,4 +149,98 @@ test('rejects partial responses, invalid geometry, and empty layers instead of r
   const missingRepair = response();
   missingRepair.elements.splice(1, 1);
   assert.throws(() => buildBikeMap(missingRepair, boundary), /No bicycle_repair_station/);
+});
+
+const script = (name) => fileURLToPath(new URL(`../scripts/${name}.mjs`, import.meta.url));
+
+function temporaryDirectory(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'bike-map-test-'));
+  t.after(() => rmSync(dir, { recursive: true }));
+  return dir;
+}
+
+test('refresh CLI builds all overlays and leaves the existing files intact on empty or invalid input', (t) => {
+  const dir = temporaryDirectory(t);
+  const report = join(dir, 'legacy.json');
+  const fixture = join(dir, 'fetch-stub.mjs');
+  const payload = join(dir, 'payload.json');
+  const parking = ['bike-parking.geojson', 'cycle-routes.geojson', 'guelph-boundary.geojson', 'FORMAT'];
+  for (const file of parking) writeFileSync(join(dir, file), 'existing parking data');
+  writeFileSync(fixture, `
+    import assert from 'node:assert/strict';
+    import { readFileSync } from 'node:fs';
+    globalThis.fetch = async (url, opts) => {
+      if (url.startsWith('https://nominatim.openstreetmap.org/lookup?')) {
+        assert.equal(new URL(url).searchParams.get('osm_ids'), 'R7486148');
+        return Response.json({ features: [
+          { properties: { osm_type: 'relation', osm_id: 1 } },
+          { properties: { osm_type: 'relation', osm_id: 7486148 }, geometry: ${JSON.stringify(boundary)} },
+        ] });
+      }
+      const query = new URLSearchParams(opts.body).get('data');
+      assert.match(query, /way\\["cycleway:right"~"\\^\\(lane\\|track\\|opposite/);
+      assert.match(query, /way\\(r\\.routes\\)\\(0,0,10,10\\);/);
+      assert.doesNotMatch(query, /bicycle_parking|geocodeArea|area\\["name"/);
+      return Response.json(JSON.parse(readFileSync(${JSON.stringify(payload)}, 'utf8')));
+    };
+  `);
+  const run = (data) => {
+    writeFileSync(payload, JSON.stringify(data));
+    return spawnSync(process.execPath, ['--import', pathToFileURL(fixture).href,
+      script('fetch-bike-map'), dir, report], { encoding: 'utf8' });
+  };
+  const valid = response(way(2, { cycleway: 'opposite_lane' }));
+  const first = run(valid);
+  assert.equal(first.status, 0, first.stderr);
+  assert.deepEqual(JSON.parse(readFileSync(report, 'utf8')), [{ id: 2, tags: { cycleway: 'opposite_lane' } }]);
+  const originals = LAYERS.map((name) => readFileSync(join(dir, `${name}.geojson`), 'utf8'));
+  for (const original of originals) {
+    const collection = JSON.parse(original);
+    assert.equal(original.trimEnd().split('\n').length, collection.features.length + 2);
+  }
+  for (const [payload, diagnostic] of [
+    [response(way(5, { cycleway: 'lane' }, [[1, 2], [8, null]])), /Invalid geometry/],
+    [{ ...valid, elements: valid.elements.filter((e) => e.tags.amenity !== 'toilets') }, /No toilets/],
+  ]) {
+    const failed = run(payload);
+    assert.equal(failed.status, 1, failed.stderr);
+    assert.match(failed.stderr, diagnostic);
+    assert.deepEqual(LAYERS.map((name) => readFileSync(join(dir, `${name}.geojson`), 'utf8')), originals);
+  }
+  for (const file of parking) assert.equal(readFileSync(join(dir, file), 'utf8'), 'existing parking data');
+});
+
+test('reports overlay-only changes in a PR and legacy tags even when the overlays did not change', (t) => {
+  const dir = temporaryDirectory(t);
+  const old = join(dir, 'old'), next = join(dir, 'next'), delta = join(dir, 'delta');
+  const legacy = join(dir, 'legacy.json'), summary = join(dir, 'summary.md');
+  mkdirSync(old);
+  mkdirSync(next);
+  const { layers } = buildBikeMap(response(), boundary);
+  const overlay = layers['bike-infrastructure'];
+  const writeLayer = (folder, layer) => writeFileSync(join(folder, 'bike-infrastructure.geojson'), JSON.stringify(layer));
+  writeLayer(old, overlay);
+  writeLayer(next, { ...overlay, metadata: { ...overlay.metadata, osm_base: '2026-12-20' } });
+  writeFileSync(legacy, JSON.stringify([{
+    id: 42, name: '[@someone](https://example.com) | <img>\nnext line',
+    tags: { cycleway: 'opposite_lane', 'cycleway:right': 'opposite_track', 'cycleway:left': 'opposite_share_busway' },
+  }]));
+  const run = () => execFileSync(process.execPath, [script('delta-summary'), old, next, delta, legacy], {
+    env: { ...process.env, GITHUB_STEP_SUMMARY: summary },
+  });
+  run();
+  assert.equal(existsSync(join(delta, 'title.txt')), false);
+  const markdown = readFileSync(summary, 'utf8');
+  assert.match(markdown, /\[Way 42\]\(https:\/\/www\.openstreetmap\.org\/way\/42\)/);
+  assert.match(markdown, /confirm the side.*`cycleway:left=lane`/);
+  assert.match(markdown, /`cycleway:right=track`/);
+  assert.match(markdown, /@\u200bsomeone/);
+  assert.doesNotMatch(markdown, /@someone|<img>|^next line/m);
+
+  writeLayer(next, { ...overlay, features: [...overlay.features, { ...overlay.features[0], id: 'way/2' }] });
+  run();
+  const pr = readFileSync(join(delta, 'body.md'), 'utf8');
+  assert.match(pr, /`bike-infrastructure\.geojson`: 1 added, 0 removed, 0 changed/);
+  assert.doesNotMatch(pr, /Warning: 0 racks removed/);
+  assert.ok(pr.includes(markdown.trim()));
 });

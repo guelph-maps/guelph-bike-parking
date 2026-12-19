@@ -1,24 +1,31 @@
 ---
 sourcePaths:
   - "scripts/fetch-data.mjs"
-lastRefreshedCommit: 2d66b3d060f32ad9e2b1e3ee31ecb25e2eab50bf
+  - "scripts/fetch-bike-map.mjs"
+  - "scripts/osm-data.mjs"
+  - "scripts/bike-map/**"
+  - "tests/bike-map-data.test.mjs"
+lastRefreshedCommit: 7cf5aeb8b54c9bb5552b6ca353392db5bbf038b3
 confidence: high
-confidenceReason: "Read the full data-fetch script and verified its outputs and scheduled/manual use in the README and deploy workflow."
+confidenceReason: "Read the refresh entry points, query, transformer, and weekly workflow and verified their output with pipeline tests."
 ---
 
-# Parking data
+# Map data
 
 ## Purpose
 
-The data-fetch script generates the static GeoJSON files consumed by the map. It retrieves bicycle-parking features, the Guelph boundary, and signed cycling routes from OpenStreetMap services, then writes compact feature collections to the output directory.
+Two scripts fetch and generate static GeoJSON from OpenStreetMap services. The parking script generates the existing parking, boundary, and route files; the bike-map script generates separate infrastructure, signed-route, and amenity overlays.
 
 ## Source paths
 
-The module covers the Node.js data-fetch script. Generated `data/*.geojson` files are deliberately excluded from module globs.
+The module covers the Node.js refresh scripts and pipeline tests. Generated `data/*.geojson` files are excluded from module globs.
 
 ## Key files and public entry points
 
 - [fetch-data.mjs](../../../scripts/fetch-data.mjs): Run with `node scripts/fetch-data.mjs [output-dir]`; defaults to `data`.
+- [fetch-bike-map.mjs](../../../scripts/fetch-bike-map.mjs): Run with `node scripts/fetch-bike-map.mjs [output-dir] [legacy-tags.json]`; defaults to `data` and optionally writes a report input for the delta summary.
+- [query.mjs](../../../scripts/bike-map/query.mjs) records the upstream query revision and way exceptions. [transform.mjs](../../../scripts/bike-map/transform.mjs) builds the three overlays.
+- Run the refresh and reporting tests with `npm run test:data`.
 
 ## Dependencies
 
@@ -32,10 +39,12 @@ The module covers the Node.js data-fetch script. Generated `data/*.geojson` file
 - Only a selected set of OSM tags is copied to each parking feature; capacity is parsed as a positive integer or left unknown.
 - Route relations are clipped to the fixed `MAP_BBOX` in the fetch script and written separately from parking and boundary data.
 - Output metadata records the OpenStreetMap source, ODbL licence, data timestamp, and generation details where applicable.
+- The bike-map refresh uses the Guelph boundary relation `7486148`, clips the road and route geometry to the city, validates every overlay, and checks the combined size before writing.
+- Overlay features carry OSM identifiers. Route memberships are grouped by member way; road-side infrastructure can have two features with distinct side suffixes.
 
 ## Gotchas and non-obvious behaviour
 
 - Overpass requests rotate among endpoints within a shared time budget. If no endpoint succeeds, the parking fetch fails.
 - When the boundary service fails, an existing boundary file is reused; if none exists, parking remains clipped only by the query bounding box.
 - Route-refresh failures retain the previous route file, and boundary-refresh failures can retain the previous boundary, while a failed main parking fetch stops generation.
-- The data-refresh workflow opens or updates a PR when the fetched data differs; it does not deploy the site.
+- The weekly workflow stages the new bike-map overlays separately, preserving the last good set if the overlay refresh fails. It reports deprecated contraflow tags even if no data changed. The workflow opens or updates a PR but does not deploy the site.

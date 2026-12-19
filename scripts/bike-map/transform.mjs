@@ -11,6 +11,7 @@ const RESTRICTED = new Set(['no', 'private', 'customers', 'permit']);
 const FACILITY = new Set(['lane', 'track']);
 const CLIENT_TAGS = ['name', 'fee', 'opening_hours'];
 const RIDING_DIRECTIONS = new Set(['yes', 'no', '-1']);
+const EXPLICITLY_ONEWAY = new Set(['yes', '1', 'true']);
 const textOrder = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 
 function feature(id, geometry, properties) {
@@ -41,8 +42,9 @@ function surface(value) {
 
 function roadFacilities(tags) {
   const { cycleway } = tags;
+  // An unsuffixed modern lane or track follows the driving side on a one-way.
   const generalDirection = tags.oneway === '-1' ? '-1'
-    : tags.oneway === 'yes' || (tags.junction === 'roundabout' && tags.oneway !== 'no') ? 'yes' : null;
+    : EXPLICITLY_ONEWAY.has(tags.oneway) || (tags.junction === 'roundabout' && tags.oneway === undefined) ? 'yes' : null;
   const sideKeys = FACILITY_KEYS.slice(0, -1);
   if (LEGACY.has(cycleway) && sideKeys.every((key) => tags[key] === undefined)) {
     const facility = LEGACY.get(cycleway);
@@ -105,7 +107,9 @@ export function buildBikeMap(json, boundaryGeometry) {
   const ways = new Map(), routes = new Map(), points = new Map();
   for (const element of json.elements) {
     const tags = tagsOf(element);
-    if (AMENITIES.includes(tags.amenity)) points.set(`${element.type}/${element.id}`, element);
+    if (AMENITIES.includes(tags.amenity) && (element.type === 'node' || 'center' in element || !('geometry' in element))) {
+      points.set(`${element.type}/${element.id}`, element);
+    }
     if (element.type === 'way' && (!AMENITIES.includes(tags.amenity) || 'geometry' in element)) {
       ways.set(element.id, element);
     }

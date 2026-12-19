@@ -20,7 +20,6 @@ export const CONNECTIONS = new Set([
 // The Woodlawn Memorial Park stretch is a trail; the same tags also
 // occur on dedicated paths elsewhere. Retain the upstream distinction.
 export const TRAILS = new Set([
-  25654985, // Upstream trail without the bicycle access tag.
   619825450, 632266950, 632266952, 719969693, 858762036, 858762037,
   858762040, 858762041, 1175214715, 1175214716,
 ]);

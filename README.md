@@ -95,6 +95,19 @@ and a summary from `scripts/delta-summary.mjs`: new, removed and changed racks, 
 mapped them, and anything worth checking. Merging it updates beta, and a data release
 publishes it to production (see [Deploying](#deploying)).
 
+`node scripts/fetch-bike-map.mjs [output-dir] [legacy-tags.json]` refreshes the
+separate `/map/` overlays: `bike-infrastructure.geojson`, `bike-signed-routes.geojson`,
+and `bike-amenities.geojson`. It clips against Guelph's OSM boundary (relation
+`7486148`) and validates all three outputs before writing any. It does not change
+the parking files or data format. The weekly workflow stages the overlays and
+keeps the previous ones if the bike-map refresh fails. Deprecated contraflow tags
+are listed in the refresh PR when one is needed, and in the workflow summary
+even if there is no data diff.
+Run the offline pipeline tests with `npm run test:data`. The [bike-map spec][bike-map-spec]
+describes the source queries and classification rules.
+
+[bike-map-spec]: docs/bike-map-spec.md#data-and-releases
+
 Address search uses [Photon](https://photon.komoot.io) (OpenStreetMap data) and also
 matches parking names.
 

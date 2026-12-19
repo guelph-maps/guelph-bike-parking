@@ -79,6 +79,18 @@ redrawing the overlay's cycling lines or amenity symbols and labels. Do not
 highlight bike shops on `/map/` in this release. The parking map's basemap
 style is unchanged.
 
+The bike-map files and their feature properties are:
+
+| File in `data/` | Geometry and properties |
+| --- | --- |
+| `bike-infrastructure.geojson` | `LineString` or `MultiLineString`; `category` is `bike-path`, `painted-lane`, `trail`, or `connection`; `surface` is `paved`, `unpaved`, or `unknown`. Road facilities also have `facility` (`lane` or `track`) and `side` (`left`, `right`, or `centre`), relative to the coordinate order. Optional `oneway` describes the facility direction; optional `bicycleOneway` records the way's bicycle-specific one-way tag. |
+| `bike-signed-routes.geojson` | `LineString` or `MultiLineString`; one feature per way. `routes` lists the matching relations with `osm`, `network`, and any `name` or `ref`. A way tagged `lcn=yes` also has `local: true` and its own `name` and `ref` when available. |
+| `bike-amenities.geojson` | `Point`; `amenity` is `bicycle_repair_station`, `drinking_water`, or `toilets`. Features include known `name`, `fee`, and `opening_hours`. |
+
+Every feature has an `osm` property such as `way/123`. Its GeoJSON `id` is
+that identifier, with a side suffix when the feature describes a road-side
+facility (for example, `way/123/right`).
+
 **Keep `DATA_FORMAT` and `data/FORMAT` at `1`; no `breaking-data` label.**
 Existing files and their meanings are unchanged. An old app can use the new
 data release; the new app can use an older data release with new layers marked

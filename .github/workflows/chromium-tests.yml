@@ -32,6 +32,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run test:data
       - run: npx playwright install chromium
       - run: npm run test:chromium
       - name: Test the minified production build

@@ -30,14 +30,32 @@ jobs:
         run: |
           cp -r data "$RUNNER_TEMP/old-data"
           node scripts/fetch-data.mjs data
+      - name: Refresh bike-map overlays
+        id: bike-map
+        continue-on-error: true
+        timeout-minutes: 12
+        run: node scripts/fetch-bike-map.mjs "$RUNNER_TEMP/bike-map" "$RUNNER_TEMP/legacy-cycleways.json"
       - name: Summarize what changed
-        run: node scripts/delta-summary.mjs "$RUNNER_TEMP/old-data" data "$RUNNER_TEMP/delta"
+        env:
+          BIKE_MAP_OUTCOME: ${{ steps.bike-map.outcome }}
+        run: |
+          if [ "$BIKE_MAP_OUTCOME" = success ]; then
+            cp "$RUNNER_TEMP/bike-map/"*.geojson data/
+            node scripts/delta-summary.mjs "$RUNNER_TEMP/old-data" data "$RUNNER_TEMP/delta" "$RUNNER_TEMP/legacy-cycleways.json"
+          else
+            echo 'Bike-map refresh failed; see the refresh step. The last good overlays were retained.' >> "$GITHUB_STEP_SUMMARY"
+            node scripts/delta-summary.mjs "$RUNNER_TEMP/old-data" data "$RUNNER_TEMP/delta"
+          fi
       - name: Open or update the pull request
+        env:
+          BIKE_MAP_OUTCOME: ${{ steps.bike-map.outcome }}
         run: |
           open=$(gh pr list --head data-refresh --state open --json number --jq '.[0].number // empty')
           if [ ! -f "$RUNNER_TEMP/delta/title.txt" ]; then
             # The map caught up by itself, say an edit was reverted.
-            if [ -n "$open" ]; then gh pr close "$open" --comment 'OpenStreetMap matches the committed data again.'; fi
+            if [ -n "$open" ] && [ "$BIKE_MAP_OUTCOME" = success ]; then
+              gh pr close "$open" --comment 'OpenStreetMap matches the committed data again.'
+            fi
             exit 0
           fi
           title=$(cat "$RUNNER_TEMP/delta/title.txt")
