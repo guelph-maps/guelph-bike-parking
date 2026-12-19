@@ -106,6 +106,7 @@ summary { cursor: pointer; padding: .55rem .4rem; }
 }
 .bike-results button:hover { background: #f1f5f9; }
 .bike-map-view { position: relative; display: grid; min-height: 0; container-type: size; }
+.bike-map-tools { display: contents; }
 #map-key {
   position: absolute;
   z-index: 700;
@@ -138,7 +139,9 @@ summary { cursor: pointer; padding: .55rem .4rem; }
   border-width: 0 2px 2px 0;
   transform: rotate(45deg) translate(-2px, -2px);
 }
-#map-key[open] summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
+#map-key details[open] > summary::after, #map-key[open] > summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
+#map-key .bike-key-section > summary { justify-content: start; gap: .4rem; padding-inline: 0 4px; }
+#map-key .bike-key-section > summary::after { margin-inline-start: auto; }
 #map-key :focus-visible { outline-offset: -3px; }
 .bike-key-body {
   border-top: 1px solid #e2e8f0;
@@ -175,6 +178,8 @@ summary { cursor: pointer; padding: .55rem .4rem; }
 .bike-key-item input { width: 1.125rem; height: 1.125rem; margin: 0; }
 .bike-key-item svg { flex: none; }
 .bike-key-item .bike-point-glyph { box-sizing: content-box; padding: 2px; border-radius: 50%; background: white; color: #224449; box-shadow: 0 0 0 1px #224449; }
+.bike-key-cluster { position: relative; display: inline-flex; margin-inline: 2px 12px; }
+.bike-key-cluster .bike-cluster-count { min-width: 16px; padding-inline: 2px; font-size: 10px; line-height: 12px; }
 #map-status { margin: 0; padding-inline: .75rem; background: #fff3cf; }
 #map-status:not(:empty) { padding-block: .25rem; }
 #map { min-height: 0; background: #f4f2ed; font-family: inherit; }
@@ -192,13 +197,18 @@ summary { cursor: pointer; padding: .55rem .4rem; }
   place-items: center;
   border: 2px solid white;
   border-radius: 50%;
-  background: #224449;
-  color: white;
+  background: white;
+  color: #224449;
   box-shadow: 0 0 0 1px #224449;
 }
 .bike-pin svg, .bike-cluster svg { display: block; }
-.bike-pin { background: white; color: #224449; }
 .bike-cluster .bike-point-glyph { width: 18px; height: 18px; }
+.bike-overview .bike-pin:not(.bike-pin-parking) {
+  border-color: transparent;
+  background-clip: padding-box;
+  box-shadow: inset 0 0 0 1px #224449;
+}
+.bike-overview .bike-pin:not(.bike-pin-parking) .bike-point-glyph { width: 12px; height: 12px; }
 .bike-cluster-count {
   position: absolute;
   inset: -9px -11px auto auto;
@@ -222,19 +232,51 @@ summary { cursor: pointer; padding: .55rem .4rem; }
   main > header { gap: .1rem .5rem; }
   .bike-heading { width: 100%; }
 }
+@media (max-width: 580px) {
+  .bike-map-tools {
+    position: absolute;
+    z-index: 700;
+    inset: calc(10px + env(safe-area-inset-top, 0px)) calc(10px + env(safe-area-inset-right, 0px)) auto calc(10px + env(safe-area-inset-left, 0px));
+    display: grid;
+    justify-items: end;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .bike-search:not(:has(form:not([hidden]))) { display: none; }
+  .bike-search, #map-key { position: relative; inset: auto; max-width: 100%; pointer-events: auto; }
+  .bike-search { width: 100%; }
+  .bike-search form { flex-wrap: wrap; height: auto; gap: 0 8px; }
+  .bike-search input { height: 44px; }
+  .bike-results { position: static; flex: 0 0 100%; max-height: 22dvh; box-shadow: none; }
+  .bike-key-body { max-height: max(28px, min(36dvh, calc(100cqh - 240px))); }
+  .bike-map-tools:has(.bike-results:not([hidden])) .bike-key-body {
+    max-height: max(28px, min(32dvh, calc(100cqh - 292px - 22dvh)));
+  }
+}
 @media (max-width: 480px) {
   #map-key:not([open]) { width: 160px; }
   #map-key[open] { width: 290px; }
   .leaflet-control-attribution { font-size: 10px; }
 }
+@media (max-width: 580px) and (max-height: 500px) {
+  .bike-map-tools:has(.bike-search form:not([hidden])) #map-key {
+    justify-self: start;
+    max-width: calc(100% - 56px);
+  }
+}
 @media (max-height: 500px) and (min-width: 600px) {
-  #map-key[open] { width: 490px; }
+  .bike-map-view { --bike-wide-key-width: 490px; }
+  .bike-map-view:has(.bike-search form:not([hidden])) { --bike-wide-key-width: min(490px, calc(100cqw - 250px)); }
+  .bike-map-tools:has(#map-key[open]:not([hidden])) .bike-search {
+    width: min(280px, calc(100cqw - var(--bike-wide-key-width) - 30px));
+  }
+  #map-key[open] { width: var(--bike-wide-key-width); }
   .bike-key-body { max-height: max(28px, calc(100cqh - 110px)); }
   .bike-key-content { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .bike-key-content > div + div { margin-top: 0; }
-  #map-key[open] + #map .leaflet-bottom.leaflet-right > .leaflet-bar {
+  .bike-map-view:has(#map-key[open]) #map .leaflet-bottom.leaflet-right > .leaflet-bar {
     position: relative;
-    right: 490px;
+    right: var(--bike-wide-key-width);
   }
 }
 @media (prefers-reduced-motion: reduce) {

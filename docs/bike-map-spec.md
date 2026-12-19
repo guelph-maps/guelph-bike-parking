@@ -143,15 +143,20 @@ then **Trail**. Keep the way's own surface classification in each case.
 | Washrooms | Washroom icon with a shape distinct from the other point icons. Labelled checkbox, checked by default. |
 
 Use a labelled, collapsible **Map key** in the upper-right corner, matching
-the parking map's panel layout. Show map symbols and parking and amenities
-side by side on short, wide screens, and stack them otherwise. The key's
-line and icon samples match the map. The parking and amenity checkboxes
-each affect only their own layer. A failed layer reports that it is
+the parking map's panel layout on wide screens. On narrow screens, place
+the key below search so both remain visible. Show map symbols and parking
+and amenities side by side on short, wide screens, and stack them otherwise.
+Trail surfaces and amenity controls are collapsed by default on phones;
+the parking checkbox remains visible when the key opens. The key's line and
+icon samples match the map, including single and grouped parking. The parking
+and amenity checkboxes each affect only their own layer. A failed layer reports that it is
 unavailable rather than appearing empty. Layer changes are local to the
 page; they do not change the URL or carry over to the other map.
 
-At city scale, parking clusters group markers over a wider area. Individual
-parking and amenity markers use dark glyphs on white to reduce visual clutter.
+At city scale, parking clusters group markers over a wider area and their
+count badges sit above overlapping amenities. Amenities are smaller at city
+scale and return to full size when zooming in. Single and clustered parking
+markers use the same dark glyph on white; only clusters have a count badge.
 
 Markers and clusters have accessible names. A parking marker opens a popup
 with **Rack type and

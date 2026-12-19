@@ -70,10 +70,15 @@ test.describe('bike map controls and overlays', () => {
     await expect(cluster.locator('.bike-cluster-count')).toHaveText('2');
     await expect(cluster.locator('.bike-point-glyph')).toHaveCSS('width', '18px');
     expect(await cluster.locator('svg').innerHTML()).toBe(await page.locator('#key-items .bike-point-glyph').first().innerHTML());
+    const clusterColours = await cluster.evaluate(el => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]);
+    await expect(page.locator('#key-places .bike-key-cluster .bike-cluster-count')).toBeVisible();
     await expect(page.locator('#key-places .bike-point-glyph').first()).toHaveAttribute('width', '14');
     await page.evaluate(() => window.testMap.setZoom(19));
     await expect(cluster).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Bike parking: Market' })).toBeVisible();
+    expect(await page.getByRole('button', { name: 'Bike parking: Market' }).evaluate(el =>
+      [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]
+    )).toEqual(clusterColours);
     await expect(page.locator('.bike-pin-parking .bike-point-glyph').first()).toHaveAttribute('width', '14');
     await page.evaluate(() => window.testMap.setZoom(18));
     await expect(cluster).toBeVisible();
@@ -107,10 +112,30 @@ test.describe('bike map controls and overlays', () => {
     await page.goto('/map/?lat=43.545&lng=-80.247&zoom=13&legend=open');
     const cluster = page.getByRole('button', { name: 'Zoom to 3 bike parking locations' });
     await expect(cluster).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Washroom' })).toBeVisible();
+    const water = page.getByRole('button', { name: 'Drinking water: City fountain' });
+    await expect(water).toBeVisible();
+    await expect(water.locator('svg')).toHaveCSS('width', '12px');
+    const badgeWins = await cluster.locator('.bike-cluster-count').evaluate(badge => {
+      const rect = badge.getBoundingClientRect();
+      const centre = [rect.x + rect.width / 2, rect.y + rect.height / 2];
+      const map = window.testMap;
+      const mapRect = map.getContainer().getBoundingClientRect();
+      const fountain = document.querySelector('.bike-pin-drinking_water');
+      map.eachLayer(layer => {
+        if (layer.getElement?.() === fountain) {
+          layer.setLatLng(map.containerPointToLatLng([centre[0] - mapRect.x, centre[1] - mapRect.y]));
+        }
+      });
+      const overlap = fountain.getBoundingClientRect();
+      return centre[0] >= overlap.left && centre[0] <= overlap.right &&
+        centre[1] >= overlap.top && centre[1] <= overlap.bottom &&
+        badge === document.elementFromPoint(...centre);
+    });
+    expect(badgeWins).toBe(true);
     await page.evaluate(() => window.testMap.setZoom(15));
     await expect(cluster).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Bike parking: Neighbourhood rack' })).toBeVisible();
+    await expect(water.locator('svg')).toHaveCSS('width', '14px');
   });
 
   test('toggles parking clusters and individual markers independently of other layers', async ({ page }) => {
@@ -177,7 +202,19 @@ test.describe('bike map controls and overlays', () => {
     await page.keyboard.press('Tab');
     await expect(page.getByRole('region', { name: 'Map symbols and layers' })).toBeFocused();
     await page.keyboard.press('Tab');
+    const trails = page.getByText('Trail surfaces', { exact: true });
+    await expect(trails).toBeFocused();
+    await expect(page.getByText('Unpaved', { exact: true })).toBeHidden();
+    await trails.press('Enter');
+    await expect(page.getByText('Unpaved', { exact: true })).toBeVisible();
+    await trails.press('Enter');
+    await page.keyboard.press('Tab');
     await expect(page.getByRole('checkbox', { name: 'Bike parking', exact: true })).toBeFocused();
+    await page.keyboard.press('Tab');
+    const amenities = page.getByText('Amenities', { exact: true });
+    await expect(amenities).toBeFocused();
+    await expect(page.getByRole('checkbox', { name: 'Bike repair stations' })).toBeHidden();
+    await amenities.press('Enter');
     await page.keyboard.press('Tab');
     await expect(page.getByRole('checkbox', { name: 'Bike repair stations' })).toBeFocused();
     await page.keyboard.press('Escape');
@@ -211,6 +248,35 @@ test.describe('bike map controls and overlays', () => {
     await page.getByRole('button', { name: /Close Bike parking/ }).press('Space');
     await expect(park).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+
+  test('keeps search and the map key separate on phones, including search results', async ({ page }) => {
+    await page.route('https://photon.komoot.io/**', route => route.fulfill({
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      json: { features: Array.from({ length: 5 }, (_, index) => ({
+        geometry: { type: 'Point', coordinates: [-80.247, 43.545] },
+        properties: { name: `Library ${index + 1}` }
+      })) }
+    }));
+    for (const viewport of [{ width: 390, height: 844 }, { width: 568, height: 320 }, { width: 740, height: 360 }]) {
+      await page.setViewportSize(viewport);
+      await page.goto('/map/?legend=closed');
+      const search = page.getByRole('searchbox');
+      const key = page.getByText('Map key', { exact: true });
+      await key.click();
+      if (viewport.width === 390) {
+        await expect(page.getByRole('checkbox', { name: 'Bike parking', exact: true })).toBeInViewport();
+        expect((await page.locator('#map-key').boundingBox()).height).toBeLessThan(viewport.height / 2);
+      }
+      await search.fill('Library');
+      await search.press('Enter');
+      await expect(page.locator('#search-status')).toHaveText('5 results');
+      await expect(key).toBeInViewport();
+      await key.click();
+      await expect(page.getByRole('checkbox', { name: 'Bike parking', exact: true })).toBeHidden();
+      await expect(search).toBeInViewport();
+      await search.click();
+    }
   });
 
   test('keeps map controls and attribution visible and operable with the key open on phone layouts', async ({ page }) => {
@@ -328,7 +394,7 @@ test.describe('bike map controls and overlays', () => {
     await page.goto(`/map/?${localView}`);
     await expect(page.locator('#map-status')).toContainText('Bike repair stations, drinking water, and washrooms unavailable.');
     await expect(page.getByRole('button', { name: /Zoom to 2 bike parking/ })).toBeVisible();
-    await expect(page.locator('.bike-map-view > .bike-search')).toBeVisible();
+    await expect(page.getByRole('search', { name: 'Map search' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Show my location' })).toBeVisible();
     const fullscreenSupported = await page.evaluate(() =>
       !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen) &&

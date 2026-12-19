@@ -71,6 +71,10 @@
     return `<svg class="bike-point-glyph" width="14" height="14" viewBox="0 0 640 640" aria-hidden="true"><path fill="currentColor" d="${icons[kind]}"/></svg>`;
   }
 
+  function parkingClusterIcon(count) {
+    return `${icon('parking')}<span class="bike-cluster-count" aria-hidden="true">${count}</span>`;
+  }
+
   function sample(style) {
     const stroke = (colour, width) => `<path d="M6 8h42" stroke="${colour}" stroke-width="${width}" stroke-linecap="${style.cap || 'round'}"${style.dash ? ` stroke-dasharray="${style.dash}"` : ''}/>`;
     return `<svg width="54" height="16" viewBox="0 0 54 16" aria-hidden="true">${style.casing ? stroke(style.casing, style.width + 2) : ''}${stroke(style.colour, style.width)}</svg>`;
@@ -79,6 +83,7 @@
   const key = $('map-key');
   const keyList = $('key-symbols');
   const keyPlaces = $('key-places');
+  const narrowKey = matchMedia('(max-width: 640px)').matches;
 
   function keyItem(label, graphic, parent = keyList) {
     const li = document.createElement('li');
@@ -93,21 +98,28 @@
 
   keyItem('Bike Path/Shared Path', sample(lines['bike-path']));
   keyItem('Painted Bike Lane', sample(lines['painted-lane']));
-  const surfaces = document.createElement('ul');
-  keyItem('Trail', '').append(surfaces);
+  const trails = document.createElement('details');
+  trails.className = 'bike-key-section';
+  trails.open = !narrowKey;
+  trails.innerHTML = `<summary>${sample(lines.paved)}Trail surfaces</summary><ul></ul>`;
+  keyItem('', '').replaceChildren(trails);
+  const surfaces = trails.querySelector('ul');
   keyItem('Paved', sample(lines.paved), surfaces);
   keyItem('Unpaved', sample(lines.unpaved), surfaces);
   keyItem('Unknown surface', sample(lines.unknown), surfaces);
   keyItem('Signed Bike Route', sample(lines.route));
   keyItem('Connection', sample(lines.connection));
+  $('key-amenities').open = !narrowKey;
   function keyLayer(kind, label, layer, checked = true) {
-    const row = keyItem('', '', keyPlaces).firstElementChild;
+    const isParking = kind === 'parking';
+    const row = keyItem('', '', isParking ? keyPlaces : $('key-amenity-controls')).firstElementChild;
     const control = document.createElement('label');
     const input = document.createElement('input');
     input.type = 'checkbox';
     input.checked = checked;
     control.append(input);
     control.insertAdjacentHTML('beforeend', icon(kind));
+    if (isParking) control.insertAdjacentHTML('beforeend', `<span class="bike-key-cluster" aria-hidden="true">${parkingClusterIcon(3)}</span>`);
     control.append(document.createTextNode(label));
     row.append(control);
     if (input.checked) layer.addTo(map);
@@ -115,7 +127,7 @@
   }
   const legend = params.get('legend');
   key.hidden = legend === '0';
-  key.open = legend === 'open' || (legend !== 'closed' && !compact && !matchMedia('(max-width: 640px)').matches);
+  key.open = legend === 'open' || (legend !== 'closed' && !compact && !narrowKey);
   const keyBody = key.querySelector('.bike-key-body');
   const keyContent = $('key-items');
   const keyScroll = key.querySelector('.bike-key-scroll');
@@ -320,14 +332,24 @@
     return marker;
   }
 
+  const clusterPane = map.createPane('bikeParkingClusters');
+  function updateOverviewMarkers() {
+    const overview = map.getZoom() <= 14;
+    clusterPane.style.zIndex = overview ? 610 : 600;
+    map.getContainer().classList.toggle('bike-overview', overview);
+  }
+  map.on('zoomend', updateOverviewMarkers);
+  updateOverviewMarkers();
+
   const parking = L.markerClusterGroup({
+    clusterPane: 'bikeParkingClusters',
     animate: false, showCoverageOnHover: false,
     maxClusterRadius: zoom => zoom <= 12 ? 85 : zoom === 13 ? 72 : zoom === 14 ? 52 : 18,
     iconCreateFunction(cluster) {
       const count = cluster.getChildCount();
       return new NamedIcon({
         className: 'bike-cluster', label: `Zoom to ${count} bike parking locations`,
-        html: `${icon('parking')}<span class="bike-cluster-count" aria-hidden="true">${count}</span>`, iconSize: [34, 34]
+        html: parkingClusterIcon(count), iconSize: [34, 34]
       });
     }
   });

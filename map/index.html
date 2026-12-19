@@ -38,32 +38,38 @@
     <p id="map-status" role="status"></p>
     <p id="map-help" class="sr-only">Use the arrow keys to pan and plus or minus to zoom. Use Tab to move to map markers and controls.</p>
     <div class="bike-map-view">
-      <div class="bike-search">
-        <form id="place-search" role="search" aria-label="Map search" hidden>
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-          <input id="place-query" type="search" aria-label="Search address or place" placeholder="Search address or place" autocomplete="off" enterkeyhint="search" required>
-          <div id="search-results" class="bike-results" hidden>
-            <p id="search-status" role="status"></p>
-            <ul aria-label="Search results"></ul>
-          </div>
-        </form>
-      </div>
-      <details id="map-key" hidden>
-        <summary>Map key</summary>
-        <div class="bike-key-body" tabindex="0" role="region" aria-label="Map symbols and layers">
-          <div class="bike-key-content" id="key-items">
-            <div>
-              <h2>Map symbols</h2>
-              <ul id="key-symbols"></ul>
+      <div class="bike-map-tools">
+        <div class="bike-search">
+          <form id="place-search" role="search" aria-label="Map search" hidden>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+            <input id="place-query" type="search" aria-label="Search address or place" placeholder="Search address or place" autocomplete="off" enterkeyhint="search" required>
+            <div id="search-results" class="bike-results" hidden>
+              <p id="search-status" role="status"></p>
+              <ul aria-label="Search results"></ul>
             </div>
-            <div>
-              <h2>Parking and amenities</h2>
-              <ul id="key-places"></ul>
-            </div>
-          </div>
+          </form>
         </div>
-        <div class="bike-key-scroll" aria-hidden="true" hidden>Scroll for more</div>
-      </details>
+        <details id="map-key" hidden>
+          <summary>Map key</summary>
+          <div class="bike-key-body" tabindex="0" role="region" aria-label="Map symbols and layers">
+            <div class="bike-key-content" id="key-items">
+              <div>
+                <h2>Map symbols</h2>
+                <ul id="key-symbols"></ul>
+              </div>
+              <div>
+                <h2>Parking and amenities</h2>
+                <ul id="key-places"></ul>
+                <details id="key-amenities" class="bike-key-section">
+                  <summary>Amenities</summary>
+                  <ul id="key-amenity-controls"></ul>
+                </details>
+              </div>
+            </div>
+          </div>
+          <div class="bike-key-scroll" aria-hidden="true" hidden>Scroll for more</div>
+        </details>
+      </div>
       <div id="map" role="region" aria-label="Guelph cycling map" aria-describedby="map-help">
         <details id="offline-map" hidden>
           <summary>Offline map</summary>
