@@ -18,8 +18,8 @@ parking map, and existing parking embeds and URL options keep working.
   GeoJSON overlays, with the same PMTiles cycling basemap used by `/parking/`
   as the default basemap.
 - If PMTiles is unavailable while online, `/map/` uses OpenStreetMap street
-  tiles as a fallback, not as a selectable layer. `/map/` has no basemap
-  switcher or basemap URL option.
+  tiles as a fallback without a banner. The fallback is not selectable;
+  `/map/` has no basemap switcher or basemap URL option.
 - The first release does not include a hazard or collision reporting link.
   Choosing a destination and getting input remain part of
   [#36](https://github.com/guelph-maps/guelph-bike-parking/issues/36).
@@ -137,18 +137,23 @@ then **Trail**. Keep the way's own surface classification in each case.
 | Trail | Show labelled surface samples under this entry: continuous single stroke for paved, dash-dot for unpaved, and dotted for unknown surface. |
 | Signed Bike Route | Spaced route symbols along the route, distinct from the infrastructure strokes. Where they overlap, keep the underlying facility style visible. |
 | Connection | Long-dashed line for short links between streets or paths. |
-| Bike parking | Use the same simple icon for every parking location on `/map/`, with no variations or badges for rack type, capacity, or cover. Cluster nearby markers, as `/parking/` does by default; clusters likewise do not vary by rack type. |
+| Bike parking | Use the same simple icon for every parking location on `/map/`, with no variations or badges for rack type, capacity, or cover. Cluster nearby markers, as `/parking/` does by default; clusters show the parking icon with a count badge and likewise do not vary by rack type. A labelled checkbox, checked by default, toggles both markers and clusters. |
 | Bike repair stations | Wrench icon with a shape distinct from the other point icons. Labelled checkbox, checked by default. |
-| Drinking water | Water-drop icon with a shape distinct from the other point icons. Labelled checkbox, checked by default. |
+| Drinking water | Dripping-faucet icon with a shape distinct from the other point icons. Labelled checkbox, checked by default. |
 | Washrooms | Washroom icon with a shape distinct from the other point icons. Labelled checkbox, checked by default. |
 
-Use a labelled, collapsible **Map key** with text and line or icon samples that
-match the map. Each amenity checkbox is independent and affects only its
-layer. A failed layer reports that it is unavailable rather than appearing
-empty. Layer changes are local to the page; they do not change the URL or
-carry over to the other map.
+Use a labelled, collapsible **Map key** in the upper-right corner, matching
+the parking map's panel layout. Show map symbols and parking and amenities
+side by side on short, wide screens, and stack them otherwise. The key's
+line and icon samples match the map. The parking and amenity checkboxes
+each affect only their own layer. A failed layer reports that it is
+unavailable rather than appearing empty. Layer changes are local to the
+page; they do not change the URL or carry over to the other map.
 
-Parking markers and clusters have accessible names. A marker opens a popup
+At city scale, parking clusters group markers over a wider area. Individual
+parking and amenity markers use dark glyphs on white to reduce visual clutter.
+
+Markers and clusters have accessible names. A parking marker opens a popup
 with **Rack type and
 details on the parking map**. The link centres `/parking/` on the marker at
 zoom 18 or the current zoom if closer, using `#zoom/lat/lng` and no filters.
@@ -157,6 +162,10 @@ Keep the existing rack-type icons, filters, popups, and clustering on
 
 ## Navigation, phone layout, and keyboard
 
+- Use the parking map's magnifier-and-input format for `/map/` place search,
+  backed by the existing Photon search. Both maps use the same dark icons
+  and 44px bottom-right buttons for zoom, locate, and fullscreen. Match
+  that styling on `/parking/`'s layer selector; do not add one to `/map/`.
 - On standalone maps, show **Bike map** and **Bike parking** as real links in
   a navigation group named **Maps**. Mark the current map with
   `aria-current="page"`. Treat `/` as the parking map while it is an alias.

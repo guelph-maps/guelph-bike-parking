@@ -25,6 +25,8 @@ var APP_FILES = [
   'parking/index.html',
   'map/',
   'map/index.html',
+  'css/map-controls.css',
+  'js/map-controls.js',
   'css/bike-map.css',
   'js/bike-map.js',
   'css/map.css?root-paths=1',

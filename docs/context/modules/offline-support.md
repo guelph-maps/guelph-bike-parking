@@ -1,7 +1,7 @@
 ---
 sourcePaths:
   - "sw.js"
-lastRefreshedCommit: a293cde81b1283b00567037144661f513fd50b47
+lastRefreshedCommit: ded7efa1a40c1d3fbdfcf891f2808a66390eaba4
 confidence: high
 confidenceReason: "Read the service worker, its registration, the map and embed asset URLs, the build stamping, and the parking offline tests."
 ---
@@ -30,6 +30,7 @@ The module covers the service worker script. The page-side PMTiles cache control
 
 - Installation precaches app files (bypassing the HTTP cache) and keeps already-cached GeoJSON, fetching only missing data files; `tiles/tiles.json` is refreshed but optional, so its failure doesn't block install. The worker then calls `skipWaiting` and, on activation, `clients.claim`.
 - The app precache includes `/`, `/parking/`, and `/map/`. The new cycling overlays are cached when the cycling map loads them, independently of layer visibility; older data releases without those layers do not prevent worker installation.
+- The app precache includes `css/map-controls.css` and `js/map-controls.js`, loaded from the same root-relative URLs on both map pages.
 - `css/map.css`, `js/basemap.js`, `js/style.js`, and `js/map.js` are precached with `?root-paths=1`, matching the root-relative URLs in [index.html](../../../index.html). Non-navigation lookups match the full URL, so an older release's cached copies without the query aren't served to the current page.
 - GeoJSON and tile metadata use stale-while-revalidate. OpenStreetMap street tiles are cached as visited and trimmed to a limit of 3,000 entries.
 - Other same-origin requests are cache-first against the current app cache and fall back to the network without storing the response; navigations ignore query parameters so embed and map-view URLs share the cached page.

@@ -8,8 +8,10 @@ sourcePaths:
   - "js/types.js"
   - "js/map.js"
   - "js/bike-map.js"
+  - "js/map-controls.js"
   - "css/map.css"
   - "css/bike-map.css"
+  - "css/map-controls.css"
   - "favicon.svg"
   - "icons/**"
   - "manifest.webmanifest"
@@ -23,9 +25,9 @@ sourcePaths:
   - "tests/parking-route.spec.js"
   - "tests/visitor-count.spec.js"
   - "tests/fixtures/basemap-cache.html"
-lastRefreshedCommit: a293cde81b1283b00567037144661f513fd50b47
+lastRefreshedCommit: ded7efa1a40c1d3fbdfcf891f2808a66390eaba4
 confidence: high
-confidenceReason: "Checked map loading, URL options and release handling against the scripts and ran the browser tests on source and release builds."
+confidenceReason: "Checked the map entry points, shared controls, and offline asset URLs against source and browser tests."
 ---
 
 # Map application
@@ -41,10 +43,11 @@ The globs cover the standalone entry point and its `/parking/` alias, first-part
 
 ## Key files and public entry points
 
-- [index.html](../../../index.html): Loads vendored browser libraries, then `basemap.js`, `style.js`, `types.js`, and `map.js` in dependency order. Site asset, data, and navigation URLs are root-relative (`/js/...`, `/data/...`, `/embed/parking/`).
+- [index.html](../../../index.html): Loads vendored browser libraries, then the basemap, style, parking types, shared controls, and parking map scripts in dependency order. Site asset, data, and navigation URLs are root-relative (`/js/...`, `/data/...`, `/embed/parking/`).
 - [parking/index.html](../../../parking/index.html): A git symlink to `../index.html`, so the full map also loads at `/parking/`.
 - [map/index.html](../../../map/index.html): Canonical cycling map page; [bike-map.js](../../../js/bike-map.js) renders its overlays, keyboard controls, and offline status. [bike-map.spec.js](../../../tests/bike-map.spec.js) covers the new route.
 - [map.js](../../../js/map.js): Reads URL options and GeoJSON, creates Leaflet layers and controls, counts visits, and exposes the interactive map behaviour.
+- [map-controls.js](../../../js/map-controls.js) and [map-controls.css](../../../css/map-controls.css): Share the bottom-right zoom, location, and fullscreen controls and their dark icons and 44px targets. Parking's layer selector uses the same styling and is not shown on the cycling map.
 - [types.js](../../../js/types.js): Defines `window.BIKE_PARKING_TYPES`, including raw OSM type resolution and marker glyphs.
 - [basemap.js](../../../js/basemap.js): Defines `window.BikeBasemap`, which selects, saves, and reports the state of the PMTiles basemap; it reads `/tiles/tiles.json`.
 - [style.js](../../../js/style.js): Defines `window.bikeStyle(tilesUrl)` for the cycling basemap, with glyphs from `location.origin + '/vendor/fonts/...'`.

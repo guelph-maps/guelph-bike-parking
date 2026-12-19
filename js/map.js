@@ -118,9 +118,7 @@
   if (initialView) map.setView(initialView.center, initialView.zoom);
   else map.fitBounds(CITY_BOUNDS);
 
-  L.control.zoom({ position: 'bottomright' }).addTo(map);
-  addLocateControl();
-  addFullscreenControl();
+  addMapControls(map);
   var layersControl = L.control.layers(baseLayers, overlays, { position: 'bottomright' }).addTo(map);
   addTitleControl();
   if (params.get('search') !== '0') addSearchControl();
@@ -533,45 +531,6 @@
     L.DomEvent.disableScrollPropagation(el);
   }
 
-  function addFullscreenControl() {
-    var root = document.documentElement;
-    var request = root.requestFullscreen || root.webkitRequestFullscreen;
-    // Hidden where unsupported (iPhone Safari) or blocked (iframe without allow="fullscreen").
-    if (!request || !(document.fullscreenEnabled || document.webkitFullscreenEnabled)) return;
-    var current = function () { return document.fullscreenElement || document.webkitFullscreenElement; };
-    var exit = function () { (document.exitFullscreen || document.webkitExitFullscreen).call(document); };
-
-    var Fullscreen = L.Control.extend({
-      options: { position: 'bottomright' },
-      onAdd: function () {
-        var el = L.DomUtil.create('div', 'leaflet-bar');
-        var btn = L.DomUtil.create('a', 'bp-fullscreen', el);
-        btn.href = '#';
-        btn.setAttribute('role', 'button');
-        var sync = function () {
-          var on = !!current();
-          btn.title = on ? 'Exit full screen' : 'Full screen';
-          btn.setAttribute('aria-label', btn.title);
-          btn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="' +
-            (on ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5') +
-            '" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-          map.invalidateSize();
-        };
-        sync();
-        document.addEventListener('fullscreenchange', sync);
-        document.addEventListener('webkitfullscreenchange', sync);
-        L.DomEvent.on(btn, 'click', function (e) {
-          L.DomEvent.preventDefault(e);
-          L.DomEvent.stopPropagation(e);
-          if (current()) exit();
-          else request.call(root);
-        });
-        return el;
-      }
-    });
-    new Fullscreen().addTo(map);
-  }
-
   // Address / place search: parking names first, then places from Photon (OSM).
   function addSearchControl() {
     var pin = null;
@@ -728,42 +687,6 @@
     var control = new Search();
     control.addTo(map);
     document.querySelector('.bp-title-position').appendChild(control.getContainer());
-  }
-
-  function addLocateControl() {
-    var you = null;
-    var Locate = L.Control.extend({
-      options: { position: 'bottomright' },
-      onAdd: function () {
-        var el = L.DomUtil.create('div', 'leaflet-bar');
-        var btn = L.DomUtil.create('a', 'bp-locate', el);
-        btn.href = '#';
-        btn.title = 'Show my location';
-        btn.setAttribute('role', 'button');
-        btn.setAttribute('aria-label', 'Show my location');
-        btn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="3.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
-        L.DomEvent.on(btn, 'click', function (e) {
-          L.DomEvent.preventDefault(e);
-          L.DomEvent.stopPropagation(e);
-          btn.classList.add('is-busy');
-          map.locate({ setView: true, maxZoom: 17, enableHighAccuracy: true });
-        });
-        map.on('locationfound', function (e) {
-          btn.classList.remove('is-busy');
-          if (you) map.removeLayer(you);
-          you = L.layerGroup([
-            L.circle(e.latlng, { radius: e.accuracy, weight: 1, color: '#2563eb', fillOpacity: 0.08, interactive: false }),
-            L.circleMarker(e.latlng, { radius: 7, weight: 3, color: '#fff', fillColor: '#2563eb', fillOpacity: 1 }).bindTooltip('You are here')
-          ]).addTo(map);
-        });
-        map.on('locationerror', function () {
-          btn.classList.remove('is-busy');
-          window.alert('Your location is not available. Check that location access is allowed for this page.');
-        });
-        return el;
-      }
-    });
-    new Locate().addTo(map);
   }
 
   // Signed cycling routes from OpenStreetMap (route=bicycle relations), loaded

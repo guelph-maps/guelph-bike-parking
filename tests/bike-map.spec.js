@@ -33,6 +33,7 @@ test.describe('bike map controls and overlays', () => {
       'bike-parking': collection([
         point(-80.247, { type: 'wave', capacity: 20, covered: 'yes', name: 'Library' }),
         point(-80.24692, { type: 'stands', capacity: 1, name: 'Market' }),
+        point(-80.236, { type: 'stands', name: 'Neighbourhood rack' }),
         point(-80.250, { access: 'private', name: 'Private rack' })
       ]),
       'bike-infrastructure': collection([
@@ -66,9 +67,14 @@ test.describe('bike map controls and overlays', () => {
     await expect(page.getByRole('button', { name: 'Bike parking: Private rack' })).toHaveCount(0);
     const cluster = page.getByRole('button', { name: 'Zoom to 2 bike parking locations' });
     await expect(cluster).toBeVisible();
+    await expect(cluster.locator('.bike-cluster-count')).toHaveText('2');
+    await expect(cluster.locator('.bike-point-glyph')).toHaveCSS('width', '18px');
+    expect(await cluster.locator('svg').innerHTML()).toBe(await page.locator('#key-items .bike-point-glyph').first().innerHTML());
+    await expect(page.locator('#key-places .bike-point-glyph').first()).toHaveAttribute('width', '14');
     await page.evaluate(() => window.testMap.setZoom(19));
     await expect(cluster).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Bike parking: Market' })).toBeVisible();
+    await expect(page.locator('.bike-pin-parking .bike-point-glyph').first()).toHaveAttribute('width', '14');
     await page.evaluate(() => window.testMap.setZoom(18));
     await expect(cluster).toBeVisible();
     await cluster.press('Enter');
@@ -91,10 +97,50 @@ test.describe('bike map controls and overlays', () => {
       });
       return paths;
     });
-    expect(strokes.find(([colour]) => colour === '#174e76')[2]).toBeGreaterThan(43.545);
-    expect(strokes.find(([colour]) => colour === '#4f2474')[2]).toBeLessThan(43.545);
+    expect(strokes.find(([colour]) => colour === '#984ea3')[2]).toBeGreaterThan(43.545);
+    expect(strokes.find(([colour]) => colour === '#377eb8')[2]).toBeLessThan(43.545);
     expect(strokes.map(([, dash]) => dash)).toEqual(expect.arrayContaining(['8 5 1 5', '1 5', '14 7', '4 24']));
     expect(errors).toEqual([]);
+  });
+
+  test('groups more parking at city zoom without hiding individual amenities', async ({ page }) => {
+    await page.goto('/map/?lat=43.545&lng=-80.247&zoom=13&legend=open');
+    const cluster = page.getByRole('button', { name: 'Zoom to 3 bike parking locations' });
+    await expect(cluster).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Washroom' })).toBeVisible();
+    await page.evaluate(() => window.testMap.setZoom(15));
+    await expect(cluster).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Bike parking: Neighbourhood rack' })).toBeVisible();
+  });
+
+  test('toggles parking clusters and individual markers independently of other layers', async ({ page }) => {
+    const path = `/map/?${localView}&legend=open`;
+    await page.goto(path);
+    const parking = page.getByRole('checkbox', { name: 'Bike parking', exact: true });
+    const cluster = page.getByRole('button', { name: 'Zoom to 2 bike parking locations' });
+    const marker = page.getByRole('button', { name: 'Bike parking: Library' });
+    const water = page.getByRole('button', { name: 'Drinking water: City fountain' });
+    const infrastructure = page.locator('.leaflet-overlay-pane path').first();
+    await expect(parking).toBeChecked();
+    await expect(cluster).toBeVisible();
+    await expect(water).toBeVisible();
+    await expect(infrastructure).toBeAttached();
+
+    await parking.press('Space');
+    await expect(parking).not.toBeChecked();
+    await expect(cluster).toHaveCount(0);
+    await expect(water).toBeVisible();
+    await expect(infrastructure).toBeAttached();
+    await parking.check();
+    await expect(cluster).toBeVisible();
+
+    await page.evaluate(() => window.testMap.setZoom(19));
+    await expect(marker).toBeVisible();
+    await parking.uncheck();
+    await expect(marker).toHaveCount(0);
+    await parking.check();
+    await expect(marker).toBeVisible();
+    await expect(page).toHaveURL(path);
   });
 
   test('applies precedence, validates the fragment, and keeps iframe options', async ({ page }) => {
@@ -131,6 +177,8 @@ test.describe('bike map controls and overlays', () => {
     await page.keyboard.press('Tab');
     await expect(page.getByRole('region', { name: 'Map symbols and layers' })).toBeFocused();
     await page.keyboard.press('Tab');
+    await expect(page.getByRole('checkbox', { name: 'Bike parking', exact: true })).toBeFocused();
+    await page.keyboard.press('Tab');
     await expect(page.getByRole('checkbox', { name: 'Bike repair stations' })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(summary).toBeFocused();
@@ -165,26 +213,110 @@ test.describe('bike map controls and overlays', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 
-  test('keeps zoom and attribution visible and operable with the key open on phone layouts', async ({ page }) => {
-    for (const viewport of [{ width: 320, height: 360 }, { width: 568, height: 320 }]) {
+  test('keeps map controls and attribution visible and operable with the key open on phone layouts', async ({ page }) => {
+    for (const viewport of [{ width: 320, height: 360 }, { width: 568, height: 320 }, { width: 740, height: 360 }]) {
       await page.setViewportSize(viewport);
       await page.goto('/map/?legend=open&search=0');
       const zoom = page.getByRole('button', { name: 'Zoom in', exact: true });
+      const locate = page.getByRole('button', { name: 'Show my location' });
+      const fullscreen = page.getByRole('button', { name: 'Full screen' });
       const attribution = page.getByRole('link', { name: 'OpenStreetMap' });
       await expect(page.getByText('Map key', { exact: true })).toBeVisible();
       await expect(zoom).toBeInViewport();
+      await expect(locate).toBeInViewport();
+      const fullscreenSupported = await page.evaluate(() =>
+        !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen) &&
+        !!(document.fullscreenEnabled || document.webkitFullscreenEnabled)
+      );
+      if (fullscreenSupported) await expect(fullscreen).toBeInViewport();
       await expect(attribution).toBeInViewport();
-      const targetsAreTopmost = await page.evaluate(() => ['.leaflet-control-zoom-in', '.leaflet-control-attribution a']
-        .every(selector => {
+      const targetsAreTopmost = await page.evaluate(() => {
+        const selectors = ['.leaflet-control-zoom-in', '.map-locate', '.leaflet-control-attribution a'];
+        if (document.querySelector('.map-fullscreen')) selectors.push('.map-fullscreen');
+        return selectors.every(selector => {
           const element = document.querySelector(selector);
           const rect = element.getBoundingClientRect();
           return element.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
-        }));
+        });
+      });
       expect(targetsAreTopmost).toBe(true);
       const before = await page.evaluate(() => window.testMap.getZoom());
       await zoom.click();
       await expect.poll(() => page.evaluate(() => window.testMap.getZoom())).toBeGreaterThan(before);
     }
+  });
+
+  test('aligns the dark 44px map controls on both pages', async ({ page }) => {
+    for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(viewport);
+      for (const path of ['/parking/?basemap=street', '/map/']) {
+        await page.goto(`${path}${path.includes('?') ? '&' : '?'}${localView}&legend=open&search=0`);
+        const zoom = page.getByRole('button', { name: 'Zoom in', exact: true });
+        const zoomOut = page.getByRole('button', { name: 'Zoom out', exact: true });
+        const locate = page.getByRole('button', { name: 'Show my location' });
+        const fullscreen = page.getByRole('button', { name: 'Full screen' });
+        const fullscreenSupported = await page.evaluate(() =>
+          !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen) &&
+          !!(document.fullscreenEnabled || document.webkitFullscreenEnabled)
+        );
+        await expect(zoom).toBeVisible();
+        const x = (await zoom.boundingBox()).x;
+        async function expectAligned(control) {
+          await expect(control).toBeInViewport();
+          const bounds = await control.boundingBox();
+          expect(bounds.x).toBeCloseTo(x);
+          expect(bounds.width).toBeCloseTo(44);
+          expect(bounds.height).toBeCloseTo(44);
+        }
+        for (const control of [zoom, zoomOut, locate, ...(fullscreenSupported ? [fullscreen] : [])]) {
+          await expectAligned(control);
+          await expect(control).toHaveCSS('color', 'rgb(15, 23, 42)');
+        }
+        const layers = page.locator('.leaflet-control-layers-toggle');
+        if (path.startsWith('/parking/')) {
+          await expectAligned(layers);
+          const layersBox = await layers.boundingBox();
+          const keyBox = await page.locator('.bp-legend').boundingBox();
+          expect(keyBox.y + keyBox.height).toBeLessThanOrEqual(layersBox.y);
+        } else {
+          await expect(layers).toHaveCount(0);
+        }
+      }
+    }
+  });
+
+  test('uses the parking map’s upper-right panel layout and attribution', async ({ page }) => {
+    await page.setViewportSize({ width: 740, height: 360 });
+    async function layout(path, keySelector) {
+      await page.goto(path);
+      const key = page.locator(keySelector);
+      const credit = page.locator('.leaflet-bottom.leaflet-right .leaflet-control-attribution');
+      await expect(credit).toHaveText('© OpenStreetMap contributors');
+      const link = credit.getByRole('link', { name: 'OpenStreetMap' });
+      await expect(link).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
+      await expect(link).toHaveAttribute('target', '_blank');
+      const panel = await key.boundingBox();
+      const map = await page.locator('#map').boundingBox();
+      return {
+        rightInset: map.x + map.width - panel.x - panel.width,
+        topInset: panel.y - map.y,
+        width: panel.width,
+        credit: await credit.evaluate(el => {
+          const style = getComputedStyle(el);
+          return [style.fontSize, style.color, style.backgroundColor, getComputedStyle(el.querySelector('a')).color];
+        })
+      };
+    }
+    const parkingLayout = await layout('/parking/?basemap=street&legend=open', '.bp-legend');
+    expect(await layout('/map/?legend=open&search=0', '#map-key')).toEqual(parkingLayout);
+    const symbols = await page.getByRole('heading', { name: 'Map symbols' }).boundingBox();
+    const places = await page.getByRole('heading', { name: 'Parking and amenities' }).boundingBox();
+    expect(symbols.y).toBe(places.y);
+    expect(places.x).toBeGreaterThan(symbols.x);
+    const scrollHint = page.locator('.bike-key-scroll');
+    await expect(scrollHint).toBeVisible();
+    await page.locator('.bike-key-body').press('End');
+    await expect(scrollHint).toBeHidden();
   });
 
   test('reports partial data and retains parking and search', async ({ page }) => {
@@ -196,14 +328,23 @@ test.describe('bike map controls and overlays', () => {
     await page.goto(`/map/?${localView}`);
     await expect(page.locator('#map-status')).toContainText('Bike repair stations, drinking water, and washrooms unavailable.');
     await expect(page.getByRole('button', { name: /Zoom to 2 bike parking/ })).toBeVisible();
-    await page.getByRole('searchbox', { name: 'Address or place in Guelph' }).fill('Library');
-    await page.getByRole('button', { name: 'Search', exact: true }).press('Enter');
+    await expect(page.locator('.bike-map-view > .bike-search')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Show my location' })).toBeVisible();
+    const fullscreenSupported = await page.evaluate(() =>
+      !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen) &&
+      !!(document.fullscreenEnabled || document.webkitFullscreenEnabled)
+    );
+    if (fullscreenSupported) await expect(page.getByRole('button', { name: 'Full screen' })).toBeVisible();
+    else await expect(fullscreen).toHaveCount(0);
+    const search = page.getByRole('searchbox', { name: 'Search address or place' });
+    await search.fill('Library');
+    await search.press('Enter');
     await page.getByRole('button', { name: 'Library, Guelph' }).press('Enter');
     expect(await page.evaluate(() => window.testMap.getCenter().lat)).toBeCloseTo(43.55, 5);
     await expect(page.getByRole('region', { name: 'Guelph cycling map' })).toBeFocused();
   });
 
-  test('falls back when WebGL cannot initialise without losing overlays', async ({ page }) => {
+  test('falls back when WebGL cannot initialise without a banner or loss of overlays', async ({ page }) => {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.addInitScript(() => {
@@ -213,9 +354,9 @@ test.describe('bike map controls and overlays', () => {
       };
     });
     await page.goto(`/map/?${localView}`);
-    await expect(page.locator('#map-status')).toContainText('Showing the street map');
     await expect(page.locator('.leaflet-tile-loaded').first()).toBeVisible();
     await expect(page.locator('.leaflet-overlay-pane path').first()).toBeAttached();
+    await expect(page.locator('#map-status')).toBeEmpty();
     await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
     expect(await page.evaluate(() => window.testMap.getZoom())).toBeGreaterThan(18);
     expect(errors).toEqual([]);
@@ -237,6 +378,7 @@ test('reopens offline and can enable an amenity hidden on the previous visit', a
   try {
     await page.reload();
     await expect(page.locator('#map-status')).toContainText('Basemap unavailable offline');
+    await expect(page.getByRole('button', { name: 'Show my location' })).toHaveCSS('width', '44px');
     await page.getByRole('checkbox', { name: 'Drinking water' }).check();
     await expect(page.locator('.bike-pin-drinking_water').first()).toBeAttached();
     await expect(page.locator('.leaflet-overlay-pane path').first()).toBeAttached();

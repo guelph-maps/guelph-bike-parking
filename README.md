@@ -379,6 +379,7 @@ visit unless it's added to the home screen.
 ## Credits
 
 - Mastodon and Bluesky footer icons: [Simple Icons](https://github.com/simple-icons/simple-icons) (CC0-1.0)
+- Bike map point icons: [Font Awesome Free](https://fontawesome.com) 7.3.1 by Fonticons, Inc. ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
 - Map data © OpenStreetMap contributors, ODbL
 - Street map tiles: OpenStreetMap
 - Search: [Photon](https://photon.komoot.io) by Komoot

@@ -46,19 +46,20 @@
   }
 
   const lines = {
-    'bike-path': { colour: '#174e76', width: 4, casing: '#fff' },
-    'painted-lane': { colour: '#4f2474', width: 2.5 },
-    paved: { colour: '#704019', width: 3 },
-    unpaved: { colour: '#704019', width: 3, dash: '8 5 1 5' },
-    unknown: { colour: '#704019', width: 3, dash: '1 5' },
-    connection: { colour: '#07584a', width: 3, dash: '14 7' },
-    route: { colour: '#623917', width: 4, dash: '4 24', casing: '#fff', cap: 'butt' }
+    'bike-path': { colour: '#984ea3', width: 4, casing: '#fff' },
+    'painted-lane': { colour: '#377eb8', width: 2.5 },
+    paved: { colour: '#347a37', width: 3 },
+    unpaved: { colour: '#347a37', width: 3, dash: '8 5 1 5' },
+    unknown: { colour: '#347a37', width: 3, dash: '1 5' },
+    connection: { colour: '#d73027', width: 3, dash: '14 7' },
+    route: { colour: '#c65e00', width: 4, dash: '4 24', casing: '#fff', cap: 'butt' }
   };
+  // Font Awesome Free 7.3.1 solid icons (p, wrench, faucet-drip, restroom), CC BY 4.0, https://fontawesome.com/license/free
   const icons = {
-    parking: '<path d="M7 18V6h6a4 4 0 0 1 0 8H7" fill="none" stroke="currentColor" stroke-width="3"/>',
-    bicycle_repair_station: '<path d="M21 3a6 6 0 0 1-7 8L6 20a2 2 0 0 1-3-3l9-8a6 6 0 0 1 8-7l-4 4 2 2z" fill="currentColor"/>',
-    drinking_water: '<path d="M12 2c3 5 7 9 7 13a7 7 0 0 1-14 0c0-4 4-8 7-13z" fill="currentColor"/>',
-    toilets: '<path d="M4 3h4v8h13a7 7 0 0 1-6 7v3H8v-6H4z" fill="currentColor"/>'
+    parking: 'M160 128C160 110.3 174.3 96 192 96L320 96C408.4 96 480 167.6 480 256C480 344.4 408.4 416 320 416L224 416L224 512C224 529.7 209.7 544 192 544C174.3 544 160 529.7 160 512L160 128zM224 352L320 352C373 352 416 309 416 256C416 203 373 160 320 160L224 160L224 352z',
+    bicycle_repair_station: 'M541.4 162.6C549 155 561.7 156.9 565.5 166.9C572.3 184.6 576 203.9 576 224C576 312.4 504.4 384 416 384C398.5 384 381.6 381.2 365.8 376L178.9 562.9C150.8 591 105.2 591 77.1 562.9C49 534.8 49 489.2 77.1 461.1L264 274.2C258.8 258.4 256 241.6 256 224C256 135.6 327.6 64 416 64C436.1 64 455.4 67.7 473.1 74.5C483.1 78.3 484.9 91 477.4 98.6L388.7 187.3C385.7 190.3 384 194.4 384 198.6L384 240C384 248.8 391.2 256 400 256L441.4 256C445.6 256 449.7 254.3 452.7 251.3L541.4 162.6z',
+    drinking_water: 'M288 96C270.3 96 256 110.3 256 128L160 128C142.3 128 128 142.3 128 160C128 177.7 142.3 192 160 192L256 192L256 256L237.3 256C228.8 256 220.7 259.4 214.7 265.4L192 288L96 288C78.3 288 64 302.3 64 320L64 384C64 401.7 78.3 416 96 416L196.1 416C216.3 445 250 464 288 464C326 464 359.7 445 379.9 416L416 416C433.7 416 448 430.3 448 448C448 465.7 462.3 480 480 480L544 480C561.7 480 576 465.7 576 448C576 359.6 504.4 288 416 288L384 288L361.4 265.4C355.4 259.4 347.3 256 338.8 256L320.1 256L320.1 192L416.1 192C433.8 192 448.1 177.7 448.1 160C448.1 142.3 433.8 128 416.1 128L320.1 128C320.1 110.3 305.8 96 288.1 96zM500.8 519.4L482.6 561.8C480.8 565.9 479.9 570.4 479.9 574.9L479.9 576.1C479.9 593.8 494.2 608.1 511.9 608.1C529.6 608.1 543.9 593.8 543.9 576.1L543.9 574.9C543.9 570.4 543 566 541.2 561.8L523 519.4C521.1 514.9 516.7 512 511.8 512C506.9 512 502.6 514.9 500.6 519.4z',
+    toilets: 'M80 112C80 85.5 101.5 64 128 64C154.5 64 176 85.5 176 112C176 138.5 154.5 160 128 160C101.5 160 80 138.5 80 112zM120 416L120 544C120 561.7 105.7 576 88 576C70.3 576 56 561.7 56 544L56 389.2C47.9 398.4 34.9 402.4 22.5 398.6C5.6 393.3-3.8 375.4 1.5 358.5L31.2 263.3C44.4 220.9 83.6 192 128 192C172.4 192 211.6 220.9 224.8 263.2L254.5 358.4C259.8 375.3 250.4 393.2 233.5 398.5C221.1 402.4 208.1 398.3 200 389.1L200 544C200 561.7 185.7 576 168 576C150.3 576 136 561.7 136 544L136 416L120 416zM320 64C333.3 64 344 74.7 344 88L344 552C344 565.3 333.3 576 320 576C306.7 576 296 565.3 296 552L296 88C296 74.7 306.7 64 320 64zM464 112C464 85.5 485.5 64 512 64C538.5 64 560 85.5 560 112C560 138.5 538.5 160 512 160C485.5 160 464 138.5 464 112zM440 544L440 448L422.2 448C411.3 448 403.6 437.3 407 426.9L416 400C412.8 400 409.6 399.5 406.5 398.5C389.6 393.2 380.2 375.3 385.5 358.4L415.2 263.2C428.4 220.9 467.6 192 512 192C556.4 192 595.6 220.9 608.8 263.2L638.5 358.4C643.8 375.3 634.4 393.2 617.5 398.5C614.3 399.5 611.1 400 608 400L617 426.9C620.5 437.3 612.7 448 601.8 448L584 448L584 544C584 561.7 569.7 576 552 576C534.3 576 520 561.7 520 544L520 448L504 448L504 544C504 561.7 489.7 576 472 576C454.3 576 440 561.7 440 544z'
   };
   const amenities = {
     bicycle_repair_station: { option: 'repair', label: 'Bike repair stations', singular: 'Bike repair station' },
@@ -67,7 +68,7 @@
   };
 
   function icon(kind) {
-    return `<svg class="bike-point-glyph" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">${icons[kind]}</svg>`;
+    return `<svg class="bike-point-glyph" width="14" height="14" viewBox="0 0 640 640" aria-hidden="true"><path fill="currentColor" d="${icons[kind]}"/></svg>`;
   }
 
   function sample(style) {
@@ -75,10 +76,9 @@
     return `<svg width="54" height="16" viewBox="0 0 54 16" aria-hidden="true">${style.casing ? stroke(style.casing, style.width + 2) : ''}${stroke(style.colour, style.width)}</svg>`;
   }
 
-  const amenityLayers = {};
   const key = $('map-key');
-  const keyList = document.createElement('ul');
-  $('key-items').append(keyList);
+  const keyList = $('key-symbols');
+  const keyPlaces = $('key-places');
 
   function keyItem(label, graphic, parent = keyList) {
     const li = document.createElement('li');
@@ -100,14 +100,12 @@
   keyItem('Unknown surface', sample(lines.unknown), surfaces);
   keyItem('Signed Bike Route', sample(lines.route));
   keyItem('Connection', sample(lines.connection));
-  keyItem('Bike parking', icon('parking'));
-  for (const [kind, { option, label }] of Object.entries(amenities)) {
-    const layer = amenityLayers[kind] = L.layerGroup();
-    const row = keyItem('', '').firstElementChild;
+  function keyLayer(kind, label, layer, checked = true) {
+    const row = keyItem('', '', keyPlaces).firstElementChild;
     const control = document.createElement('label');
     const input = document.createElement('input');
     input.type = 'checkbox';
-    input.checked = params.get(option) !== '0';
+    input.checked = checked;
     control.append(input);
     control.insertAdjacentHTML('beforeend', icon(kind));
     control.append(document.createTextNode(label));
@@ -118,6 +116,17 @@
   const legend = params.get('legend');
   key.hidden = legend === '0';
   key.open = legend === 'open' || (legend !== 'closed' && !compact && !matchMedia('(max-width: 640px)').matches);
+  const keyBody = key.querySelector('.bike-key-body');
+  const keyContent = $('key-items');
+  const keyScroll = key.querySelector('.bike-key-scroll');
+  function updateScrollHint() {
+    keyScroll.hidden = !key.open || keyContent.getBoundingClientRect().bottom <= keyBody.getBoundingClientRect().bottom + 1;
+  }
+  key.addEventListener('toggle', updateScrollHint);
+  keyBody.addEventListener('scroll', updateScrollHint);
+  const keyObserver = new ResizeObserver(updateScrollHint);
+  keyObserver.observe(keyBody);
+  keyObserver.observe(keyContent);
   key.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || !key.open) return;
     key.open = false;
@@ -132,7 +141,7 @@
     $('map-status').textContent = [...problems.values()].join(' ');
   }
 
-  const attribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+  const attribution = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
   const street = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom, crossOrigin: 'anonymous', attribution
   });
@@ -151,8 +160,10 @@
   function fallBack() {
     if (gl && map.hasLayer(cycleBase)) cycleBase.remove();
     if (navigator.onLine) {
-      status('basemap', 'Cycling basemap unavailable. Showing the street map.');
-      street.addTo(map);
+      if (!map.hasLayer(street)) {
+        status('basemap');
+        street.addTo(map);
+      }
     } else {
       street.remove();
       status('basemap', 'Basemap unavailable offline. Available layers are still shown.');
@@ -161,7 +172,7 @@
   street.on('tileerror', () => status('basemap', 'Some street map tiles are unavailable.'));
   map.attributionControl.setPrefix(false);
   map.attributionControl.addAttribution(attribution);
-  L.control.zoom({ position: 'bottomright' }).addTo(map);
+  addMapControls(map);
   setInitialView();
   try {
     cycleBase = L.maplibreGL({ style, pane: 'bikeBasemap', attributionControl: false });
@@ -311,15 +322,21 @@
 
   const parking = L.markerClusterGroup({
     animate: false, showCoverageOnHover: false,
-    maxClusterRadius: zoom => zoom <= 12 ? 60 : zoom === 13 ? 45 : zoom === 14 ? 34 : 18,
+    maxClusterRadius: zoom => zoom <= 12 ? 85 : zoom === 13 ? 72 : zoom === 14 ? 52 : 18,
     iconCreateFunction(cluster) {
       const count = cluster.getChildCount();
       return new NamedIcon({
         className: 'bike-cluster', label: `Zoom to ${count} bike parking locations`,
-        html: `<span aria-hidden="true">${count}</span>`, iconSize: [34, 34]
+        html: `${icon('parking')}<span class="bike-cluster-count" aria-hidden="true">${count}</span>`, iconSize: [34, 34]
       });
     }
-  }).addTo(map);
+  });
+  keyLayer('parking', 'Bike parking', parking);
+  const amenityLayers = {};
+  for (const [kind, { option, label }] of Object.entries(amenities)) {
+    const layer = amenityLayers[kind] = L.layerGroup();
+    keyLayer(kind, label, layer, params.get(option) !== '0');
+  }
   parking.on('clusterclick clusterkeypress', ({ originalEvent, layer }) => {
     if (!originalEvent || originalEvent.type !== 'keypress' || originalEvent.key !== 'Enter') return;
     const children = layer.getAllChildMarkers();
