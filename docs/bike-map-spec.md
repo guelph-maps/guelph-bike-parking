@@ -41,7 +41,7 @@ For lane buffers and physical separation, follow
 
 | Query | Adaptation for `/map/` |
 | --- | --- |
-| `BikeLane` | Recognize `track` and `lane` as road-side facilities, including their side-specific forms. Resolve each side independently: `cycleway:left` and `cycleway:right` take precedence over `cycleway:both`, then generic `cycleway`. Keep way direction and side information. For contraflow, use `oneway:bicycle=no` with regular cycleway facility tags; use `cycleway:left:oneway=-1` or `cycleway:right:oneway=-1` when the facility's direction must be stated relative to the way. Never write the deprecated `cycleway=opposite*` values to published data. As a fallback for a way with no modern `cycleway` facility tag, draw `cycleway=opposite_lane` as **Painted Bike Lane** and `cycleway=opposite_track` as **Bike Path/Shared Path**, on the left side relative to the way's direction; `cycleway=opposite` and `cycleway=opposite_share_busway` add no facility line. Cover each fallback with a test using sample OSM data. Whenever any way uses these values, the automated data-update pull request lists each one with a link to it on openstreetmap.org and the recommended modern tags, so it can be retagged. Escape any text taken from OSM, such as way names, the same way the existing summary escapes mapper names. Because a refresh opens no pull request when the data is unchanged, every scheduled refresh also writes the same list to its run summary. `no`, `none`, `separate`, `shared_lane`, and `share_busway` must not add a road-side facility line. |
+| `BikeLane` | Recognize `track` and `lane` as road-side facilities, including their side-specific forms. Resolve each side independently: `cycleway:left` and `cycleway:right` take precedence over `cycleway:both`, then generic `cycleway`. Keep way direction and side information. For contraflow, use `oneway:bicycle=no` with regular cycleway facility tags; use `cycleway:left:oneway=-1` or `cycleway:right:oneway=-1` when the facility's direction must be stated relative to the way. Never write the deprecated `cycleway=opposite*` values to published data. As a fallback, read deprecated `opposite_lane` as `lane` and `opposite_track` as `track`, drawn as **Painted Bike Lane** and **Bike Path/Shared Path**. A side-specific legacy value, such as `cycleway:right=opposite_lane`, takes that key's place in the side order above and is drawn on that side, so it is used only when no modern value applies to that side. A generic `cycleway=opposite_lane` or `cycleway=opposite_track` does not say which side the facility is on, so draw it along the road's centre line without a side offset, and only when no `cycleway:left`, `cycleway:right`, or `cycleway:both` facility value exists. `opposite` and `opposite_share_busway`, generic or side-specific, add no facility line. Cover each fallback with a test using sample OSM data. Whenever any way uses these values, the automated data-update pull request lists each one with a link to it on openstreetmap.org and the recommended modern tags, so it can be retagged. For a generic value, the suggestion notes that the side must be confirmed before retagging. Escape any text taken from OSM, such as way names, the same way the existing summary escapes mapper names. Because a refresh opens no pull request when the data is unchanged, every scheduled refresh also writes the same list to its run summary. `no`, `none`, `separate`, `shared_lane`, and `share_busway` must not add a road-side facility line. |
 | `BikePath_SharedPath`, `Trail`, `Connections` | Combine separately mapped cycleways and paths where cycling is allowed. Recognize paved and unpaved surface tags; leave absent or unrecognized surfaces unknown. Check route members individually for access and surface rather than giving every member the relation's classification. Review the hand-picked connection and exclusion IDs as fixtures. Replace them with tags where possible, and keep any necessary, documented OSM-ID exceptions in one list. An exception must not override an explicit cycling prohibition or invent a surface. |
 | `SignedBicycleRoutes` | Include local `lcn=yes` ways and mapped `route=bicycle` or `route=mtb` relations on the `lcn`, `rcn`, `ncn`, or `icn` networks; omit explicitly unsigned routes. Drop the road and trail name exclusions. Draw signed routes as their own layer over the lane or trail they follow, rather than excluding them by name. Do not infer a lane or a trail surface from route membership. Draw shared member geometry once in the route layer, retaining the route names and refs. |
 | `PublicBikeRepairStation`, `PublicDrinkingFountains`, `PublicWashrooms` | Normalize nodes, ways, and relations for `amenity=bicycle_repair_station`, `drinking_water`, or `toilets` to one point per OSM element. Exclude private, no-access, and customer- or permit-only facilities. Accept outdoor drinking-water points without requiring an explicit `indoor=no`; omit explicitly indoor or non-potable points. Show known fees or restricted hours in the popup rather than implying a facility is free or always open. |
@@ -218,8 +218,10 @@ Before the phase 3 release, verify on beta:
    `cycleway:separation`. Confirm a road-side `track` and a lane with
    `kerb;flex_post` draw as **Bike Path/Shared Path** on their mapped side,
    while a lane with only `flex_post`, `jersey_barrier`, or a buffer draws as
-   **Painted Bike Lane**. Confirm each `cycleway=opposite*` fallback draws
-   as specified only when no modern facility tag exists, and that both the
+   **Painted Bike Lane**. Confirm each `cycleway=opposite*` fallback, generic and
+   side-specific, draws as specified: a side-specific value on its side only
+   when no modern value applies to that side, a generic value along the
+   centre line only when no side-specific facility exists, and that both the
    data-update pull request and a refresh with unchanged data list those
    ways. Confirm legacy
    `cycleway:buffer=left/right/both` values do not determine facility type,
@@ -243,12 +245,16 @@ Before the phase 3 release, verify on beta:
    marker to the corresponding location on `/parking/` and confirm the
    parking map still uses its existing rack-type icons.
 4. Load a cold standalone map and embed on beta in Chrome using the Slow 4G
-   profile.
+   profile. A cold load uses a new private window with no saved map data or
+   service worker. Take the median of five cold loads for each timing.
    The new bike-map GeoJSON files total no more than 250 KB gzip-compressed
    and 2 MB uncompressed. From navigation start, the basemap is visible within
-   3 seconds and cycling lines within 5 seconds. Under the same device and
-   network conditions, `/parking/` load time regresses by no more than 10%
-   compared with the current version. Then verify the saved standalone map and
+   3 seconds and cycling lines within 5 seconds. For `/parking/`, measure
+   the time from navigation start until the basemap and the parking markers
+   or clusters are visible, first on beta deployed from `main` and then with
+   the phase 3 pull request deployed to beta, on the same computer and
+   network profile. The pull request's median may be no more than 10% slower.
+   Then verify the saved standalone map and
    all three amenity layers with networking disabled, including a layer that
    was off while online. Test without saved data and with an older data
    release for a clear partial-data state and working parking map.
