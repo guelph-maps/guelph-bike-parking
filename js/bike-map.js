@@ -147,8 +147,9 @@
   bmPane.style.zIndex = 200;
   bmPane.setAttribute('aria-hidden', 'true');
   let cycleBase;
+  let gl;
   function fallBack() {
-    if (cycleBase && map.hasLayer(cycleBase)) cycleBase.remove();
+    if (gl && map.hasLayer(cycleBase)) cycleBase.remove();
     if (navigator.onLine) {
       status('basemap', 'Cycling basemap unavailable. Showing the street map.');
       street.addTo(map);
@@ -158,20 +159,23 @@
     }
   }
   street.on('tileerror', () => status('basemap', 'Some street map tiles are unavailable.'));
-  try {
-    cycleBase = L.maplibreGL({ style, pane: 'bikeBasemap' });
-    cycleBase.addTo(map);
-  } catch (error) {
-    console.warn('Cycling basemap unavailable:', error);
-    if (cycleBase && map.hasLayer(cycleBase)) cycleBase.remove();
-    fallBack();
-  }
   map.attributionControl.setPrefix(false);
   map.attributionControl.addAttribution(attribution);
   L.control.zoom({ position: 'bottomright' }).addTo(map);
   setInitialView();
-
-  const gl = cycleBase && map.hasLayer(cycleBase) && cycleBase.getMaplibreMap();
+  try {
+    cycleBase = L.maplibreGL({ style, pane: 'bikeBasemap', attributionControl: false });
+    cycleBase.addTo(map);
+    gl = cycleBase.getMaplibreMap();
+  } catch (error) {
+    console.warn('Cycling basemap unavailable:', error);
+    if (cycleBase && map.hasLayer(cycleBase)) {
+      // Unregister the Leaflet handlers without calling the adapter's WebGL teardown.
+      cycleBase.onRemove = () => bmPane.replaceChildren();
+      cycleBase.remove();
+    }
+    fallBack();
+  }
   if (gl) {
     gl.getCanvas().tabIndex = -1;
     gl.on('error', ({ sourceId }) => { if (sourceId === 'guelph') fallBack(); });
@@ -220,7 +224,7 @@
     if (!BikeBasemap.state().saved) fallBack();
   });
   window.addEventListener('online', () => {
-    if (!cycleBase || !map.hasLayer(cycleBase)) fallBack();
+    if (!gl || !map.hasLayer(cycleBase)) fallBack();
   });
   if (!framed && !compact && navigator.serviceWorker) {
     navigator.serviceWorker.register('/sw.js').catch(error => console.warn('Offline app unavailable:', error));

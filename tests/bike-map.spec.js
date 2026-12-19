@@ -167,6 +167,24 @@ test.describe('bike map controls and overlays', () => {
     expect(await page.evaluate(() => window.testMap.getCenter().lat)).toBeCloseTo(43.55, 5);
     await expect(page.getByRole('region', { name: 'Guelph cycling map' })).toBeFocused();
   });
+
+  test('falls back when WebGL cannot initialise without losing overlays', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.addInitScript(() => {
+      const getContext = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, ...options) {
+        return /webgl/.test(type) ? null : getContext.call(this, type, ...options);
+      };
+    });
+    await page.goto(`/map/?${localView}`);
+    await expect(page.locator('#map-status')).toContainText('Showing the street map');
+    await expect(page.locator('.leaflet-tile-loaded').first()).toBeVisible();
+    await expect(page.locator('.leaflet-overlay-pane path').first()).toBeAttached();
+    await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+    expect(await page.evaluate(() => window.testMap.getZoom())).toBeGreaterThan(18);
+    expect(errors).toEqual([]);
+  });
 });
 
 test('reopens offline and can enable an amenity hidden on the previous visit', async ({ context, page, browserName }) => {

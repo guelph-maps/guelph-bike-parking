@@ -50,7 +50,7 @@ summary { cursor: pointer; padding: .55rem .4rem; }
   overflow: auto;
   padding: .35rem .65rem;
 }
-.bike-results { z-index: 1; min-width: min(17rem, 85vw); }
+.bike-results { z-index: 1; inset-block-start: 100%; min-width: min(17rem, 85vw); }
 .bike-results p { margin: .25rem 0; }
 .bike-results ul { padding: 0; margin: 0; list-style: none; }
 .bike-results button { text-align: start; width: 100%; margin-block: .15rem; }
