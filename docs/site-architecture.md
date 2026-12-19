@@ -9,8 +9,8 @@ any part of it.
 | Topic | Decision |
 | --- | --- |
 | Purpose | Free cycling maps of Guelph from OpenStreetMap, made by a few local riders. Not a business, and not an official City of Guelph map. |
-| Maps | **Bike map** at `/map/`: lanes, trails and signed routes, from the improved Overpass queries in `guelphbikemap`. **Bike parking** at `/parking/`: rack type, capacity and cover. |
-| Bike map layers | On by default: lanes, trails, routes and one simple parking icon. Off by default: repair stations, drinking water, washrooms. |
+| Maps | **Bike map** at `/map/`: lanes, trails and signed routes, using Overpass queries adapted from the pre-existing private GitLab repository [`guelphbikemap`](https://gitlab.com/gcat1/guelphbikemap). **Bike parking** at `/parking/`: rack type, capacity and cover. |
+| Bike map layers | On by default: lanes, trails, routes, parking (one simple icon), bike repair stations, drinking water, and washrooms. Each amenity can be switched off. |
 | `/` | Shows the parking map until the bike map is finished and embeds have moved off `/`; then shows the bike map. |
 | Embed pages | `/embed/` explains embedding and links to one page per map: `/embed/parking/` now, `/embed/map/` later. |
 | Embeds | GORBA, Guelph Cycling Club and GCAT all point at `/parking/`. |
@@ -37,7 +37,7 @@ any part of it.
 
 ```
 guelph.bike/                    Bike map (shows the parking map until the bike map is finished)
-├── /map/                       Bike map: lanes, trails, routes; optional repair, water, washrooms
+├── /map/                       Bike map: lanes, trails, routes, parking, repair stations, water, washrooms
 ├── /parking/                   Bike parking: rack type, capacity, cover
 ├── /embed/                     How to embed; one card per map; "let us know you're using it"
 │   ├── /embed/parking/         Options, preview and code for the parking map
@@ -226,8 +226,9 @@ controls and links to `/about/`.
 
 **Phase 3: build the bike map.**
 
-- Build `/map/` from the `guelphbikemap` queries with the agreed default layers.
-  Add `/embed/map/`, the switcher and the parking pop-up link.
+- Follow the [bike map specification](bike-map-spec.md) for `/map/`, its
+  data and default layers, `/embed/map/`, the switcher, and the parking
+  pop-up link.
 - Done when: checked on beta.
 
 **Phase 4: change the homepage.**
