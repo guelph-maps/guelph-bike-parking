@@ -15,7 +15,11 @@ parking map, and existing parking embeds and URL options keep working.
 - `/map/` draws OpenStreetMap cycling data, fetched with queries adapted from
   the pre-existing private GitLab repository
   [`guelphbikemap`](https://gitlab.com/gcat1/guelphbikemap) and published as
-  GeoJSON overlays, with the existing PMTiles archive providing the basemap.
+  GeoJSON overlays, with the same PMTiles cycling basemap used by `/parking/`
+  as the default basemap.
+- If PMTiles is unavailable while online, `/map/` uses OpenStreetMap street
+  tiles as a fallback, not as a selectable layer. `/map/` has no basemap
+  switcher or basemap URL option.
 - The first release does not include a hazard or collision reporting link.
   Choosing a destination and getting input remain part of
   [#36](https://github.com/guelph-maps/guelph-bike-parking/issues/36).
@@ -37,7 +41,7 @@ For lane buffers and physical separation, follow
 
 | Query | Adaptation for `/map/` |
 | --- | --- |
-| `BikeLane` | Recognize `track` and `lane` as road-side facilities, including their side-specific forms. Resolve each side independently: `cycleway:left` and `cycleway:right` take precedence over `cycleway:both`, then generic `cycleway`. Keep way direction and side information. For contraflow, use `oneway:bicycle=no` with regular cycleway facility tags; use `cycleway:left:oneway=-1` or `cycleway:right:oneway=-1` when the facility's direction must be stated relative to the way. Do not query for or create the deprecated `cycleway=opposite`, `cycleway=opposite_lane`, `cycleway=opposite_track`, or `cycleway=opposite_share_busway` values. If legacy values remain in Guelph, cover them with explicit compatibility fixtures and flag them for OSM cleanup. `no`, `none`, `separate`, `shared_lane`, and `share_busway` must not add a road-side facility line. |
+| `BikeLane` | Recognize `track` and `lane` as road-side facilities, including their side-specific forms. Resolve each side independently: `cycleway:left` and `cycleway:right` take precedence over `cycleway:both`, then generic `cycleway`. Keep way direction and side information. For contraflow, use `oneway:bicycle=no` with regular cycleway facility tags; use `cycleway:left:oneway=-1` or `cycleway:right:oneway=-1` when the facility's direction must be stated relative to the way. Never write the deprecated `cycleway=opposite*` values to published data. As a fallback for a way with no modern `cycleway` facility tag, draw `cycleway=opposite_lane` as **Painted Bike Lane** and `cycleway=opposite_track` as **Bike Path/Shared Path**, on the left side relative to the way's direction; `cycleway=opposite` and `cycleway=opposite_share_busway` add no facility line. Cover each fallback with a test using sample OSM data. Whenever any way uses these values, the automated data-update pull request lists each one with a link to it on openstreetmap.org and the recommended modern tags, so it can be retagged. Escape any text taken from OSM, such as way names, the same way the existing summary escapes mapper names. Because a refresh opens no pull request when the data is unchanged, every scheduled refresh also writes the same list to its run summary. `no`, `none`, `separate`, `shared_lane`, and `share_busway` must not add a road-side facility line. |
 | `BikePath_SharedPath`, `Trail`, `Connections` | Combine separately mapped cycleways and paths where cycling is allowed. Recognize paved and unpaved surface tags; leave absent or unrecognized surfaces unknown. Check route members individually for access and surface rather than giving every member the relation's classification. Review the hand-picked connection and exclusion IDs as fixtures. Replace them with tags where possible, and keep any necessary, documented OSM-ID exceptions in one list. An exception must not override an explicit cycling prohibition or invent a surface. |
 | `SignedBicycleRoutes` | Include local `lcn=yes` ways and mapped `route=bicycle` or `route=mtb` relations on the `lcn`, `rcn`, `ncn`, or `icn` networks; omit explicitly unsigned routes. Drop the road and trail name exclusions. Draw signed routes as their own layer over the lane or trail they follow, rather than excluding them by name. Do not infer a lane or a trail surface from route membership. Draw shared member geometry once in the route layer, retaining the route names and refs. |
 | `PublicBikeRepairStation`, `PublicDrinkingFountains`, `PublicWashrooms` | Normalize nodes, ways, and relations for `amenity=bicycle_repair_station`, `drinking_water`, or `toilets` to one point per OSM element. Exclude private, no-access, and customer- or permit-only facilities. Accept outdoor drinking-water points without requiring an explicit `indoor=no`; omit explicitly indoor or non-potable points. Show known fees or restricted hours in the popup rather than implying a facility is free or always open. |
@@ -121,7 +125,7 @@ then **Trail**. Keep the way's own surface classification in each case.
 | Trail | Show labelled surface samples under this entry: continuous single stroke for paved, dash-dot for unpaved, and dotted for unknown surface. |
 | Signed Bike Route | Spaced route symbols along the route, distinct from the infrastructure strokes. Where they overlap, keep the underlying facility style visible. |
 | Connection | Long-dashed line for short links between streets or paths. |
-| Bike parking | Use the same simple icon for every parking location on `/map/`, with no variations or badges for rack type, capacity, or cover. |
+| Bike parking | Use the same simple icon for every parking location on `/map/`, with no variations or badges for rack type, capacity, or cover. Cluster nearby markers, as `/parking/` does by default; clusters likewise do not vary by rack type. |
 | Bike repair stations | Wrench icon with a shape distinct from the other point icons. Labelled checkbox, checked by default. |
 | Drinking water | Water-drop icon with a shape distinct from the other point icons. Labelled checkbox, checked by default. |
 | Washrooms | Washroom icon with a shape distinct from the other point icons. Labelled checkbox, checked by default. |
@@ -132,7 +136,8 @@ layer. A failed layer reports that it is unavailable rather than appearing
 empty. Layer changes are local to the page; they do not change the URL or
 carry over to the other map.
 
-Parking markers have an accessible name and open a popup with **Rack type and
+Parking markers and clusters have accessible names. A marker opens a popup
+with **Rack type and
 details on the parking map**. The link centres `/parking/` on the marker at
 zoom 18 or the current zoom if closer, using `#zoom/lat/lng` and no filters.
 Keep the existing rack-type icons, filters, popups, and clustering on
@@ -176,7 +181,7 @@ current site and is excluded from analytics; copied code uses production.
 
 Ignore unknown options and unsupported values. Published options may be
 added to, never renamed or removed. Parking-only options such as `types`,
-`covered`, and `cluster` do not affect `/map/`. No iframe shows the switcher,
+`covered`, `cluster`, and `basemap` do not affect `/map/`. No iframe shows the switcher,
 even with `embed=0`. The **Open full bike map** link carries the initial view
 and options to `/map/` in a new tab, dropping `embed` and the internal preview
 flag. In compact mode, the map does not capture scroll-wheel zoom until
@@ -184,14 +189,19 @@ click or keyboard focus.
 
 ## Offline and loading
 
-Use the same saved PMTiles archive for both standalone maps. Once the app,
+Use the same saved PMTiles archive for both standalone maps. If it is
+unavailable while online, use OpenStreetMap street tiles as a fallback; do not
+offer a basemap selector or basemap URL option on `/map/`. Once the app,
 archive, and published map data have been saved, visitors can reopen either
 map, pan and zoom within coverage, toggle amenities, and follow parking links
 without a connection. Cache all amenity data for offline use, even layers
 the visitor has turned off. Use saved data immediately
 and refresh it in the background; an unavailable source must not delay
 drawing the saved map. Respect the browser's data-saving setting for
-automatic basemap downloads.
+automatic basemap downloads. As on `/parking/`, start the automatic archive
+save only after the page has loaded and the basemap has drawn its first view,
+waiting at most 15 seconds, so the download does not slow the first view.
+Saving or removing the copy by hand while waiting cancels the automatic save.
 
 If the connection is unavailable and the archive or a layer was never
 saved, say which content is missing and keep the available content usable.
@@ -208,7 +218,10 @@ Before the phase 3 release, verify on beta:
    `cycleway:separation`. Confirm a road-side `track` and a lane with
    `kerb;flex_post` draw as **Bike Path/Shared Path** on their mapped side,
    while a lane with only `flex_post`, `jersey_barrier`, or a buffer draws as
-   **Painted Bike Lane**. Confirm legacy
+   **Painted Bike Lane**. Confirm each `cycleway=opposite*` fallback draws
+   as specified only when no modern facility tag exists, and that both the
+   data-update pull request and a refresh with unchanged data list those
+   ways. Confirm legacy
    `cycleway:buffer=left/right/both` values do not determine facility type,
    side, or protection. Check a road tagged
    `cycleway=separate` with a separately mapped path (no road-line duplicate,
@@ -225,10 +238,12 @@ Before the phase 3 release, verify on beta:
    the controls and a parking popup, including focus return.
 3. Switch maps after panning and zooming and confirm the viewport is
    preserved but the filters are not. Check that racks of different types,
-   capacities, and cover use the same icon on `/map/`. Follow a parking
+   capacities, and cover use the same icon on `/map/`, and that nearby
+   markers cluster and separate as you zoom. Follow a parking
    marker to the corresponding location on `/parking/` and confirm the
    parking map still uses its existing rack-type icons.
-4. Load a cold standalone map and embed in Chrome using the Slow 4G profile.
+4. Load a cold standalone map and embed on beta in Chrome using the Slow 4G
+   profile.
    The new bike-map GeoJSON files total no more than 250 KB gzip-compressed
    and 2 MB uncompressed. From navigation start, the basemap is visible within
    3 seconds and cycling lines within 5 seconds. Under the same device and
