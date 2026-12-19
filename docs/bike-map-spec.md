@@ -154,10 +154,14 @@ and amenity checkboxes each affect only their own layer. A failed layer reports 
 unavailable rather than appearing empty. Layer changes are local to the
 page; they do not change the URL or carry over to the other map.
 
-At city scale, parking clusters group markers over a wider area and their
-count badges sit above overlapping amenities. Amenities are smaller at city
-scale and return to full size when zooming in. Single and clustered parking
-markers use the same dark glyph on white; only clusters have a count badge.
+At city scale (zoom 14 and below), parking clusters group markers over a wider
+area, and every marker drops its white bubble so the cycling network stays
+visible. Amenities are small black symbols, and single and clustered parking
+are a small black circled P, all with a thin white outline for contrast.
+Cluster count badges are hidden at this scale, but each cluster's accessible
+name still gives its count. Markers keep their full-size tap targets. When
+zooming in, markers return to the dark glyph on white, and clusters show their
+count badge again.
 
 Markers and clusters have accessible names. A parking marker opens a popup
 with **Rack type and

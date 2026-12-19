@@ -37,7 +37,7 @@ confidenceReason: "Checked the map entry points, shared controls, and offline as
 
 The standalone web app displays bicycle parking in Guelph on a Leaflet map with a cycling basemap rendered by MapLibre. It adds parking details, filters, clusters, search, route and boundary overlays, and controls for location and offline map storage. The same page is served at `/` and `/parking/`.
 The standalone cycling map at `/map/` uses the same PMTiles archive and adds infrastructure, signed routes, simple parking clusters, and amenities.
-On narrow screens, its Map key sits below search and its results. The phone key keeps the parking toggle and route samples visible, with trail surface variants and amenity controls in separate disclosures. At city zoom, parking cluster counts render above smaller amenity symbols without shrinking their hit areas.
+On narrow screens, its Map key sits below search and its results. The phone key keeps the parking toggle and route samples visible, with trail surface variants and amenity controls in separate disclosures. At city zoom (14 and below), markers drop their white bubbles: amenities become small black symbols, parking becomes a small black circled P, and cluster counts are hidden visually but kept in accessible names. Hit areas keep their full size, and parking clusters stay above amenities.
 
 ## Source paths
 

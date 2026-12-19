@@ -134,15 +134,20 @@ test.describe('bike map controls and overlays', () => {
     expect(errors).toEqual([]);
   });
 
-  test('groups more parking at city zoom without hiding individual amenities', async ({ page }) => {
+  test('shows small bubble-free symbols at city zoom and full markers close up', async ({ page }) => {
     await page.goto('/map/?lat=43.545&lng=-80.247&zoom=13&legend=open');
     const cluster = page.getByRole('button', { name: 'Zoom to 3 bike parking locations' });
     await expect(cluster).toBeVisible();
+    await expect(cluster.locator('.bike-cluster-count')).toBeHidden();
+    await expect(cluster).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(cluster.locator('svg')).toHaveCSS('width', '15px');
     const water = page.getByRole('button', { name: 'Drinking water: City fountain' });
     await expect(water).toBeVisible();
-    await expect(water.locator('svg')).toHaveCSS('width', '12px');
-    const badgeWins = await cluster.locator('.bike-cluster-count').evaluate(badge => {
-      const rect = badge.getBoundingClientRect();
+    await expect(water).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(water.locator('svg')).toHaveCSS('width', '13px');
+    expect((await water.boundingBox()).width).toBeGreaterThanOrEqual(24);
+    const clusterWins = await cluster.evaluate(element => {
+      const rect = element.getBoundingClientRect();
       const centre = [rect.x + rect.width / 2, rect.y + rect.height / 2];
       const map = window.testMap;
       const mapRect = map.getContainer().getBoundingClientRect();
@@ -152,15 +157,15 @@ test.describe('bike map controls and overlays', () => {
           layer.setLatLng(map.containerPointToLatLng([centre[0] - mapRect.x, centre[1] - mapRect.y]));
         }
       });
-      const overlap = fountain.getBoundingClientRect();
-      return centre[0] >= overlap.left && centre[0] <= overlap.right &&
-        centre[1] >= overlap.top && centre[1] <= overlap.bottom &&
-        badge === document.elementFromPoint(...centre);
+      return element.contains(document.elementFromPoint(...centre));
     });
-    expect(badgeWins).toBe(true);
+    expect(clusterWins).toBe(true);
     await page.evaluate(() => window.testMap.setZoom(15));
     await expect(cluster).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Bike parking: Neighbourhood rack' })).toBeVisible();
+    const rack = page.getByRole('button', { name: 'Bike parking: Neighbourhood rack' });
+    await expect(rack).toBeVisible();
+    await expect(rack).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(water).toHaveCSS('background-color', 'rgb(255, 255, 255)');
     await expect(water.locator('svg')).toHaveCSS('width', '14px');
   });
 
