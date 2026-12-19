@@ -3,7 +3,6 @@
 
   var T = window.BIKE_PARKING_TYPES;
   var DATA_URL = '/data/bike-parking.geojson';
-  var BOUNDARY_URL = '/data/guelph-boundary.geojson';
   var ROUTES_URL = '/data/cycle-routes.geojson';
   var REPO_URL = 'https://github.com/guelph-maps/guelph-bike-parking';
   var SEARCH_BBOX = '-80.335,43.475,-80.140,43.605'; // west,south,east,north
@@ -999,18 +998,15 @@
   window.addEventListener('offline', syncRelease);
 
   // ---- Load data -------------------------------------------------------------
-  fetch(BOUNDARY_URL)
-    .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (geojson) {
-      if (!geojson) return;
-      var boundary = L.geoJSON(geojson, {
-        interactive: false,
-        style: { color: '#0f766e', weight: 2.5, opacity: 0.7, dashArray: '8 6', fill: false }
-      });
-      boundary.addTo(map).bringToBack();
-      layersControl.addOverlay(boundary, 'City boundary');
+  fetch('/data/' + CityBoundary.file + '.geojson')
+    .then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
     })
-    .catch(function () { /* the boundary is decoration; the map works without it */ });
+    .then(function (geojson) {
+      layersControl.addOverlay(CityBoundary.add(map, geojson), 'City boundary');
+    })
+    .catch(function (error) { console.warn('Could not load City boundary:', error); });
 
   var status = L.DomUtil.create('div', 'bp-status', map.getContainer());
   status.setAttribute('role', 'status');

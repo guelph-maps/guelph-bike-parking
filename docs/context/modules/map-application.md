@@ -9,6 +9,7 @@ sourcePaths:
   - "js/map.js"
   - "js/bike-map.js"
   - "js/map-controls.js"
+  - "js/map-boundary.js"
   - "css/map.css"
   - "css/bike-map.css"
   - "css/map-controls.css"
@@ -25,7 +26,7 @@ sourcePaths:
   - "tests/parking-route.spec.js"
   - "tests/visitor-count.spec.js"
   - "tests/fixtures/basemap-cache.html"
-lastRefreshedCommit: 5bc0c15b9bbc167f426ea236ebdf4bc29965dab9
+lastRefreshedCommit: 2581bb176f3d60d73e035d8b4f935512bb4e9e70
 confidence: high
 confidenceReason: "Checked the map entry points, shared controls, and offline asset URLs against source and browser tests."
 ---
@@ -68,7 +69,7 @@ The globs cover the standalone entry point and its `/parking/` alias, first-part
 - Both parking addresses point to `https://guelph.bike/parking/` in the canonical link, `og:url`, and the `WebApplication` and `Dataset` JSON-LD. The sitemap omits the duplicate `/` and the `/embed.html` redirect.
 - The cycling map filters cycling and amenity styles out of the shared basemap, draws them from its published GeoJSON, and ignores parking-specific URL options. Amenity toggles change only their own Leaflet layer; they do not change the URL or whether the data is fetched.
 - The map reads `/data/bike-parking.geojson`, `/data/guelph-boundary.geojson`, and, when enabled, `/data/cycle-routes.geojson`. Parking features become markers and popup content; the legend and clusters summarize visible parking.
-- The cycling map reuses the same cached Guelph boundary. At zoom 14 and below, it draws the dashed outline beneath cycling routes and shows a matching swatch in the Map key.
+- [map-boundary.js](../../../js/map-boundary.js) draws the same cached, dashed Guelph outline beneath cycling overlays on both maps at zoom 14 and below. The cycling Map key follows the zoom cutoff, and the parking layer selector preserves the user's choice when its checkbox is disabled above the cutoff.
 - The manifest's `id` is `/`, preserving the identity previously derived from its root `start_url` (`./`); beta resolves that ID on its own origin.
 - Parking with `access=private` or `access=no` is omitted from markers and totals. Unknown capacity is not included in summed spaces.
 - URL parameters (`embed`, `lat`/`lng`/`zoom`, `types`, `covered`, `cluster`, `legend`, `basemap`, `routes`, `search`) configure the initial view, filters, legend, basemap, route overlay, search, and compact embed layout. A `#zoom/lat/lng` hash also sets the view, and outside embeds it is kept updated on `moveend`.

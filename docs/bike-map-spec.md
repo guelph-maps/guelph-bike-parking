@@ -166,6 +166,9 @@ zoom 18 or the current zoom if closer, using `#zoom/lat/lng` and no filters.
 Keep the existing rack-type icons, filters, popups, and clustering on
 `/parking/` unchanged.
 
+Both maps use the same city boundary styling and zoom cutoff. On `/parking/`,
+the layer selector remembers the boundary checkbox choice while zoomed in.
+
 ## Navigation, phone layout, and keyboard
 
 - Use the parking map's magnifier-and-input format for `/map/` place search,
