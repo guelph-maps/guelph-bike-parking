@@ -67,7 +67,7 @@
   };
 
   function icon(kind) {
-    return `<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">${icons[kind]}</svg>`;
+    return `<svg class="bike-point-glyph" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">${icons[kind]}</svg>`;
   }
 
   function sample(style) {
@@ -118,6 +118,11 @@
   const legend = params.get('legend');
   key.hidden = legend === '0';
   key.open = legend === 'open' || (legend !== 'closed' && !compact && !matchMedia('(max-width: 640px)').matches);
+  key.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !key.open) return;
+    key.open = false;
+    key.querySelector('summary').focus();
+  });
   new ResizeObserver(() => map.invalidateSize({ debounceMoveend: true })).observe($('map'));
 
   const problems = new Map();
@@ -134,6 +139,10 @@
   const style = bikeStyle(BikeBasemap.url);
   style.layers = style.layers.filter(layer =>
     !/-bike-|^poi-|^path-name$|-dismount$/.test(layer.id));
+  // Keep paths as neutral geographic context, not as a second cycling overlay.
+  for (const layer of style.layers.filter(layer => layer.id.endsWith('-foot'))) {
+    layer.filter = layer.filter[1];
+  }
   const bmPane = map.createPane('bikeBasemap');
   bmPane.style.zIndex = 200;
   bmPane.setAttribute('aria-hidden', 'true');
@@ -250,7 +259,8 @@
       heading.focus({ preventScroll: true });
       close.onclick = restoreFocus;
       element.onkeydown = event => {
-        if (event.key !== 'Escape') return;
+        if (event.key !== 'Escape' && !(event.key === ' ' && event.target === close)) return;
+        event.preventDefault();
         event.stopPropagation();
         marker.closePopup();
         restoreFocus();
@@ -307,6 +317,8 @@
     if (!originalEvent || originalEvent.type !== 'keypress' || originalEvent.key !== 'Enter') return;
     const children = layer.getAllChildMarkers();
     requestAnimationFrame(() => {
+      // Don't steal focus if the visitor already moved on to another control.
+      if (![originalEvent.target, $('map'), document.body].includes(document.activeElement)) return;
       const visible = children.map(marker => parking.getVisibleParent(marker)?.getElement())
         .find(element => element?.isConnected && element !== layer.getElement());
       (visible || $('map')).focus({ preventScroll: true });
@@ -379,7 +391,9 @@
   }
   load('bike-infrastructure', 'Cycling infrastructure', drawLines);
   load('bike-signed-routes', 'Signed bike routes', features => drawLines(features, true));
-  load('bike-parking', 'Bike parking', features => parking.addLayers(features.map(feature => point(feature, 'parking'))));
+  load('bike-parking', 'Bike parking', features => parking.addLayers(features
+    .filter(({ properties }) => properties.access !== 'private' && properties.access !== 'no')
+    .map(feature => point(feature, 'parking'))));
   load('bike-amenities', 'Bike repair stations, drinking water, and washrooms', features => {
     for (const feature of features) {
       const kind = feature.properties.amenity;

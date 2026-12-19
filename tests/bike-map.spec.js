@@ -32,7 +32,8 @@ test.describe('bike map controls and overlays', () => {
       ]),
       'bike-parking': collection([
         point(-80.247, { type: 'wave', capacity: 20, covered: 'yes', name: 'Library' }),
-        point(-80.2471, { type: 'stands', capacity: 1, name: 'Market' })
+        point(-80.2471, { type: 'stands', capacity: 1, name: 'Market' }),
+        point(-80.250, { access: 'private', name: 'Private rack' })
       ]),
       'bike-infrastructure': collection([
         line(path, { category: 'bike-path', side: 'left' }),
@@ -56,6 +57,7 @@ test.describe('bike map controls and overlays', () => {
     await expect(water).not.toBeChecked();
     await expect(page.getByRole('checkbox', { name: 'Washrooms' })).toBeChecked();
     await expect(page.getByRole('button', { name: 'Bike repair station' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Bike parking: Private rack' })).toHaveCount(0);
     const cluster = page.getByRole('button', { name: 'Zoom to 2 bike parking locations' });
     await expect(cluster).toBeVisible();
     await cluster.press('Enter');
@@ -119,6 +121,10 @@ test.describe('bike map controls and overlays', () => {
     await expect(page.getByRole('region', { name: 'Map symbols and layers' })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(page.getByRole('checkbox', { name: 'Bike repair stations' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(summary).toBeFocused();
+    await expect(page.getByRole('checkbox', { name: 'Bike repair stations' })).toBeHidden();
+    await summary.press('Enter');
     const zoom = page.getByRole('button', { name: 'Zoom in', exact: true });
     await zoom.click();
     await expect(page.getByRole('link', { name: 'OpenStreetMap' })).toBeInViewport();
@@ -134,12 +140,15 @@ test.describe('bike map controls and overlays', () => {
     const park = page.getByRole('button', { name: 'Bike parking: Library' });
     await page.evaluate(() => window.testMap.setView([43.545, -80.247], 19, { animate: false }));
     await page.getByRole('button', { name: 'Zoom to 2 bike parking locations' }).press('Space');
+    await expect(page.locator('.bike-pin-parking:focus')).toHaveCount(1);
     await park.press('Enter');
     await expect(page.locator('.leaflet-popup strong')).toHaveText('Bike parking: Library');
     await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: /Close Bike parking/ })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(page.locator('.leaflet-popup :focus')).toHaveCount(0);
+    await page.getByRole('button', { name: /Close Bike parking/ }).press('Space');
+    await expect(park).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 

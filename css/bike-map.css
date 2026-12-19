@@ -58,13 +58,16 @@ summary { cursor: pointer; padding: .55rem .4rem; }
 .bike-key-content ul ul { padding-inline-start: 1rem; }
 .bike-key-item, .bike-key-item label { display: flex; align-items: center; gap: .4rem; min-height: 1.65rem; }
 .bike-key-item label { cursor: pointer; }
-.bike-key-item input { width: 1rem; height: 1rem; margin: 0; }
+.bike-key-item input { width: 1.125rem; height: 1.125rem; margin: 0; }
 .bike-key-item svg { flex: none; }
+.bike-key-item .bike-point-glyph { box-sizing: content-box; padding: 2px; border-radius: 25%; background: #224449; color: white; }
 #map-status { margin: 0; padding-inline: .75rem; background: #fff3cf; }
 #map-status:not(:empty) { padding-block: .25rem; }
 #map { z-index: 0; min-height: 0; background: #f4f2ed; font-family: inherit; }
+#map:focus-visible { outline-offset: -3px; }
 .leaflet-container .leaflet-control-zoom a { width: 44px; height: 44px; line-height: 44px; }
 .leaflet-container .leaflet-control-attribution { color: #172528; background: #fff; }
+.leaflet-control-attribution a { display: inline-block; min-height: 24px; align-content: center; }
 .leaflet-container .leaflet-popup-close-button { width: 30px; height: 30px; line-height: 30px; color: #26363a; }
 .leaflet-popup-content p { margin: .35rem 0; }
 .bike-pin, .bike-cluster {
