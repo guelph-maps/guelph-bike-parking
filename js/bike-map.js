@@ -4,14 +4,12 @@
   const params = new URLSearchParams(location.search);
   const framed = window.self !== window.top;
   const compact = params.get('embed') === '1' || (params.get('embed') !== '0' && framed);
-  const city = [[43.505, -80.300], [43.585, -80.185]];
-  const minZoom = 11.5;
-  const maxZoom = 19;
+  const { cityBounds: city, minZoom, maxZoom, zoomSnap, attribution } = MapBasics;
   const overviewMaxZoom = 14;
   const $ = id => document.getElementById(id);
   const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   const map = L.map('map', {
-    minZoom, maxZoom, zoomSnap: 0.5, zoomControl: false, scrollWheelZoom: !compact,
+    minZoom, maxZoom, zoomSnap, zoomControl: false, scrollWheelZoom: !compact,
     zoomAnimation: motion, fadeAnimation: motion, markerZoomAnimation: motion
   });
 
@@ -156,10 +154,7 @@
     $('map-status').textContent = [...problems.values()].join(' ');
   }
 
-  const attribution = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
-  const street = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom, crossOrigin: 'anonymous', attribution
-  });
+  const street = MapBasics.streetLayer();
   const style = bikeStyle(BikeBasemap.url);
   style.layers = style.layers.filter(layer =>
     !/-bike-|^poi-|^path-name$|-dismount$/.test(layer.id));
@@ -304,13 +299,7 @@
     });
   }
 
-  const NamedIcon = L.DivIcon.extend({
-    createIcon(old) {
-      const el = L.DivIcon.prototype.createIcon.call(this, old);
-      el.setAttribute('aria-label', this.options.label);
-      return el;
-    }
-  });
+  const NamedIcon = MapBasics.LabelledIcon;
 
   function point(feature, kind) {
     const p = feature.properties;

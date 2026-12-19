@@ -7,7 +7,6 @@
   var REPO_URL = 'https://github.com/guelph-maps/guelph-bike-parking';
   var SEARCH_BBOX = '-80.335,43.475,-80.140,43.605'; // west,south,east,north
   var GUELPH = [43.5448, -80.2482];
-  var CITY_BOUNDS = [[43.505, -80.300], [43.585, -80.185]];
   var fmt = new Intl.NumberFormat('en-CA');
 
   // ---- Options (URL parameters) ---------------------------------------------
@@ -77,9 +76,9 @@
   var map = L.map('map', {
     zoomControl: false,
     scrollWheelZoom: !embed,
-    zoomSnap: 0.5,
-    minZoom: 11.5,
-    maxZoom: 19
+    zoomSnap: MapBasics.zoomSnap,
+    minZoom: MapBasics.minZoom,
+    maxZoom: MapBasics.maxZoom
   });
   // Embedded maps shouldn't hijack page scrolling until someone interacts with them.
   if (embed) {
@@ -87,13 +86,10 @@
     map.getContainer().addEventListener('mouseleave', function () { map.scrollWheelZoom.disable(); });
   }
 
-  var osmAttribution = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
   // "Bike map" is ours (js/basemap.js, js/style.js) and works offline; the
   // street map is OpenStreetMap's own tiles, kept only as you browse.
-  var bikeMap = L.maplibreGL({ style: window.bikeStyle(BikeBasemap.url), attribution: osmAttribution });
-  var streetMap = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19, crossOrigin: 'anonymous', attribution: osmAttribution
-  });
+  var bikeMap = L.maplibreGL({ style: window.bikeStyle(BikeBasemap.url), attribution: MapBasics.attribution });
+  var streetMap = MapBasics.streetLayer();
   var baseLayers = { 'Bike map': bikeMap, 'Street map': streetMap };
   (params.get('basemap') === 'street' ? streetMap : bikeMap).addTo(map);
   map.attributionControl.setPrefix(false);
@@ -115,7 +111,7 @@
 
   var initialView = readInitialView();
   if (initialView) map.setView(initialView.center, initialView.zoom);
-  else map.fitBounds(CITY_BOUNDS);
+  else map.fitBounds(MapBasics.cityBounds);
 
   addMapControls(map);
   var layersControl = L.control.layers(baseLayers, overlays, { position: 'bottomright' }).addTo(map);
@@ -134,13 +130,7 @@
       '<path d="M1.5 8L17-5l15.5 13"/><path d="M1.5 8L17-5l15.5 13" pathLength="40"/></svg>';
   }
 
-  var LabelledIcon = L.DivIcon.extend({
-    createIcon: function (oldIcon) {
-      var el = L.DivIcon.prototype.createIcon.call(this, oldIcon);
-      el.setAttribute('aria-label', this.options.label);
-      return el;
-    }
-  });
+  var LabelledIcon = MapBasics.LabelledIcon;
 
   function markerIcon(type, capacity, covered, stack, title) {
     var badge = capacity == null

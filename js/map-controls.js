@@ -73,6 +73,29 @@
     document.addEventListener('webkitfullscreenchange', sync);
   }
 
+  const attribution = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
+  const maxZoom = 19;
+
+  // Settings both map pages share so their extent, zoom range, and street map stay in step.
+  window.MapBasics = {
+    cityBounds: [[43.505, -80.300], [43.585, -80.185]],
+    minZoom: 11.5,
+    maxZoom,
+    zoomSnap: 0.5,
+    attribution,
+    streetLayer: () => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom, crossOrigin: 'anonymous', attribution
+    }),
+    // A marker icon that screen readers announce by its label.
+    LabelledIcon: L.DivIcon.extend({
+      createIcon(oldIcon) {
+        const el = L.DivIcon.prototype.createIcon.call(this, oldIcon);
+        el.setAttribute('aria-label', this.options.label);
+        return el;
+      }
+    })
+  };
+
   window.addMapControls = function (map) {
     L.control.zoom({ position: 'bottomright' }).addTo(map);
     addLocate(map);
