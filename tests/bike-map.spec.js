@@ -32,7 +32,7 @@ test.describe('bike map controls and overlays', () => {
       ]),
       'bike-parking': collection([
         point(-80.247, { type: 'wave', capacity: 20, covered: 'yes', name: 'Library' }),
-        point(-80.2471, { type: 'stands', capacity: 1, name: 'Market' }),
+        point(-80.24692, { type: 'stands', capacity: 1, name: 'Market' }),
         point(-80.250, { access: 'private', name: 'Private rack' })
       ]),
       'bike-infrastructure': collection([
@@ -49,6 +49,12 @@ test.describe('bike map controls and overlays', () => {
     });
   });
 
+  test('fits the same Guelph view as the parking map when no view is given', async ({ page }) => {
+    await page.goto('/map/?legend=closed&search=0');
+    expect(await page.evaluate(() => window.testMap.getCenter().lat)).toBeCloseTo(43.545, 3);
+    expect(await page.evaluate(() => window.testMap.getCenter().lng)).toBeCloseTo(-80.2425, 3);
+  });
+
   test('renders sided lines and independent, initially selected amenities', async ({ page }) => {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -59,6 +65,11 @@ test.describe('bike map controls and overlays', () => {
     await expect(page.getByRole('button', { name: 'Bike repair station' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Bike parking: Private rack' })).toHaveCount(0);
     const cluster = page.getByRole('button', { name: 'Zoom to 2 bike parking locations' });
+    await expect(cluster).toBeVisible();
+    await page.evaluate(() => window.testMap.setZoom(19));
+    await expect(cluster).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Bike parking: Market' })).toBeVisible();
+    await page.evaluate(() => window.testMap.setZoom(18));
     await expect(cluster).toBeVisible();
     await cluster.press('Enter');
     await expect(page.getByRole('button', { name: 'Bike parking: Library' })).toBeVisible();
@@ -132,17 +143,19 @@ test.describe('bike map controls and overlays', () => {
     const marker = page.getByRole('button', { name: 'Drinking water: City fountain' });
     await marker.press('Space');
     await expect(page.locator('.leaflet-popup strong')).toBeFocused();
+    await expect(page.getByRole('dialog', { name: 'Drinking water: City fountain' })).toBeVisible();
     await page.keyboard.press('Tab');
     await expect(page.getByRole('link', { name: 'Details on OpenStreetMap' })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(marker).toBeFocused();
     await expect(page.locator('.leaflet-popup')).toHaveCount(0);
     const park = page.getByRole('button', { name: 'Bike parking: Library' });
-    await page.evaluate(() => window.testMap.setView([43.545, -80.247], 19, { animate: false }));
+    await page.evaluate(() => window.testMap.setView([43.545, -80.247], 18, { animate: false }));
     await page.getByRole('button', { name: 'Zoom to 2 bike parking locations' }).press('Space');
     await expect(page.locator('.bike-pin-parking:focus')).toHaveCount(1);
     await park.press('Enter');
     await expect(page.locator('.leaflet-popup strong')).toHaveText('Bike parking: Library');
+    await expect(page.getByRole('dialog', { name: 'Bike parking: Library' })).toBeVisible();
     await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: /Close Bike parking/ })).toBeFocused();
     await page.keyboard.press('Tab');
@@ -150,6 +163,28 @@ test.describe('bike map controls and overlays', () => {
     await page.getByRole('button', { name: /Close Bike parking/ }).press('Space');
     await expect(park).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+
+  test('keeps zoom and attribution visible and operable with the key open on phone layouts', async ({ page }) => {
+    for (const viewport of [{ width: 320, height: 360 }, { width: 568, height: 320 }]) {
+      await page.setViewportSize(viewport);
+      await page.goto('/map/?legend=open&search=0');
+      const zoom = page.getByRole('button', { name: 'Zoom in', exact: true });
+      const attribution = page.getByRole('link', { name: 'OpenStreetMap' });
+      await expect(page.getByText('Map key', { exact: true })).toBeVisible();
+      await expect(zoom).toBeInViewport();
+      await expect(attribution).toBeInViewport();
+      const targetsAreTopmost = await page.evaluate(() => ['.leaflet-control-zoom-in', '.leaflet-control-attribution a']
+        .every(selector => {
+          const element = document.querySelector(selector);
+          const rect = element.getBoundingClientRect();
+          return element.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+        }));
+      expect(targetsAreTopmost).toBe(true);
+      const before = await page.evaluate(() => window.testMap.getZoom());
+      await zoom.click();
+      await expect.poll(() => page.evaluate(() => window.testMap.getZoom())).toBeGreaterThan(before);
+    }
   });
 
   test('reports partial data and retains parking and search', async ({ page }) => {

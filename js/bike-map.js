@@ -4,7 +4,7 @@
   const params = new URLSearchParams(location.search);
   const framed = window.self !== window.top;
   const compact = params.get('embed') === '1' || (params.get('embed') !== '0' && framed);
-  const city = [[43.475, -80.335], [43.605, -80.140]];
+  const city = [[43.505, -80.300], [43.585, -80.185]];
   const minZoom = 11.5;
   const maxZoom = 19;
   const $ = id => document.getElementById(id);
@@ -258,6 +258,8 @@
     }
     marker.on('popupopen', ({ popup }) => {
       const element = popup.getElement();
+      element.setAttribute('role', 'dialog');
+      element.setAttribute('aria-label', title);
       const close = element.querySelector('.leaflet-popup-close-button');
       close.setAttribute('aria-label', `Close ${title} popup`);
       heading.focus({ preventScroll: true });
@@ -308,7 +310,8 @@
   }
 
   const parking = L.markerClusterGroup({
-    animate: false, showCoverageOnHover: false, maxClusterRadius: 40,
+    animate: false, showCoverageOnHover: false,
+    maxClusterRadius: zoom => zoom <= 12 ? 60 : zoom === 13 ? 45 : zoom === 14 ? 34 : 18,
     iconCreateFunction(cluster) {
       const count = cluster.getChildCount();
       return new NamedIcon({
