@@ -14,6 +14,12 @@ const RIDING_DIRECTIONS = new Set(['yes', 'no', '-1']);
 const EXPLICITLY_ONEWAY = new Set(['yes', '1', 'true']);
 const textOrder = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 
+function validBuffer(value) {
+  return value === 'yes' || value === 'no' ||
+    /^\d+(?:\.\d+)?(?:\s*(?:m|cm|mm|ft|in))?$/.test(value) ||
+    /^\d+'\d+"$/.test(value);
+}
+
 function feature(id, geometry, properties) {
   return { type: 'Feature', id, geometry, properties };
 }
@@ -67,12 +73,14 @@ function roadFacilities(tags) {
   function details(side, facility, keys, legacy) {
     const perSide = (suffix) => keys.map((key) => tags[`${key}:${suffix}`]).find((tag) => tag !== undefined);
     const physical = perSide('separation')?.split(';').some((part) => part.trim() === 'kerb');
+    const buffer = keys.map((key) => tags[`${key}:buffer`]?.trim()).find(validBuffer);
     const direction = perSide('oneway') ??
       (legacy && generalDirection ? (generalDirection === '-1' ? 'yes' : '-1') : undefined);
     return {
       category: facility === 'track' || physical ? 'bike-path' : 'painted-lane',
       facility,
       side,
+      ...(buffer !== undefined && { buffer }),
       ...(RIDING_DIRECTIONS.has(direction) && { oneway: direction }),
     };
   }

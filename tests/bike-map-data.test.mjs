@@ -55,6 +55,8 @@ test('resolves road facility, separation, and direction independently per side',
       'cycleway:left:separation': 'flex_post' }),
     way(5, { cycleway: 'lane', oneway: '-1' }),
     way(6, { cycleway: 'separate' }),
+    way(7, { cycleway: 'lane', 'cycleway:buffer': 'yes', 'cycleway:both:buffer': '0.6 m',
+      'cycleway:left:buffer': 'no', 'cycleway:right:buffer': 'both' }),
   ), boundary);
   const infra = layers['bike-infrastructure'];
   assert.deepEqual(byWay(infra, 2).map(({ properties: p }) => [p.side, p.category, p.oneway, p.bicycleOneway]),
@@ -62,8 +64,11 @@ test('resolves road facility, separation, and direction independently per side',
   assert.deepEqual(byWay(infra, 3).map(({ properties: p }) => [p.side, p.category]),
     [['left', 'painted-lane'], ['right', 'bike-path']]);
   assert.deepEqual(byWay(infra, 4).map(({ properties: p }) => p.category), ['painted-lane', 'painted-lane']);
+  assert.deepEqual(byWay(infra, 4).map(({ properties: p }) => p.buffer), [undefined, '1.5']);
   assert.deepEqual(byWay(infra, 5).map(({ properties: p }) => p.side), ['left']);
   assert.deepEqual(byWay(infra, 6), []);
+  assert.deepEqual(byWay(infra, 7).map(({ properties: p }) => [p.side, p.buffer, p.category]),
+    [['left', 'no', 'painted-lane'], ['right', '0.6 m', 'painted-lane']]);
 });
 
 test('normalizes legacy facilities without assuming a side and reports even suppressed tags', () => {

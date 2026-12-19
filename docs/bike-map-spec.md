@@ -83,7 +83,7 @@ The bike-map files and their feature properties are:
 
 | File in `data/` | Geometry and properties |
 | --- | --- |
-| `bike-infrastructure.geojson` | `LineString` or `MultiLineString`; `category` is `bike-path`, `painted-lane`, `trail`, or `connection`; `surface` is `paved`, `unpaved`, or `unknown`. Road facilities also have `facility` (`lane` or `track`) and `side` (`left`, `right`, or `centre`), relative to the coordinate order. Optional `oneway` describes the facility direction; optional `bicycleOneway` records the way's bicycle-specific one-way tag. |
+| `bike-infrastructure.geojson` | `LineString` or `MultiLineString`; `category` is `bike-path`, `painted-lane`, `trail`, or `connection`; `surface` is `paved`, `unpaved`, or `unknown`. Road facilities also have `facility` (`lane` or `track`) and `side` (`left`, `right`, or `centre`), relative to the coordinate order. Optional `buffer` preserves the most specific valid buffer value as a string without affecting classification. Optional `oneway` describes the facility direction; optional `bicycleOneway` records the way's bicycle-specific one-way tag. |
 | `bike-signed-routes.geojson` | `LineString` or `MultiLineString`; one feature per way. `routes` lists the matching relations with `osm`, `network`, and any `name` or `ref`. A way tagged `lcn=yes` also has `local: true` and its own `name` and `ref` when available. |
 | `bike-amenities.geojson` | `Point`; `amenity` is `bicycle_repair_station`, `drinking_water`, or `toilets`. Features include known `name`, `fee`, and `opening_hours`. |
 

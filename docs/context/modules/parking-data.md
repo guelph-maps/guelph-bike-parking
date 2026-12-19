@@ -5,7 +5,7 @@ sourcePaths:
   - "scripts/osm-data.mjs"
   - "scripts/bike-map/**"
   - "tests/bike-map-data.test.mjs"
-lastRefreshedCommit: 7cf5aeb8b54c9bb5552b6ca353392db5bbf038b3
+lastRefreshedCommit: 5549c05d1937dddd91087b21f0175224297dd2ea
 confidence: high
 confidenceReason: "Read the refresh entry points, query, transformer, and weekly workflow and verified their output with pipeline tests."
 ---
@@ -40,11 +40,11 @@ The module covers the Node.js refresh scripts and pipeline tests. Generated `dat
 - Route relations are clipped to the fixed `MAP_BBOX` in the fetch script and written separately from parking and boundary data.
 - Output metadata records the OpenStreetMap source, ODbL licence, data timestamp, and generation details where applicable.
 - The bike-map refresh uses the Guelph boundary relation `7486148`, clips the road and route geometry to the city, validates every overlay, and checks the combined size before writing.
-- Overlay features carry OSM identifiers. Route memberships are grouped by member way; road-side infrastructure can have two features with distinct side suffixes.
+- Overlay features carry OSM identifiers. Route memberships are grouped by member way; road-side infrastructure can have two features with distinct side suffixes. Valid buffers are retained per side without affecting classification.
 
 ## Gotchas and non-obvious behaviour
 
 - Overpass requests rotate among endpoints within a shared time budget. If no endpoint succeeds, the parking fetch fails.
 - When the boundary service fails, an existing boundary file is reused; if none exists, parking remains clipped only by the query bounding box.
 - Route-refresh failures retain the previous route file, and boundary-refresh failures can retain the previous boundary, while a failed main parking fetch stops generation.
-- The weekly workflow stages the new bike-map overlays separately, preserving the last good set if the overlay refresh fails. It reports deprecated contraflow tags even if no data changed. The workflow opens or updates a PR but does not deploy the site.
+- The weekly workflow stages the new bike-map overlays separately, preserving the last good set if the overlay refresh fails. It reports deprecated contraflow tags even when data is unchanged or parking fails. Parking failures still block changes to the data PR. The workflow does not deploy the site.
