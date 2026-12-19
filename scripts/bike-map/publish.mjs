@@ -5,6 +5,7 @@ export async function publishFiles(files, move = rename) {
   const entries = [];
   const stagingDirectories = new Map();
   const targets = new Set();
+  let preserveStaging = false;
 
   try {
     for (const [index, file] of files.entries()) {
@@ -51,29 +52,38 @@ export async function publishFiles(files, move = rename) {
   } catch (error) {
     const rollbackErrors = [];
     for (const entry of entries.toReversed()) {
+      let removeError;
       if (entry.published) {
         try {
           await rm(entry.target, { force: true });
         } catch (rollbackError) {
-          rollbackErrors.push(rollbackError.message);
+          removeError = rollbackError;
         }
       }
       if (entry.backedUp) {
         try {
           await move(entry.backup, entry.target);
+          entry.backedUp = false;
         } catch (rollbackError) {
-          rollbackErrors.push(rollbackError.message);
+          rollbackErrors.push(`${entry.target} from ${entry.backup}: ${rollbackError.message}`);
         }
+      } else if (removeError) {
+        rollbackErrors.push(`${entry.target}: ${removeError.message}`);
       }
     }
     if (rollbackErrors.length) {
-      throw new Error(`Bike-map publish failed: ${error.message}; rollback was incomplete: ${rollbackErrors.join('; ')}`, {
+      const backups = entries.filter((entry) => entry.backedUp).map((entry) => entry.backup);
+      preserveStaging = backups.length > 0;
+      const recovery = backups.length ? ` Original files retained at: ${backups.join(', ')}.` : '';
+      throw new Error(`Bike-map publish failed: ${error.message}; rollback was incomplete: ${rollbackErrors.join('; ')}.${recovery}`, {
         cause: error,
       });
     }
     throw new Error(`Bike-map publish failed; previous outputs were restored: ${error.message}`, { cause: error });
   } finally {
-    await Promise.all([...stagingDirectories.values()].map((directory) =>
-      rm(directory, { recursive: true, force: true })));
+    if (!preserveStaging) {
+      await Promise.all([...stagingDirectories.values()].map((directory) =>
+        rm(directory, { recursive: true, force: true })));
+    }
   }
 }

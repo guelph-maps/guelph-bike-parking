@@ -101,8 +101,9 @@ and `bike-amenities.geojson`. It clips against Guelph's OSM boundary (relation
 `7486148`) and validates all three outputs before writing any. It does not change
 the parking files or data format. The CLI stages the overlays and optional
 report before publishing, and restores the previous files if publication fails.
-The weekly workflow stages the overlays and keeps the previous ones if the
-bike-map refresh fails. Deprecated contraflow tags are listed in the refresh PR
+If rollback also fails, it retains the backups and reports their paths. The
+weekly workflow stages the overlays and keeps the previous ones if the bike-map
+refresh fails. Deprecated contraflow tags are listed in the refresh PR
 when one is needed, and in the workflow summary even if there is no data diff or
 the parking refresh fails. A failed parking refresh still blocks PR changes; a
 failed overlay refresh does not replace or close an existing refresh PR.

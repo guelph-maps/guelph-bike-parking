@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { rename as renameFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -177,6 +177,50 @@ test('restores every previous output if publishing a later file fails', async (t
 
   assert.equal(failed, true);
   for (const [index, file] of files.entries()) assert.equal(readFileSync(file.path, 'utf8'), `old ${index}`);
+});
+
+test('removes partial outputs if publishing fails before a previous snapshot exists', async (t) => {
+  const dir = temporaryDirectory(t);
+  const files = ['infrastructure.geojson', 'routes.geojson', 'amenities.geojson', 'legacy.json'].map((name, index) => ({
+    path: join(dir, name),
+    text: `new ${index}`,
+  }));
+
+  await assert.rejects(publishFiles(files, async (source, target) => {
+    if (source.endsWith('3-legacy.json') && target === files[3].path) {
+      throw new Error('forced publish failure');
+    }
+    return renameFile(source, target);
+  }), /previous outputs were restored: forced publish failure/);
+
+  assert.deepEqual(files.map((file) => existsSync(file.path)), [false, false, false, false]);
+  assert.deepEqual(readdirSync(dir), []);
+});
+
+test('keeps backups when rollback cannot restore a previous output', async (t) => {
+  const dir = temporaryDirectory(t);
+  const files = ['infrastructure.geojson', 'routes.geojson', 'amenities.geojson', 'legacy.json'].map((name, index) => ({
+    path: join(dir, name),
+    text: `new ${index}`,
+  }));
+  for (const [index, file] of files.entries()) writeFileSync(file.path, `old ${index}`);
+
+  let publishFailed = false;
+  await assert.rejects(publishFiles(files, async (source, target) => {
+    if (!publishFailed && source.endsWith('3-legacy.json') && target === files[3].path) {
+      publishFailed = true;
+      throw new Error('forced publish failure');
+    }
+    if (publishFailed && source.endsWith('0.backup') && target === files[0].path) {
+      throw new Error('forced rollback failure');
+    }
+    return renameFile(source, target);
+  }), /rollback was incomplete:.*Original files retained at:/);
+
+  const stagingDirectory = readdirSync(dir).find((name) => name.startsWith('.bike-map-refresh-'));
+  assert.ok(stagingDirectory);
+  assert.equal(readFileSync(join(dir, stagingDirectory, '0.backup'), 'utf8'), 'old 0');
+  for (const file of files.slice(1)) assert.equal(readFileSync(file.path, 'utf8'), `old ${files.indexOf(file)}`);
 });
 
 const script = (name) => fileURLToPath(new URL(`../scripts/${name}.mjs`, import.meta.url));
