@@ -137,6 +137,7 @@ then **Trail**. Keep the way's own surface classification in each case.
 | Trail | Show labelled surface samples under this entry: continuous single stroke for paved, dash-dot for unpaved, and dotted for unknown surface. |
 | Signed Bike Route | Spaced route symbols along the route, distinct from the infrastructure strokes. Where they overlap, keep the underlying facility style visible. |
 | Connection | Long-dashed line for short links between streets or paths. |
+| City boundary | Short-dashed teal outline with no fill, beneath cycling overlays at zoom 14 and below. The outline is for reference and does not clip routes. |
 | Bike parking | Use the same simple icon for every parking location on `/map/`, with no variations or badges for rack type, capacity, or cover. Cluster nearby markers, as `/parking/` does by default; clusters show the parking icon with a count badge and likewise do not vary by rack type. A labelled checkbox, checked by default, toggles both markers and clusters. |
 | Bike repair stations | Wrench icon with a shape distinct from the other point icons. Labelled checkbox, checked by default. |
 | Drinking water | Dripping-faucet icon with a shape distinct from the other point icons. Labelled checkbox, checked by default. |

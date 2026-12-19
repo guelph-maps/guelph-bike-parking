@@ -56,6 +56,32 @@ test.describe('bike map controls and overlays', () => {
     expect(await page.evaluate(() => window.testMap.getCenter().lng)).toBeCloseTo(-80.2425, 3);
   });
 
+  test('shows the dashed city boundary below cycling routes only at overview zooms', async ({ page }) => {
+    await page.goto('/map/?lat=43.545&lng=-80.247&zoom=13&legend=open&search=0');
+    const boundary = page.locator('.leaflet-cityBoundary-pane path');
+    const keySample = page.getByText('City boundary', { exact: true });
+    await expect(boundary).toBeVisible();
+    await expect(boundary).toHaveAttribute('stroke', '#0f766e');
+    await expect(boundary).toHaveAttribute('stroke-dasharray', '8 6');
+    await expect(boundary).toHaveAttribute('fill', 'none');
+    await expect(keySample).toBeVisible();
+    const paneOrder = await boundary.evaluate(path => {
+      const z = pane => Number(getComputedStyle(pane).zIndex);
+      return z(path.closest('.leaflet-pane')) < z(document.querySelector('.leaflet-overlay-pane')) &&
+        z(path.closest('.leaflet-pane')) < z(document.querySelector('.leaflet-signedRoutes-pane'));
+    });
+    expect(paneOrder).toBe(true);
+
+    await page.evaluate(() => window.testMap.setZoom(14.5));
+    await expect(boundary).toHaveCount(0);
+    await expect(keySample).toBeHidden();
+    await expect(page.locator('.leaflet-signedRoutes-pane path').first()).toBeAttached();
+
+    await page.evaluate(() => window.testMap.setZoom(14));
+    await expect(boundary).toBeAttached();
+    await expect(keySample).toBeVisible();
+  });
+
   test('renders sided lines and independent, initially selected amenities', async ({ page }) => {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -387,12 +413,14 @@ test.describe('bike map controls and overlays', () => {
 
   test('reports partial data and retains parking and search', async ({ page }) => {
     await page.route('**/data/bike-amenities.geojson', route => route.fulfill({ status: 404 }));
+    await page.route('**/data/guelph-boundary.geojson', route => route.fulfill({ status: 404 }));
     await page.route('https://photon.komoot.io/**', route => route.fulfill({
       headers: { 'Access-Control-Allow-Origin': '*' },
       json: { features: [{ geometry: { coordinates: [-80.25, 43.55] }, properties: { name: 'Library', city: 'Guelph' } }] }
     }));
     await page.goto(`/map/?${localView}`);
     await expect(page.locator('#map-status')).toContainText('Bike repair stations, drinking water, and washrooms unavailable.');
+    await expect(page.locator('#map-status')).toContainText('City boundary unavailable.');
     await expect(page.getByRole('button', { name: /Zoom to 2 bike parking/ })).toBeVisible();
     await expect(page.getByRole('search', { name: 'Map search' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Show my location' })).toBeVisible();
@@ -447,6 +475,7 @@ test('reopens offline and can enable an amenity hidden on the previous visit', a
     await expect(page.getByRole('button', { name: 'Show my location' })).toHaveCSS('width', '44px');
     await page.getByRole('checkbox', { name: 'Drinking water' }).check();
     await expect(page.locator('.bike-pin-drinking_water').first()).toBeAttached();
+    await expect(page.locator('.leaflet-cityBoundary-pane path')).toBeVisible();
     await expect(page.locator('.leaflet-overlay-pane path').first()).toBeAttached();
     await expect(page.locator('#map-status')).not.toContainText('Cycling infrastructure unavailable');
   } finally {

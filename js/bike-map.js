@@ -7,6 +7,7 @@
   const city = [[43.505, -80.300], [43.585, -80.185]];
   const minZoom = 11.5;
   const maxZoom = 19;
+  const overviewMaxZoom = 14;
   const $ = id => document.getElementById(id);
   const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   const map = L.map('map', {
@@ -54,6 +55,7 @@
     connection: { colour: '#d73027', width: 3, dash: '14 7' },
     route: { colour: '#c65e00', width: 4, dash: '4 24', casing: '#fff', cap: 'butt' }
   };
+  const boundaryPaint = { colour: '#0f766e', width: 2.5, dash: '8 6', opacity: 0.7 };
   // Font Awesome Free 7.3.1 solid icons (p, wrench, faucet-drip, restroom), CC BY 4.0, https://fontawesome.com/license/free
   const icons = {
     parking: 'M160 128C160 110.3 174.3 96 192 96L320 96C408.4 96 480 167.6 480 256C480 344.4 408.4 416 320 416L224 416L224 512C224 529.7 209.7 544 192 544C174.3 544 160 529.7 160 512L160 128zM224 352L320 352C373 352 416 309 416 256C416 203 373 160 320 160L224 160L224 352z',
@@ -76,7 +78,7 @@
   }
 
   function sample(style) {
-    const stroke = (colour, width) => `<path d="M6 8h42" stroke="${colour}" stroke-width="${width}" stroke-linecap="${style.cap || 'round'}"${style.dash ? ` stroke-dasharray="${style.dash}"` : ''}/>`;
+    const stroke = (colour, width) => `<path d="M6 8h42" stroke="${colour}" stroke-width="${width}" stroke-linecap="${style.cap || 'round'}"${style.dash ? ` stroke-dasharray="${style.dash}"` : ''}${style.opacity === undefined ? '' : ` stroke-opacity="${style.opacity}"`}/>`;
     return `<svg width="54" height="16" viewBox="0 0 54 16" aria-hidden="true">${style.casing ? stroke(style.casing, style.width + 2) : ''}${stroke(style.colour, style.width)}</svg>`;
   }
 
@@ -109,6 +111,8 @@
   keyItem('Unknown surface', sample(lines.unknown), surfaces);
   keyItem('Signed Bike Route', sample(lines.route));
   keyItem('Connection', sample(lines.connection));
+  const boundaryKey = keyItem('City boundary', sample(boundaryPaint));
+  boundaryKey.hidden = true;
   $('key-amenities').open = !narrowKey;
   function keyLayer(kind, label, layer, checked = true) {
     const isParking = kind === 'parking';
@@ -334,7 +338,7 @@
 
   const clusterPane = map.createPane('bikeParkingClusters');
   function updateOverviewMarkers() {
-    const overview = map.getZoom() <= 14;
+    const overview = map.getZoom() <= overviewMaxZoom;
     clusterPane.style.zIndex = overview ? 610 : 600;
     map.getContainer().classList.toggle('bike-overview', overview);
   }
@@ -435,6 +439,25 @@
       status(file, `${label} unavailable.`);
     }
   }
+  load('guelph-boundary', 'City boundary', features => {
+    map.createPane('cityBoundary').style.zIndex = 390;
+    const boundary = L.geoJSON(features, {
+      pane: 'cityBoundary',
+      interactive: false,
+      style: {
+        color: boundaryPaint.colour, weight: boundaryPaint.width, dashArray: boundaryPaint.dash,
+        opacity: boundaryPaint.opacity, fill: false
+      }
+    });
+    function updateBoundary() {
+      const show = map.getZoom() <= overviewMaxZoom;
+      if (show) boundary.addTo(map);
+      else boundary.remove();
+      boundaryKey.hidden = !show;
+    }
+    map.on('zoomend', updateBoundary);
+    updateBoundary();
+  });
   load('bike-infrastructure', 'Cycling infrastructure', drawLines);
   load('bike-signed-routes', 'Signed bike routes', features => drawLines(features, true));
   load('bike-parking', 'Bike parking', features => parking.addLayers(features

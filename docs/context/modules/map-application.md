@@ -25,7 +25,7 @@ sourcePaths:
   - "tests/parking-route.spec.js"
   - "tests/visitor-count.spec.js"
   - "tests/fixtures/basemap-cache.html"
-lastRefreshedCommit: 3730c118a27932cff0adaacbe9d73eccacea3350
+lastRefreshedCommit: 5bc0c15b9bbc167f426ea236ebdf4bc29965dab9
 confidence: high
 confidenceReason: "Checked the map entry points, shared controls, and offline asset URLs against source and browser tests."
 ---
@@ -68,6 +68,7 @@ The globs cover the standalone entry point and its `/parking/` alias, first-part
 - Both parking addresses point to `https://guelph.bike/parking/` in the canonical link, `og:url`, and the `WebApplication` and `Dataset` JSON-LD. The sitemap omits the duplicate `/` and the `/embed.html` redirect.
 - The cycling map filters cycling and amenity styles out of the shared basemap, draws them from its published GeoJSON, and ignores parking-specific URL options. Amenity toggles change only their own Leaflet layer; they do not change the URL or whether the data is fetched.
 - The map reads `/data/bike-parking.geojson`, `/data/guelph-boundary.geojson`, and, when enabled, `/data/cycle-routes.geojson`. Parking features become markers and popup content; the legend and clusters summarize visible parking.
+- The cycling map reuses the same cached Guelph boundary. At zoom 14 and below, it draws the dashed outline beneath cycling routes and shows a matching swatch in the Map key.
 - The manifest's `id` is `/`, preserving the identity previously derived from its root `start_url` (`./`); beta resolves that ID on its own origin.
 - Parking with `access=private` or `access=no` is omitted from markers and totals. Unknown capacity is not included in summed spaces.
 - URL parameters (`embed`, `lat`/`lng`/`zoom`, `types`, `covered`, `cluster`, `legend`, `basemap`, `routes`, `search`) configure the initial view, filters, legend, basemap, route overlay, search, and compact embed layout. A `#zoom/lat/lng` hash also sets the view, and outside embeds it is kept updated on `moveend`.
