@@ -10,6 +10,7 @@ sourcePaths:
   - "js/bike-map.js"
   - "js/map-controls.js"
   - "js/map-boundary.js"
+  - "js/map-switcher.js"
   - "css/map.css"
   - "css/bike-map.css"
   - "css/map-controls.css"
@@ -23,10 +24,12 @@ sourcePaths:
   - "tests/map-title.spec.js"
   - "tests/map-markers.spec.js"
   - "tests/bike-map.spec.js"
+  - "tests/map-switcher.spec.js"
   - "tests/parking-route.spec.js"
   - "tests/visitor-count.spec.js"
   - "tests/fixtures/basemap-cache.html"
-lastRefreshedCommit: 2581bb176f3d60d73e035d8b4f935512bb4e9e70
+  - "docs/bike-map-spec.md"
+lastRefreshedCommit: 9985b7c0623660f95aeda2391083f2125bb8bedf
 confidence: high
 confidenceReason: "Checked the map entry points, shared controls, and offline asset URLs against source and browser tests."
 ---
@@ -48,6 +51,7 @@ The globs cover the standalone entry point and its `/parking/` alias, first-part
 - [index.html](../../../index.html): Loads vendored browser libraries, then the basemap, style, parking types, shared controls, and parking map scripts in dependency order. Site asset, data, and navigation URLs are root-relative (`/js/...`, `/data/...`, `/embed/parking/`).
 - [parking/index.html](../../../parking/index.html): A git symlink to `../index.html`, so the full map also loads at `/parking/`.
 - [map/index.html](../../../map/index.html): Canonical cycling map page; [bike-map.js](../../../js/bike-map.js) renders its overlays, keyboard controls, and offline status. [bike-map.spec.js](../../../tests/bike-map.spec.js) covers the new route.
+- [map-switcher.js](../../../js/map-switcher.js): Updates the shared `/map/` and `/parking/` links with the current Leaflet view. [map-switcher.spec.js](../../../tests/map-switcher.spec.js) covers view transfer, frame exclusion, and responsive placement.
 - [map.js](../../../js/map.js): Reads URL options and GeoJSON, creates Leaflet layers and controls, counts visits, and exposes the interactive map behaviour.
 - [map-controls.js](../../../js/map-controls.js) and [map-controls.css](../../../css/map-controls.css): Share the bottom-right zoom, location, and fullscreen controls and their dark icons and 44px targets. Parking's layer selector uses the same styling and is not shown on the cycling map. `MapBasics` also holds both maps' city bounds, zoom range and step, OpenStreetMap attribution, street-map layer, and screen-reader-labelled marker icon.
 - [types.js](../../../js/types.js): Defines `window.BIKE_PARKING_TYPES`, including raw OSM type resolution and marker glyphs.
@@ -69,6 +73,7 @@ The globs cover the standalone entry point and its `/parking/` alias, first-part
 - Both parking addresses point to `https://guelph.bike/parking/` in the canonical link, `og:url`, and the `WebApplication` and `Dataset` JSON-LD. The sitemap omits the duplicate `/` and the `/embed.html` redirect.
 - The cycling map filters cycling and amenity styles out of the shared basemap, draws them from its published GeoJSON, and ignores parking-specific URL options. Amenity toggles change only their own Leaflet layer; they do not change the URL or whether the data is fetched.
 - The map reads `/data/bike-parking.geojson`, `/data/guelph-boundary.geojson`, and, when enabled, `/data/cycle-routes.geojson`. Parking features become markers and popup content; the legend and clusters summarize visible parking.
+- The standalone Maps switcher transfers zoom and centre in the destination URL hash, drops map-specific query options, and is hidden in frames regardless of `embed=0`.
 - [map-boundary.js](../../../js/map-boundary.js) draws the same cached, dashed Guelph outline beneath cycling overlays on both maps at zoom 14 and below. The cycling Map key follows the zoom cutoff, and the parking layer selector preserves the user's choice when its checkbox is disabled above the cutoff.
 - The manifest's `id` is `/`, preserving the identity previously derived from its root `start_url` (`./`); beta resolves that ID on its own origin.
 - Parking with `access=private` or `access=no` is omitted from markers and totals. Unknown capacity is not included in summed spaces.
@@ -90,6 +95,7 @@ The globs cover the standalone entry point and its `/parking/` alias, first-part
 
 - Browser scripts communicate through globals, so the script order in `index.html` is significant. [Production builds](deployment.md) minify each script separately and keep its URL. The About dialog test checks the stamped version when the release test sets `PARKING_TEST_RELEASE`.
 - Because the page is also served from `/parking/`, every URL in `index.html`, `map.js`, `basemap.js`, and `style.js` must stay root-relative or origin-based; relative paths would resolve under `/parking/`. The service worker registers as `/sw.js`.
+- The switcher links target only `/map/` and `/parking/`; `map.js` and `bike-map.js` bind it after map initialization and update both links on `moveend`.
 - `index.html` loads `map.css`, `basemap.js`, `style.js`, and `map.js` with a `?root-paths=1` query so an older service worker cannot serve its cached page-relative copies (per the comment in `sw.js`, which precaches the same URLs); `parking-route.spec.js` tests this.
 - `parking/index.html` is a symlink in git; the site build replaces it with a regular copy for static hosts (seen in `scripts/build-site.sh`).
 - The standalone app automatically saves the basemap unless embedded or the browser requests data saving. Embedded maps stream it instead.

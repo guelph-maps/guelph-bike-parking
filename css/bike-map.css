@@ -36,10 +36,7 @@ button[aria-disabled="true"] { color: #536568; cursor: default; }
 input[type="search"] { padding-inline: .5rem; width: min(12rem, 100%); min-width: 0; }
 summary { cursor: pointer; padding: .55rem .4rem; }
 .bike-search {
-  position: absolute;
-  z-index: 1000;
-  inset-block-start: calc(10px + env(safe-area-inset-top, 0px));
-  inset-inline-start: calc(10px + env(safe-area-inset-left, 0px));
+  position: relative;
   width: 280px;
   max-width: calc(100vw - 20px);
 }
@@ -106,12 +103,23 @@ summary { cursor: pointer; padding: .55rem .4rem; }
 }
 .bike-results button:hover { background: #f1f5f9; }
 .bike-map-view { position: relative; display: grid; min-height: 0; container-type: size; }
-.bike-map-tools { display: contents; }
+.bike-map-tools {
+  position: absolute;
+  z-index: 700;
+  inset: calc(10px + env(safe-area-inset-top, 0px)) calc(10px + env(safe-area-inset-right, 0px)) auto calc(10px + env(safe-area-inset-left, 0px));
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  pointer-events: none;
+}
+.bike-map-tool-start { display: flex; align-items: start; gap: 8px; }
+.bike-map-tool-start > * { pointer-events: auto; }
+.bike-map-tools > #map-key { pointer-events: auto; }
 #map-key {
   position: absolute;
   z-index: 700;
-  inset-block-start: calc(10px + env(safe-area-inset-top, 0px));
-  inset-inline-end: calc(10px + env(safe-area-inset-right, 0px));
+  inset-block-start: 0;
+  inset-inline-end: 0;
   width: 270px;
   max-width: calc(100% - 20px);
   overflow: hidden;
@@ -255,17 +263,16 @@ summary { cursor: pointer; padding: .55rem .4rem; }
 }
 @media (max-width: 580px) {
   .bike-map-tools {
-    position: absolute;
-    z-index: 700;
-    inset: calc(10px + env(safe-area-inset-top, 0px)) calc(10px + env(safe-area-inset-right, 0px)) auto calc(10px + env(safe-area-inset-left, 0px));
     display: grid;
     justify-items: end;
-    gap: 8px;
     pointer-events: none;
   }
+  .bike-map-tool-start { display: grid; justify-items: end; gap: 8px; width: 100%; }
   .bike-search:not(:has(form:not([hidden]))) { display: none; }
   .bike-search, #map-key { position: relative; inset: auto; max-width: 100%; pointer-events: auto; }
-  .bike-search { width: 100%; }
+  .bike-map-tool-start, .bike-search { width: 100%; }
+  .bike-map-switcher { justify-self: end; }
+  .bike-map-switcher a { flex: 1; }
   .bike-search form { flex-wrap: wrap; height: auto; gap: 0 8px; }
   .bike-search input { height: 44px; }
   .bike-results { position: static; flex: 0 0 100%; max-height: 22dvh; box-shadow: none; }
@@ -288,9 +295,17 @@ summary { cursor: pointer; padding: .55rem .4rem; }
 @media (max-height: 500px) and (min-width: 600px) {
   .bike-map-view { --bike-wide-key-width: 490px; }
   .bike-map-view:has(.bike-search form:not([hidden])) { --bike-wide-key-width: min(490px, calc(100cqw - 250px)); }
-  .bike-map-tools:has(#map-key[open]:not([hidden])) .bike-search {
+  .bike-map-tool-start {
+    display: grid;
+    justify-items: start;
+    gap: 8px;
+  }
+  .bike-map-tools:has(#map-key[open]:not([hidden])) .bike-map-tool-start {
     width: min(280px, calc(100cqw - var(--bike-wide-key-width) - 30px));
   }
+  .bike-map-switcher { width: 100%; }
+  .bike-map-switcher a { flex: 1; padding-inline: 6px; }
+  .bike-map-tools:has(#map-key[open]:not([hidden])) .bike-search { width: 100%; }
   #map-key[open] { width: var(--bike-wide-key-width); }
   .bike-key-body { max-height: max(28px, calc(100cqh - 110px)); }
   .bike-key-content { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }

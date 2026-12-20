@@ -337,6 +337,10 @@ test.describe('bike map controls and overlays', () => {
     await page.goto(`/map/?${localView}&search=0`);
     await expect(page.getByRole('checkbox', { name: 'Drinking water' })).toBeHidden();
     await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'Bike map' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'Bike parking' })).toBeFocused();
+    await page.keyboard.press('Tab');
     const summary = page.getByText('Map key', { exact: true });
     await expect(summary).toBeFocused();
     await page.keyboard.press('Enter');

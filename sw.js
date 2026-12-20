@@ -28,6 +28,7 @@ var APP_FILES = [
   'css/map-controls.css',
   'js/map-controls.js',
   'js/map-boundary.js',
+  'js/map-switcher.js',
   'css/bike-map.css',
   'js/bike-map.js',
   'css/map.css?root-paths=1',
