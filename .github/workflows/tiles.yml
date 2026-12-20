@@ -32,7 +32,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 25
       - name: Get the last tile file, to compare with
         run: |
           scripts/get-tiles.sh
@@ -43,8 +43,8 @@ jobs:
           PLANETILER_JAVA_OPTS: -Xmx6g
         run: |
           mkdir -p build
-          curl -sSfL -o build/planetiler.jar https://github.com/onthegomap/planetiler/releases/download/v0.10.2/planetiler.jar
-          echo "f310bd0413e2e4512b27f4046d418664e8e1d3bf31603c2a70e23de06c167e4d  build/planetiler.jar" | sha256sum -c -
+          curl -sSfL -o build/planetiler.jar https://github.com/onthegomap/planetiler/releases/download/v0.11.2/planetiler.jar
+          echo "ef972d7ce4688c182fe05399dbebc877cb23ea38467f91454f61c9d95fb32248  build/planetiler.jar" | sha256sum -c -
           curl -sSfL -o build/ontario.osm.pbf https://download.geofabrik.de/north-america/canada/ontario-latest.osm.pbf
           node scripts/build-tiles.mjs build/ontario.osm.pbf
       # Each build has a new file name (it carries the OSM date), so compare the tiles.

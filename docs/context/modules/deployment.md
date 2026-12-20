@@ -50,7 +50,7 @@ The module covers the GitHub Pages deployment workflows, the beta/production rel
 - [get-live-tiles.sh](../../../scripts/get-live-tiles.sh): Downloads the PMTiles file a site serves now, so the deploy keeps it beside the new one for pages still streaming it; failures only warn.
 - [mark-beta.mjs](../../../scripts/mark-beta.mjs): Adds "(Beta)" and `noindex` to the root, legacy redirect, parking, embed, and About pages when present; drops canonical links, `robots.txt`, and `sitemap.xml`; renames the installed app; and writes a `beta.guelph.bike` `CNAME`.
 - [publish-beta.sh](../../../scripts/publish-beta.sh): Checks the built site has `tiles/tiles.json`, rejects a missing or unencrypted deploy key, loads the key into `ssh-agent`, force-pushes a fresh single-commit repository to `Coehill/guelph-bike-parking-beta`, and waits for beta.guelph.bike to serve the app's title. Both beta paths use it.
-- [webkit-tests.yml](../../../.github/workflows/webkit-tests.yml), [firefox-tests.yml](../../../.github/workflows/firefox-tests.yml), and [chromium-tests.yml](../../../.github/workflows/chromium-tests.yml): Run the same Playwright suite per browser in the Playwright container on `main` pushes, pull requests, and manual dispatch. The WebKit workflow also runs the tile tests in a separate Java 21 job with Planetiler 0.10.2. Firefox runs headed under Xvfb for WebGL.
+- [webkit-tests.yml](../../../.github/workflows/webkit-tests.yml), [firefox-tests.yml](../../../.github/workflows/firefox-tests.yml), and [chromium-tests.yml](../../../.github/workflows/chromium-tests.yml): Run the same Playwright suite per browser in the Playwright container on `main` pushes, pull requests, and manual dispatch. The WebKit workflow also runs the tile tests in a separate Java 25 job with Planetiler 0.11.2. Firefox runs headed under Xvfb for WebGL.
 - The Chromium workflow also runs `npm run test:data` to verify GeoJSON transformation, refresh failure handling, and the refresh summary.
 - [static-server.js](../../../tests/static-server.js) and [playwright.config.js](../../../playwright.config.js): The tests' static server listens on `127.0.0.1:4173`, serves `index.html` for paths ending in `/` (so `/parking/` works through the symlink), and answers only `GET` and `HEAD`.
 - [DATA_FORMAT](../../../DATA_FORMAT): App compatibility contract used by the deployment preflight.
@@ -59,7 +59,7 @@ The module covers the GitHub Pages deployment workflows, the beta/production rel
 ## Dependencies
 
 - Internal: [Parking data](../modules/parking-data.md), [Basemap tiles](../modules/basemap-tiles.md), [Offline support](../modules/offline-support.md), and the [Map application](../modules/map-application.md) are all part of the release pipeline.
-- External dependencies include GitHub Actions, GitHub Pages, GitHub Releases, Node.js 22, Terser, Playwright, Java 21, Planetiler, and the published PMTiles asset.
+- External dependencies include GitHub Actions, GitHub Pages, GitHub Releases, Node.js 22, Terser, Playwright, Java 25, Planetiler, and the published PMTiles asset.
 - Dependents: The pipeline publishes the [Map application](../modules/map-application.md) and the packaged site to both beta and production hosts.
 
 ## Data flow / important invariants
