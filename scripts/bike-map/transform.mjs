@@ -171,7 +171,9 @@ export function buildBikeMap(json, boundaryGeometry) {
     }
     const memberships = routeMembers.get(way.id) ?? [];
     const local = tags.lcn === 'yes' && !unsigned(tags);
-    if (memberships.length || local) signed.push(feature(osm, geometry, {
+    // A bike path already shows the way, so the route line would only clutter it.
+    const bikePath = lines.some((line) => line.properties.category === 'bike-path');
+    if (!bikePath && (memberships.length || local)) signed.push(feature(osm, geometry, {
       osm,
       ...(local && { local: true, ...(tags.name && { name: tags.name }), ...(tags.ref && { ref: tags.ref }) }),
       routes: memberships.sort((a, b) => textOrder(a.osm, b.osm)),

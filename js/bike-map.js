@@ -49,8 +49,8 @@
     'painted-lane': { colour: '#377eb8', width: 2.5 },
     paved: { colour: '#347a37', width: 3 },
     unpaved: { colour: '#347a37', width: 3, dash: '1 5' },
-    connection: { colour: '#d73027', width: 3, dash: '14 7' },
-    route: { colour: '#c65e00', width: 4, dash: '4 24', casing: '#fff', cap: 'butt' }
+    connection: { colour: '#d73027', width: 2, dash: '6 6' },
+    route: { colour: '#c65e00', width: 5, dash: '0 18', casing: '#fff' }
   };
   // Font Awesome Free 7.3.1 solid icons (p, wrench, faucet-drip, restroom), CC BY 4.0, https://fontawesome.com/license/free
   const icons = {

@@ -26,7 +26,7 @@ const node = (id, amenity, tags = {}) => ({ type: 'node', id, tags: { amenity, .
 const response = (...elements) => ({
   osm3s: { timestamp_osm_base: '2026-12-19T06:01:00Z' },
   elements: [
-    way(1, { highway: 'cycleway', lcn: 'yes' }),
+    way(1, { highway: 'footway', bicycle: 'yes', lcn: 'yes', surface: 'asphalt' }),
     node(1, 'bicycle_repair_station'), node(2, 'drinking_water'), node(3, 'toilets'),
     ...elements,
   ],
@@ -106,7 +106,9 @@ test('keeps eligible connections and paths once, and classifies route members fr
     way(6, { highway: 'footway', bicycle: 'yes' }),
     way(7, { highway: 'residential', lcn: 'yes', signed: 'no' }),
     way(8, { highway: 'residential' }),
-    route(10, [3, 4, 5, 6, 6], { name: 'Route A', ref: 'A', surface: 'asphalt' }),
+    way(13, { highway: 'cycleway', lcn: 'yes' }),
+    way(14, { highway: 'residential', 'cycleway:right': 'track' }),
+    route(10, [3, 4, 5, 6, 6, 13, 14], { name: 'Route A', ref: 'A', surface: 'asphalt' }),
     route(11, [6], { route: 'mtb', name: 'Route B' }),
     route(12, [8], { signed: 'no' }),
   );
@@ -125,7 +127,8 @@ test('keeps eligible connections and paths once, and classifies route members fr
     { osm: 'relation/10', network: 'lcn', name: 'Route A', ref: 'A' },
     { osm: 'relation/11', network: 'lcn', name: 'Route B' },
   ]]);
-  for (const id of [4, 7, 8]) assert.deepEqual(byWay(signed, id), []);
+  for (const id of [4, 7, 8, 13, 14]) assert.deepEqual(byWay(signed, id), []);
+  assert.deepEqual([13, 14].map((id) => typeOf(id)), [[['bike-path', 'unknown']], [['bike-path', 'unknown']]]);
   assert.deepEqual(buildBikeMap({ ...data, elements: [...data.elements].reverse() }, boundary).layers, layers);
 });
 

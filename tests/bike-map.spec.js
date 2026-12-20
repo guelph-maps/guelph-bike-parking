@@ -132,7 +132,7 @@ test.describe('bike map controls and overlays', () => {
     expect(strokes.find(([colour]) => colour === '#377eb8')[2]).toBeLessThan(43.545);
     const trailDashes = strokes.filter(([colour]) => colour === '#347a37').map(([, dash]) => dash);
     expect(trailDashes.sort()).toEqual(['', '1 5', '1 5']);
-    expect(strokes.map(([, dash]) => dash)).toEqual(expect.arrayContaining(['14 7', '4 24']));
+    expect(strokes.map(([, dash]) => dash)).toEqual(expect.arrayContaining(['6 6', '0 18']));
     expect(errors).toEqual([]);
   });
 
