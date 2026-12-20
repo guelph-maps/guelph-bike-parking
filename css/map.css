@@ -41,9 +41,10 @@ html, body {
   gap: 8px;
   align-items: start;
   width: max-content;
-  max-width: calc(100vw - 20px);
+  max-width: calc(100vw - 20px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  margin: 10px 0 0 10px;
 }
-.bp-title-position > .bp-title { grid-column: 1 / -1; margin: 0; }
+.bp-title-position > .bp-title { grid-column: 1 / -1; justify-self: start; margin: 0; }
 .bp-title-position > .leaflet-control { float: none; clear: none; margin: 0; }
 .bp-title-position > .map-switcher { grid-column: 1; pointer-events: auto; }
 .bp-title-position > .bp-search { grid-column: 2; max-width: 100%; }
@@ -466,10 +467,11 @@ html, body {
   .leaflet-control-attribution { font-size: 10px; }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 640px), (max-height: 500px) and (min-width: 600px) {
   .bp-title-position {
     grid-template-columns: minmax(0, 1fr);
-    width: min(280px, calc(100vw - 20px));
+    width: min(280px, calc(100vw - 20px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+    max-width: 100%;
   }
   .bp-title-position > .bp-title,
   .bp-title-position > .map-switcher,
@@ -477,6 +479,16 @@ html, body {
   .bp-title-position > .map-switcher { width: 100%; }
   .bp-title-position > .map-switcher a { flex: 1; }
   .bp-title-position > .bp-search { width: 100%; }
+}
+
+@media (max-width: 640px) {
+  html:not(.bp-embed) main:has(.bp-legend.is-open) .bp-title-position {
+    z-index: auto;
+  }
+  html:not(.bp-embed) main:has(.bp-legend.is-open) .bp-title-position > .map-switcher {
+    position: relative;
+    z-index: 1001;
+  }
 }
 
 @media (max-height: 500px) and (min-width: 600px) {

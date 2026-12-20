@@ -267,11 +267,17 @@ summary { cursor: pointer; padding: .55rem .4rem; }
     justify-items: end;
     pointer-events: none;
   }
-  .bike-map-tool-start { display: grid; justify-items: end; gap: 8px; width: 100%; }
+  .bike-map-tool-start {
+    display: grid;
+    justify-self: start;
+    justify-items: start;
+    gap: 8px;
+    width: min(280px, 100%);
+  }
   .bike-search:not(:has(form:not([hidden]))) { display: none; }
   .bike-search, #map-key { position: relative; inset: auto; max-width: 100%; pointer-events: auto; }
-  .bike-map-tool-start, .bike-search { width: 100%; }
-  .bike-map-switcher { justify-self: end; }
+  .bike-search { width: 100%; }
+  .bike-map-tool-start > .bike-map-switcher { justify-self: stretch; width: 100%; }
   .bike-map-switcher a { flex: 1; }
   .bike-search form { flex-wrap: wrap; height: auto; gap: 0 8px; }
   .bike-search input { height: 44px; }
@@ -304,7 +310,7 @@ summary { cursor: pointer; padding: .55rem .4rem; }
     width: min(280px, calc(100cqw - var(--bike-wide-key-width) - 30px));
   }
   .bike-map-switcher { width: 100%; }
-  .bike-map-switcher a { flex: 1; padding-inline: 6px; }
+  .bike-map-switcher a { flex: 1; }
   .bike-map-tools:has(#map-key[open]:not([hidden])) .bike-search { width: 100%; }
   #map-key[open] { width: var(--bike-wide-key-width); }
   .bike-key-body { max-height: max(28px, calc(100cqh - 110px)); }

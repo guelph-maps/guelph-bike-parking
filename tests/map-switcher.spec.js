@@ -12,6 +12,11 @@ async function exposeMap(page) {
   });
 }
 
+function boxesOverlap(a, b) {
+  return a.x < b.x + b.width && a.x + a.width > b.x &&
+    a.y < b.y + b.height && a.y + a.height > b.y;
+}
+
 test('switches from the bike map to parking with its initial view and no map options', async ({ page }) => {
   await exposeMap(page);
   await page.goto('/map/?lat=43.54321&lng=-80.24678&zoom=17&repair=0&water=0&legend=closed&search=0');
@@ -99,6 +104,23 @@ for (const [path, searchSelector] of [
     const navBox = await nav.boundingBox();
     const searchBox = await search.boundingBox();
     expect(navBox.y + navBox.height).toBeLessThanOrEqual(searchBox.y);
+    expect(Math.abs(navBox.x - searchBox.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(navBox.width - searchBox.width)).toBeLessThanOrEqual(1);
+    if (path.startsWith('/parking/')) {
+      const titleBox = await page.locator('#bp-title').boundingBox();
+      expect(Math.abs(navBox.x - titleBox.x)).toBeLessThanOrEqual(1);
+    }
+    const key = page.locator(path.startsWith('/map/') ? '#map-key' : '.bp-legend');
+    if (path.startsWith('/map/')) {
+      expect(boxesOverlap(navBox, await key.boundingBox())).toBe(false);
+    } else {
+      for (const link of await nav.locator('a').all()) {
+        expect(await link.evaluate(el => {
+          const rect = el.getBoundingClientRect();
+          return el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+        })).toBe(true);
+      }
+    }
     for (const link of await nav.locator('a').all()) await expect(link).toHaveCSS('min-height', '44px');
     await expect(page.locator('.leaflet-control-zoom-in')).toBeInViewport();
     await expect(page.locator('.leaflet-control-attribution')).toBeInViewport();
@@ -107,16 +129,32 @@ for (const [path, searchSelector] of [
 
 for (const path of ['/map/?legend=open', '/parking/?legend=open']) {
   test(`keeps the Maps switcher, zoom controls, and attribution visible on short screens at ${path}`, async ({ page }) => {
-    await page.setViewportSize({ width: 800, height: 450 });
+    await page.setViewportSize({ width: 844, height: 390 });
     await page.goto(path);
     const nav = page.getByRole('navigation', { name: 'Maps' });
     await expect(nav).toBeInViewport();
     await expect(page.locator('.leaflet-control-zoom-in')).toBeInViewport();
     await expect(page.locator('.leaflet-control-attribution')).toBeInViewport();
+    const navBox = await nav.boundingBox();
     if (path.startsWith('/map/')) {
-      const navBox = await nav.boundingBox();
       const keyBox = await page.locator('#map-key').boundingBox();
       expect(navBox.x + navBox.width).toBeLessThanOrEqual(keyBox.x);
+    } else {
+      const searchBox = await page.locator('.bp-search form').boundingBox();
+      const keyBox = await page.locator('.bp-legend').boundingBox();
+      expect(navBox.x + navBox.width).toBeLessThanOrEqual(keyBox.x);
+      expect(searchBox.x + searchBox.width).toBeLessThanOrEqual(keyBox.x);
     }
+  });
+}
+
+for (const path of ['/map/', '/parking/']) {
+  test(`shows the high-contrast focus ring on the active Maps link at ${path}`, async ({ page }) => {
+    await page.goto(path);
+    await page.keyboard.press('Tab');
+    const activeLink = page.locator('#map-switcher a[aria-current="page"]');
+    await activeLink.focus();
+    await expect(activeLink).toHaveCSS('outline-color', 'rgb(255, 255, 255)');
+    expect(await activeLink.evaluate(link => getComputedStyle(link).boxShadow)).toContain('rgb(18, 78, 121)');
   });
 }
