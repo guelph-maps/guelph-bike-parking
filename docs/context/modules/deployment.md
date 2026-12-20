@@ -6,6 +6,7 @@ sourcePaths:
   - ".github/workflows/webkit-tests.yml"
   - ".github/workflows/firefox-tests.yml"
   - ".github/workflows/chromium-tests.yml"
+  - ".github/dependabot.yml"
   - "scripts/build-site.sh"
   - "scripts/minify-js.mjs"
   - "scripts/delta-summary.mjs"
@@ -23,7 +24,7 @@ sourcePaths:
   - "tests/old-drafts.spec.js"
   - "tests/production-build.mjs"
   - "tests/static-server.js"
-lastRefreshedCommit: c732f3215b87762b829ec307efdcb1a35aa0ecb4
+lastRefreshedCommit: 4bf74432330f45fe3fde9f459885cdfac48ffab9
 confidence: high
 confidenceReason: "Reviewed the deploy, tile and browser workflows and ran both development and minified release builds with Playwright."
 ---
@@ -50,7 +51,8 @@ The module covers the GitHub Pages deployment workflows, the beta/production rel
 - [get-live-tiles.sh](../../../scripts/get-live-tiles.sh): Downloads the PMTiles file a site serves now, so the deploy keeps it beside the new one for pages still streaming it; failures only warn.
 - [mark-beta.mjs](../../../scripts/mark-beta.mjs): Adds "(Beta)" and `noindex` to the root, legacy redirect, parking, embed, and About pages when present; drops canonical links, `robots.txt`, and `sitemap.xml`; renames the installed app; and writes a `beta.guelph.bike` `CNAME`.
 - [publish-beta.sh](../../../scripts/publish-beta.sh): Checks the built site has `tiles/tiles.json`, rejects a missing or unencrypted deploy key, loads the key into `ssh-agent`, force-pushes a fresh single-commit repository to `Coehill/guelph-bike-parking-beta`, and waits for beta.guelph.bike to serve the app's title. Both beta paths use it.
-- [webkit-tests.yml](../../../.github/workflows/webkit-tests.yml), [firefox-tests.yml](../../../.github/workflows/firefox-tests.yml), and [chromium-tests.yml](../../../.github/workflows/chromium-tests.yml): Run the same Playwright suite per browser in the Playwright container on `main` pushes, pull requests, and manual dispatch. The WebKit workflow also runs the tile tests in a separate Java 21 job with Planetiler 0.10.2. Firefox runs headed under Xvfb for WebGL.
+- [dependabot.yml](../../../.github/dependabot.yml): Checks the GitHub Actions ecosystem weekly. Workflow actions are pinned to full commit SHAs with release comments, so updates arrive as reviewable Dependabot pull requests rather than changing mutable tags implicitly.
+- [webkit-tests.yml](../../../.github/workflows/webkit-tests.yml), [firefox-tests.yml](../../../.github/workflows/firefox-tests.yml), and [chromium-tests.yml](../../../.github/workflows/chromium-tests.yml): Run the same Playwright suite per browser in the Playwright container on `main` pushes, pull requests, and manual dispatch. The WebKit workflow also runs the tile tests in a separate Java 25 job with Planetiler 0.11.2. Firefox runs headed under Xvfb for WebGL.
 - The Chromium workflow also runs `npm run test:data` to verify GeoJSON transformation, refresh failure handling, and the refresh summary.
 - [static-server.js](../../../tests/static-server.js) and [playwright.config.js](../../../playwright.config.js): The tests' static server listens on `127.0.0.1:4173`, serves `index.html` for paths ending in `/` (so `/parking/` works through the symlink), and answers only `GET` and `HEAD`.
 - [DATA_FORMAT](../../../DATA_FORMAT): App compatibility contract used by the deployment preflight.
@@ -59,7 +61,7 @@ The module covers the GitHub Pages deployment workflows, the beta/production rel
 ## Dependencies
 
 - Internal: [Parking data](../modules/parking-data.md), [Basemap tiles](../modules/basemap-tiles.md), [Offline support](../modules/offline-support.md), and the [Map application](../modules/map-application.md) are all part of the release pipeline.
-- External dependencies include GitHub Actions, GitHub Pages, GitHub Releases, Node.js 22, Terser, Playwright, Java 21, Planetiler, and the published PMTiles asset.
+- External dependencies include GitHub Actions, GitHub Pages, GitHub Releases, Node.js 22, Terser, Playwright, Java 25, Planetiler, and the published PMTiles asset.
 - Dependents: The pipeline publishes the [Map application](../modules/map-application.md) and the packaged site to both beta and production hosts.
 
 ## Data flow / important invariants
@@ -75,6 +77,7 @@ The module covers the GitHub Pages deployment workflows, the beta/production rel
 - `scripts/get-tiles.sh` chooses the most recently created matching release with a `guelph.pmtiles` asset. Production limits candidates to published data releases whose tags are at or before the selected tag, and refuses to deploy if none exists.
 - Weekly drafts pin the data tag to the build commit, so publishing releases out of order cannot change the parking data selected by later app releases.
 - The weekly data refresh opens or updates a PR rather than deploying directly; it closes that PR when committed and fetched data match.
+- Action updates preserve the immutable SHA pin and must pass the normal workflow checks before merge; the release version comment identifies the pinned upstream release for review.
 - Weekly tile builds are safe for phones because `js/basemap.js` replaces a saved base map once it is 30 days behind, when the site rolls back, or on Android Wi-Fi. Publish weekly drafts only after an app release newer than v0.1.1 is live; older apps re-download the entire archive on every file change.
 - Beta publish exits early when `tiles/tiles.json` is missing, when either deploy secret is missing, or when `BETA_DEPLOY_KEY` is unencrypted.
 - Beta runs share one `beta` concurrency group that cancels older runs; production's `pages` group never cancels a running release.

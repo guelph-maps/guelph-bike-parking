@@ -1,9 +1,11 @@
 version: 2
-# Zero disables routine version PRs. Security updates have a separate limit.
+# Zero disables routine npm version PRs. Security updates have a separate limit.
 updates:
   - package-ecosystem: npm
     directory: /
     open-pull-requests-limit: 0
+    cooldown:
+      default-days: 7
     schedule:
       interval: weekly
       day: monday
@@ -12,7 +14,9 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
-    open-pull-requests-limit: 0
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
     schedule:
       interval: weekly
       day: monday

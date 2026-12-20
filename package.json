@@ -11,7 +11,7 @@
     "test:tiles": "node scripts/test-tiles.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.0",
+    "@playwright/test": "1.66.0",
     "terser": "5.51.4"
   }
 }

@@ -33,7 +33,7 @@ The globs cover tile build, publish, and test scripts, the schema and its exampl
 ## Dependencies
 
 - Internal: The [Map application](../modules/map-application.md) reads the published metadata and PMTiles archive.
-- External: Node.js built-ins and Java 21+ with Planetiler; input data is a local OSM PBF extract.
+- External: Node.js built-ins and Java 25+ with Planetiler; input data is a local OSM PBF extract.
 - Dependents: [Deployment](../modules/deployment.md) builds or restores the archive and publishes it for the site.
 
 ## Data flow / important invariants
