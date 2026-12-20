@@ -96,7 +96,8 @@ for (const [path, searchSelector] of [
 
   test(`places the Maps switcher above search and keeps map controls visible on phones at ${path}`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(path);
+    const isParking = path.startsWith('/parking/');
+    await page.goto(isParking ? '/parking/?legend=closed' : path);
     const nav = page.getByRole('navigation', { name: 'Maps' });
     const search = page.locator(searchSelector);
     await expect(nav).toBeInViewport();
@@ -106,20 +107,17 @@ for (const [path, searchSelector] of [
     expect(navBox.y + navBox.height).toBeLessThanOrEqual(searchBox.y);
     expect(Math.abs(navBox.x - searchBox.x)).toBeLessThanOrEqual(1);
     expect(Math.abs(navBox.width - searchBox.width)).toBeLessThanOrEqual(1);
-    if (path.startsWith('/parking/')) {
+    if (isParking) {
       const titleBox = await page.locator('#bp-title').boundingBox();
       expect(Math.abs(navBox.x - titleBox.x)).toBeLessThanOrEqual(1);
-    }
-    const key = page.locator(path.startsWith('/map/') ? '#map-key' : '.bp-legend');
-    if (path.startsWith('/map/')) {
-      expect(boxesOverlap(navBox, await key.boundingBox())).toBe(false);
+      await page.locator('.bp-legend-toggle').click();
+      const key = page.locator('.bp-legend.is-open');
+      await expect(key).toBeVisible();
+      expect(boxesOverlap(await nav.boundingBox(), await key.boundingBox())).toBe(false);
+      await page.getByRole('checkbox', { name: 'Covered or indoor only' }).check();
+      await nav.getByRole('link', { name: 'Bike map' }).click({ trial: true });
     } else {
-      for (const link of await nav.locator('a').all()) {
-        expect(await link.evaluate(el => {
-          const rect = el.getBoundingClientRect();
-          return el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
-        })).toBe(true);
-      }
+      expect(boxesOverlap(navBox, await page.locator('#map-key').boundingBox())).toBe(false);
     }
     for (const link of await nav.locator('a').all()) await expect(link).toHaveCSS('min-height', '44px');
     await expect(page.locator('.leaflet-control-zoom-in')).toBeInViewport();

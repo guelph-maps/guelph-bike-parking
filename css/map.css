@@ -481,16 +481,6 @@ html, body {
   .bp-title-position > .bp-search { width: 100%; }
 }
 
-@media (max-width: 640px) {
-  html:not(.bp-embed) main:has(.bp-legend.is-open) .bp-title-position {
-    z-index: auto;
-  }
-  html:not(.bp-embed) main:has(.bp-legend.is-open) .bp-title-position > .map-switcher {
-    position: relative;
-    z-index: 1001;
-  }
-}
-
 @media (max-height: 500px) and (min-width: 600px) {
   .leaflet-bar.bp-legend.is-open { width: 490px; }
   .bp-legend-body { max-height: calc(100dvh - 110px); }
@@ -499,6 +489,16 @@ html, body {
   .leaflet-control-container:has(.bp-legend.is-open) .leaflet-bottom.leaflet-right > :not(.leaflet-control-attribution) {
     position: relative;
     right: 490px;
+  }
+}
+
+@media (max-width: 640px) and (min-height: 501px), (max-width: 599px) {
+  main:has(.bp-legend.is-open) .bp-title-position > .map-switcher {
+    position: fixed;
+    bottom: calc(30px + env(safe-area-inset-bottom, 0px));
+    left: calc(10px + env(safe-area-inset-left, 0px));
+    /* Leave room for the bottom-right map controls. */
+    width: min(280px, calc(100vw - 76px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
   }
 }
 
