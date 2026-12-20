@@ -167,6 +167,14 @@ At the same scale, bike paths, painted lanes, and trails lead: signed routes
 draw beneath them as smaller dots without their white ring. Above zoom 14,
 signed routes return to full-size ringed dots drawn over the infrastructure.
 
+Where lines cross, the higher-priority line draws on top: Bike Path/Shared
+Path, then Painted Bike Lane, then Trail, then Signed Bike Route, then
+Connection. Close up, signed-route dots still sit over the lane or trail they
+follow, since they mark the same street. Road-side lines that end at a
+crossing street stop where they meet that street's nearest line, rather than
+running through to its centreline. Lines that carry straight on, or turn a
+corner onto a single continuing way, are not shortened.
+
 Markers and clusters have accessible names. A parking marker opens a popup
 with **Rack type and
 details on the parking map**. The link centres `/parking/` on the marker at

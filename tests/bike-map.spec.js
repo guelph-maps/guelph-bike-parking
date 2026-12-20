@@ -158,6 +158,50 @@ test.describe('bike map controls and overlays', () => {
     expect(lngs).toEqual([-80.25, -80.248, -80.246, -80.244]);
   });
 
+  test('stops side lines short of a crossing street and draws higher-priority lines on top', async ({ page }) => {
+    const feature = (coordinates, properties) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates }, properties });
+    const crossing = [[-80.250, 43.545], [-80.246, 43.545], [-80.242, 43.545]];
+    const ending = [[-80.246, 43.544], [-80.246, 43.545]];
+    const bend = [[-80.250, 43.546], [-80.250, 43.545]];
+    await page.route('**/data/bike-infrastructure.geojson', route => route.fulfill({ json: {
+      type: 'FeatureCollection',
+      features: [
+        feature(ending, { osm: 'way/2', category: 'bike-path', side: 'left' }),
+        feature(crossing, { osm: 'way/1', category: 'painted-lane', side: 'left' }),
+        feature(crossing, { osm: 'way/1', category: 'painted-lane', side: 'right' }),
+        feature(bend, { osm: 'way/3', category: 'painted-lane', side: 'right' }),
+        feature([[-80.249, 43.544], [-80.249, 43.546]], { osm: 'way/4', category: 'trail', surface: 'paved' }),
+        feature([[-80.247, 43.544], [-80.247, 43.546]], { osm: 'way/5', category: 'connection' })
+      ]
+    } }));
+    await page.goto(`/map/?${localView}&legend=closed&search=0`);
+    await expect(page.locator('.leaflet-overlay-pane path')).toHaveCount(6);
+    const result = await page.evaluate(() => {
+      const map = window.testMap;
+      const lines = [];
+      map.eachLayer(layer => { if (layer instanceof L.Polyline && !(layer instanceof L.Polygon)) lines.push(layer); });
+      const ends = colour => lines.filter(layer => layer.options.color === colour && !layer.options.className)
+        .map(layer => layer.getLatLngs()).map(latlngs => [latlngs[0], latlngs.at(-1)].map(point => map.latLngToContainerPoint(point)));
+      const junction = map.latLngToContainerPoint([43.545, -80.246]);
+      const bendCorner = map.latLngToContainerPoint([43.545, -80.250]);
+      const order = [...document.querySelectorAll('.leaflet-overlay-pane path')].map(path => path.getAttribute('stroke'));
+      const z = pane => Number(getComputedStyle(map.getPane(pane)).zIndex);
+      return {
+        pathGap: ends('#984ea3')[0][1].y - junction.y,
+        laneEnds: ends('#377eb8').map(([start, end]) => [start.distanceTo(bendCorner), end.distanceTo(bendCorner)]),
+        order: [order.indexOf('#347a37'), order.indexOf('#377eb8'), order.lastIndexOf('#984ea3')],
+        connectionBelowRoutes: z('connections') < z('signedRoutes') && z('connections') < z('overlayPane')
+      };
+    });
+    // The path's cap (3px with casing) just meets the near lane (5px out, 1.25px half width).
+    expect(result.pathGap).toBeCloseTo(9.25, 0);
+    // The lane that only turns a corner onto another way keeps its end at the bend.
+    expect(Math.min(...result.laneEnds.flat())).toBeLessThan(6);
+    expect(result.order[0]).toBeLessThan(result.order[1]);
+    expect(result.order[1]).toBeLessThan(result.order[2]);
+    expect(result.connectionBelowRoutes).toBe(true);
+  });
+
   test('shows small bubble-free symbols and subdued routes at city zoom, and full markers close up', async ({ page }) => {
     await page.goto('/map/?lat=43.545&lng=-80.247&zoom=13&legend=open');
     const cluster = page.getByRole('button', { name: 'Zoom to 3 bike parking locations' });

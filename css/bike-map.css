@@ -226,6 +226,7 @@ summary { cursor: pointer; padding: .55rem .4rem; }
 /* Signed routes sit above the infrastructure close up, but beneath it, smaller
    and without their ring at city zoom, so paths, lanes, and trails lead. */
 .leaflet-signedRoutes-pane { z-index: 410; }
+.leaflet-connections-pane { z-index: 392; }
 .bike-overview .leaflet-signedRoutes-pane { z-index: 395; }
 .bike-overview .bike-route-casing { display: none; }
 .bike-overview .bike-route { stroke-width: 3px; stroke-dasharray: 0 12; }

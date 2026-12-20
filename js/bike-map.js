@@ -367,25 +367,90 @@
   });
 
   const offsets = [];
-  function shifted(coords, side) {
-    const distance = (side === 'left' ? -1 : 1) * (map.getZoom() >= 16 ? 5 : 3);
+  function shifted(coords, side, trim = []) {
+    const gap = map.getZoom() >= 16 ? 5 : 3;
+    const distance = (side === 'left' ? -1 : 1) * gap;
     const pixels = coords.map(c => map.project(L.GeoJSON.coordsToLatLng(c)));
     function normal(a, b) {
       const d = b.subtract(a);
       const length = Math.hypot(d.x, d.y);
       return length ? L.point(-d.y / length, d.x / length) : L.point(0, 0);
     }
-    return pixels.map((p, i) => {
+    let points = pixels.map((p, i) => {
       const before = i && normal(pixels[i - 1], p);
       const after = i < pixels.length - 1 && normal(p, pixels[i + 1]);
       const n = before && after ? before.add(after).divideBy(Math.max(0.5, 1 + before.x * after.x + before.y * after.y)) : before || after;
-      return map.unproject(n ? p.add(n.multiplyBy(distance)) : p);
+      return n ? p.add(n.multiplyBy(distance)) : p;
     });
+    // End where the round cap meets the crossing street's nearest line.
+    const cut = end => trim[end] ? (trim[end].sided ? gap : 0) + trim[end].reach : 0;
+    const length = points.slice(1).reduce((total, p, i) => total + p.distanceTo(points[i]), 0);
+    if (length > (cut(0) + cut(1)) * 2) {
+      if (cut(0)) points = shorten(points, cut(0));
+      if (cut(1)) points = shorten(points.reverse(), cut(1)).reverse();
+    }
+    return points.map(p => map.unproject(p));
+  }
+  function shorten(points, cut) {
+    for (let i = 1; i < points.length; i++) {
+      const step = points[i].distanceTo(points[i - 1]);
+      if (step > cut) return [points[i - 1].add(points[i].subtract(points[i - 1]).multiplyBy(cut / step)), ...points.slice(i)];
+      cut -= step;
+    }
+    return points;
   }
 
-  function line(coords, paint, side, pane) {
+  // Side lanes follow the street centreline, so a street that ends at a junction
+  // would run its side lines into the middle of the crossing street. Trim those
+  // ends unless the line carries straight on along another way.
+  function junctionEnds(segments) {
+    const key = point => point.join();
+    const vertices = new Map();
+    for (const segment of segments) {
+      segment.coords.forEach((point, index) => {
+        if (!vertices.has(key(point))) vertices.set(key(point), []);
+        vertices.get(key(point)).push({ segment, index });
+      });
+    }
+    const heading = (from, to) => {
+      const x = (to[0] - from[0]) * Math.cos(from[1] * Math.PI / 180);
+      const y = to[1] - from[1];
+      const length = Math.hypot(x, y) || 1;
+      return [x / length, y / length];
+    };
+    const parallel = (a, b) => Math.abs(a[0] * b[0] + a[1] * b[1]) > 0.8;
+    const half = ({ paint }) => (paint.width + (paint.casing ? 2 : 0)) / 2;
+    for (const segment of segments) {
+      if (!segment.side) continue;
+      const coords = segment.coords;
+      segment.trim = [0, coords.length - 1].map(end => {
+        const own = heading(coords[end], coords[end ? end - 1 : 1]);
+        let crossing = null;
+        let passesThrough = false;
+        const ways = new Set();
+        for (const { segment: other, index } of vertices.get(key(coords[end]))) {
+          if (other.way === segment.way) continue;
+          const last = other.coords.length - 1;
+          const along = heading(other.coords[index], other.coords[index < last ? index + 1 : index - 1]);
+          if (!parallel(own, along)) {
+            crossing = {
+              sided: Boolean(crossing?.sided || other.side),
+              reach: Math.max(crossing?.reach || 0, half(other) + half(segment))
+            };
+          } else if (index === 0 || index === last) return null;
+          if (index !== 0 && index !== last) passesThrough = true;
+          ways.add(other.way);
+        }
+        // A single way that only starts here carries the line on around a bend.
+        return passesThrough || ways.size > 1 ? crossing : null;
+      });
+    }
+    return segments;
+  }
+
+  function line(coords, paint, side, pane, trim) {
     const offset = side === 'left' || side === 'right';
-    const latlngs = offset ? shifted(coords, side) : coords.map(L.GeoJSON.coordsToLatLng);
+    const latlngs = offset ? shifted(coords, side, trim) : coords.map(L.GeoJSON.coordsToLatLng);
     const options = { pane, interactive: false, dashArray: paint.dash, color: paint.colour, weight: paint.width, lineCap: paint.cap || 'round', className: paint.className };
     const strokes = [];
     if (paint.casing) {
@@ -393,10 +458,11 @@
       strokes.push(L.polyline(latlngs, { ...options, color: paint.casing, weight: paint.width + 2, className }).addTo(map));
     }
     strokes.push(L.polyline(latlngs, options).addTo(map));
-    if (offset) offsets.push({ coords, side, strokes });
+    if (offset) offsets.push({ coords, side, trim, strokes });
   }
 
   map.createPane('signedRoutes');
+  map.createPane('connections');
   // Each OSM way is its own feature, and a dashed line restarts its pattern at
   // every start, so route dots bunch up where ways meet. Joining ways that share
   // an end keeps the dot spacing even through junctions.
@@ -436,15 +502,22 @@
       for (const coords of joinSegments(segments)) line(coords, lines.route, undefined, 'signedRoutes');
       return;
     }
-    for (const { geometry, properties: p } of features) {
-      const paint = p.category === 'trail' ? (lines[p.surface] || lines.unpaved) : lines[p.category];
-      const segments = geometry.type === 'LineString' ? [geometry.coordinates] : geometry.coordinates;
-      for (const coords of segments) line(coords, paint, p.side, 'overlayPane');
+    // Later lines draw on top: Bike Path/Shared Path, then painted lane, then trail.
+    const rank = { trail: 1, 'painted-lane': 2, 'bike-path': 3 };
+    const segments = features.flatMap(({ geometry, properties: p }) =>
+      (geometry.type === 'LineString' ? [geometry.coordinates] : geometry.coordinates)
+        .map(coords => ({
+          coords, side: p.side, way: p.osm, properties: p,
+          paint: p.category === 'trail' ? (lines[p.surface] || lines.unpaved) : lines[p.category]
+        })));
+    junctionEnds(segments).sort((a, b) => (rank[a.properties.category] || 0) - (rank[b.properties.category] || 0));
+    for (const { coords, side, trim, paint, properties: p } of segments) {
+      line(coords, paint, side, p.category === 'connection' ? 'connections' : 'overlayPane', trim);
     }
   }
   map.on('zoomend', () => {
-    for (const { coords, side, strokes } of offsets) {
-      const latlngs = shifted(coords, side);
+    for (const { coords, side, trim, strokes } of offsets) {
+      const latlngs = shifted(coords, side, trim);
       for (const stroke of strokes) stroke.setLatLngs(latlngs);
     }
   });
