@@ -48,8 +48,7 @@
     'bike-path': { colour: '#984ea3', width: 4, casing: '#fff' },
     'painted-lane': { colour: '#377eb8', width: 2.5 },
     paved: { colour: '#347a37', width: 3 },
-    unpaved: { colour: '#347a37', width: 3, dash: '8 5 1 5' },
-    unknown: { colour: '#347a37', width: 3, dash: '1 5' },
+    unpaved: { colour: '#347a37', width: 3, dash: '1 5' },
     connection: { colour: '#d73027', width: 3, dash: '14 7' },
     route: { colour: '#c65e00', width: 4, dash: '4 24', casing: '#fff', cap: 'butt' }
   };
@@ -105,7 +104,6 @@
   const surfaces = trails.querySelector('ul');
   keyItem('Paved', sample(lines.paved), surfaces);
   keyItem('Unpaved', sample(lines.unpaved), surfaces);
-  keyItem('Unknown surface', sample(lines.unknown), surfaces);
   keyItem('Signed Bike Route', sample(lines.route));
   keyItem('Connection', sample(lines.connection));
   const boundaryKey = keyItem('City boundary', sample(CityBoundary.paint));
@@ -398,7 +396,7 @@
   map.createPane('signedRoutes').style.zIndex = 410;
   function drawLines(features, routes = false) {
     for (const { geometry, properties: p } of features) {
-      const paint = routes ? lines.route : p.category === 'trail' ? (lines[p.surface] || lines.unknown) : lines[p.category];
+      const paint = routes ? lines.route : p.category === 'trail' ? (lines[p.surface] || lines.unpaved) : lines[p.category];
       const segments = geometry.type === 'LineString' ? [geometry.coordinates] : geometry.coordinates;
       for (const coords of segments) line(coords, paint, p.side, routes ? 'signedRoutes' : 'overlayPane');
     }

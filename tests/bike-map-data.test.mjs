@@ -110,15 +110,16 @@ test('keeps eligible connections and paths once, and classifies route members fr
     route(11, [6], { route: 'mtb', name: 'Route B' }),
     route(12, [8], { signed: 'no' }),
   );
-  const { layers } = buildBikeMap(data, boundary);
+  const { layers, unknownSurfaces } = buildBikeMap(data, boundary);
   const infra = layers['bike-infrastructure'], signed = layers['bike-signed-routes'];
   const typeOf = (id) => byWay(infra, id).map(({ properties: p }) => [p.category, p.surface]);
   assert.deepEqual(typeOf(358946147), [['connection', 'paved']]);
-  assert.deepEqual(typeOf(858762041), [['trail', 'unknown']]);
+  assert.deepEqual(typeOf(858762041), [['trail', 'unpaved']]);
   assert.deepEqual(typeOf(3), [['trail', 'unpaved']]);
   assert.deepEqual(byWay(infra, 3)[0].geometry.coordinates, [[0, 3], [10, 3]]);
   for (const id of [4, 5, 89385575]) assert.deepEqual(typeOf(id), []);
-  assert.deepEqual(typeOf(6), [['trail', 'unknown']]);
+  assert.deepEqual(typeOf(6), [['trail', 'unpaved']]);
+  assert.deepEqual(unknownSurfaces, [{ id: 6 }, { id: 858762041, surface: 'mystery' }]);
   assert.equal(byWay(signed, 5).length, 1);
   assert.deepEqual(byWay(signed, 6).map((f) => f.properties.routes), [[
     { osm: 'relation/10', network: 'lcn', name: 'Route A', ref: 'A' },
@@ -264,7 +265,10 @@ test('refresh CLI builds all overlays and leaves the existing files intact on em
   const valid = response(way(2, { cycleway: 'opposite_lane' }));
   const first = run(valid);
   assert.equal(first.status, 0, first.stderr);
-  assert.deepEqual(JSON.parse(readFileSync(report, 'utf8')), [{ id: 2, tags: { cycleway: 'opposite_lane' } }]);
+  assert.deepEqual(JSON.parse(readFileSync(report, 'utf8')), {
+    contraflow: [{ id: 2, tags: { cycleway: 'opposite_lane' } }],
+    surfaces: [],
+  });
   const originals = LAYERS.map((name) => readFileSync(join(dir, `${name}.geojson`), 'utf8'));
   for (const original of originals) {
     const collection = JSON.parse(original);
@@ -311,10 +315,13 @@ test('reports overlay-only changes in a PR and legacy tags even when the overlay
   const writeLayer = (folder, layer) => writeFileSync(join(folder, 'bike-infrastructure.geojson'), JSON.stringify(layer));
   writeLayer(old, overlay);
   writeLayer(next, { ...overlay, metadata: { ...overlay.metadata, osm_base: '2026-12-20' } });
-  writeFileSync(legacy, JSON.stringify([{
-    id: 42, name: '[@someone](https://example.com) | <img>\nnext line',
-    tags: { cycleway: 'opposite_lane', 'cycleway:right': 'opposite_track', 'cycleway:left': 'opposite_share_busway' },
-  }]));
+  writeFileSync(legacy, JSON.stringify({
+    contraflow: [{
+      id: 42, name: '[@someone](https://example.com) | <img>\nnext line',
+      tags: { cycleway: 'opposite_lane', 'cycleway:right': 'opposite_track', 'cycleway:left': 'opposite_share_busway' },
+    }],
+    surfaces: [{ id: 7, name: 'Back Trail' }, { id: 8, surface: '`dirt`|<b>' }],
+  }));
   const run = () => execFileSync(process.execPath, [script('delta-summary'), old, next, delta, legacy], {
     env: { ...process.env, GITHUB_STEP_SUMMARY: summary },
   });
@@ -326,6 +333,9 @@ test('reports overlay-only changes in a PR and legacy tags even when the overlay
   assert.match(markdown, /`cycleway:right=track`/);
   assert.match(markdown, /@\u200bsomeone/);
   assert.doesNotMatch(markdown, /@someone|<img>|^next line/m);
+  assert.match(markdown, /### Trails with unknown surface/);
+  assert.match(markdown, /\[Way 7\]\(https:\/\/www\.openstreetmap\.org\/way\/7\) \(Back Trail\): no `surface` tag\./);
+  assert.match(markdown, /\[Way 8\]\(.*\): unrecognised surface "\\`dirt\\`\\\|\\<b\\>"\./);
 
   writeLayer(next, { ...overlay, features: [...overlay.features, { ...overlay.features[0], id: 'way/2' }] });
   run();

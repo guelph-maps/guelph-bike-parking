@@ -104,7 +104,7 @@ and a summary from `scripts/delta-summary.mjs`: new, removed and changed racks, 
 mapped them, and anything worth checking. Merging it updates beta, and a data release
 publishes it to production (see [Deploying](#deploying)).
 
-`node scripts/fetch-bike-map.mjs [output-dir] [legacy-tags.json]` refreshes the
+`node scripts/fetch-bike-map.mjs [output-dir] [report.json]` refreshes the
 separate `/map/` overlays: `bike-infrastructure.geojson`, `bike-signed-routes.geojson`,
 and `bike-amenities.geojson`. It clips against Guelph's OSM boundary (relation
 `7486148`) and validates all three outputs before writing any. It does not change
@@ -112,7 +112,8 @@ the parking files or data format. The CLI stages the overlays and optional
 report before publishing, and restores the previous files if publication fails.
 If rollback also fails, it retains the backups and reports their paths. The
 weekly workflow stages the overlays and keeps the previous ones if the bike-map
-refresh fails. Deprecated contraflow tags are listed in the refresh PR
+refresh fails. Deprecated contraflow tags and trails without a recognised surface
+(drawn as unpaved) are listed in the refresh PR
 when one is needed, and in the workflow summary even if there is no data diff or
 the parking refresh fails. A failed parking refresh still blocks PR changes; a
 failed overlay refresh does not replace or close an existing refresh PR.

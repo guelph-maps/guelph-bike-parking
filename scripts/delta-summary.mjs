@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { FACILITY_KEYS, LEGACY } from './bike-map/query.mjs';
 import { LAYERS } from './bike-map/transform.mjs';
 
-const [oldDir, newDir, outDir, legacyPath] = process.argv.slice(2);
+const [oldDir, newDir, outDir, reportPath] = process.argv.slice(2);
 if (!outDir) {
   console.error('Usage: delta-summary.mjs <old-dir> <new-dir> <out-dir> [legacy-tags.json]');
   process.exit(2);
@@ -115,9 +115,12 @@ for (const name of LAYERS) {
   }
 }
 
-const contraflow = legacyPath ? legacyReport(JSON.parse(readFileSync(legacyPath, 'utf8'))) : [];
-if (contraflow.length && process.env.GITHUB_STEP_SUMMARY) {
-  appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${contraflow.join('\n')}\n`);
+const bikeMapReport = reportPath ? JSON.parse(readFileSync(reportPath, 'utf8')) : null;
+const tagging = bikeMapReport
+  ? [...legacyReport(bikeMapReport.contraflow), ...surfaceReport(bikeMapReport.surfaces)]
+  : [];
+if (tagging.length && process.env.GITHUB_STEP_SUMMARY) {
+  appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${tagging.join('\n')}\n`);
 }
 if (!added.length && !removed.length && !smallChanges.length) {
   console.log('No changes to the map data.');
@@ -200,6 +203,26 @@ function legacyReport(entries) {
     return `- ${link(`Way ${id}`, `way/${id}`)}${name ? ` (${quote(name)})` : ''}: ${fixes.join('; ')}. Confirm the contraflow direction before setting a side-specific \`oneway\` tag.`;
   });
   return ['### Deprecated cycleway tags', '', ...(lines.length ? lines : ['No deprecated contraflow tags found.']), ''];
+}
+
+function surfaceReport(entries) {
+  if (!Array.isArray(entries)) throw new Error('Invalid trail surface report');
+  const lines = entries.map(({ id, name, surface }) => {
+    if (!Number.isSafeInteger(id) || id < 1 || (name !== undefined && typeof name !== 'string') ||
+        (surface !== undefined && typeof surface !== 'string')) {
+      throw new Error('Invalid way in trail surface report');
+    }
+    const problem = surface === undefined ? 'no `surface` tag' : `unrecognised surface "${quote(surface)}"`;
+    return `- ${link(`Way ${id}`, `way/${id}`)}${name ? ` (${quote(name)})` : ''}: ${problem}.`;
+  });
+  return [
+    '### Trails with unknown surface',
+    '',
+    ...(lines.length
+      ? ['These trails are drawn as unpaved until they have a recognised `surface` tag, such as `asphalt` or `gravel`.', '', ...lines]
+      : ['Every trail has a recognised surface.']),
+    '',
+  ];
 }
 
 const edits = await lastEdits([...added, ...removed, ...changed]);
@@ -307,7 +330,7 @@ const body = [
   ...(shown.length ? ['**Small changes**', '', ...shown.map((item) => `- ${smallChangeLine(item)}`), ...(hidden ? [`- And ${fmt(hidden)} more.`] : []), ''] : []),
   ...(thanksLine ? [`**Thanks to** ${thanksLine}.`, ''] : []),
   ...(next ? [next, ''] : []),
-  ...contraflow,
+  ...tagging,
   'Merging updates beta. Publish a data release to put it live.',
   '',
 ].join('\n');

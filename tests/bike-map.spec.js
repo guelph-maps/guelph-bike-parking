@@ -130,7 +130,9 @@ test.describe('bike map controls and overlays', () => {
     });
     expect(strokes.find(([colour]) => colour === '#984ea3')[2]).toBeGreaterThan(43.545);
     expect(strokes.find(([colour]) => colour === '#377eb8')[2]).toBeLessThan(43.545);
-    expect(strokes.map(([, dash]) => dash)).toEqual(expect.arrayContaining(['8 5 1 5', '1 5', '14 7', '4 24']));
+    const trailDashes = strokes.filter(([colour]) => colour === '#347a37').map(([, dash]) => dash);
+    expect(trailDashes.sort()).toEqual(['', '1 5', '1 5']);
+    expect(strokes.map(([, dash]) => dash)).toEqual(expect.arrayContaining(['14 7', '4 24']));
     expect(errors).toEqual([]);
   });
 
@@ -238,6 +240,7 @@ test.describe('bike map controls and overlays', () => {
     await expect(page.getByText('Unpaved', { exact: true })).toBeHidden();
     await trails.press('Enter');
     await expect(page.getByText('Unpaved', { exact: true })).toBeVisible();
+    await expect(page.getByText('Unknown surface')).toHaveCount(0);
     await trails.press('Enter');
     await page.keyboard.press('Tab');
     await expect(page.getByRole('checkbox', { name: 'Bike parking', exact: true })).toBeFocused();

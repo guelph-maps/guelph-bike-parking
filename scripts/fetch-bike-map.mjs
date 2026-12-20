@@ -30,7 +30,7 @@ try {
     ms: 130_000,
     get: true,
   });
-  const { layers, legacy } = buildBikeMap(data, boundary);
+  const { layers, legacy, unknownSurfaces } = buildBikeMap(data, boundary);
   const files = Object.entries(layers).map(([name, layer]) => ({
     name: `${name}.geojson`,
     text: geojsonText(layer),
@@ -42,13 +42,16 @@ try {
     throw new Error(`Bike-map files exceed the size budget (${bytes} bytes, ${gzipBytes} gzip)`);
   }
   const outputs = files.map(({ name, text }) => ({ path: join(outDir, name), text }));
-  if (reportPath) outputs.push({ path: reportPath, text: JSON.stringify(legacy) });
+  if (reportPath) {
+    outputs.push({ path: reportPath, text: JSON.stringify({ contraflow: legacy, surfaces: unknownSurfaces }) });
+  }
   await publishFiles(outputs);
   for (const { name, count } of files) {
     console.log(`Wrote ${count} features to ${join(outDir, name)}`);
   }
-  if (!reportPath && legacy.length) {
-    console.log(`Found ${legacy.length} ways with deprecated contraflow tags; supply a report path to save the list.`);
+  if (!reportPath && (legacy.length || unknownSurfaces.length)) {
+    console.log(`Found ${legacy.length} ways with deprecated contraflow tags and ${unknownSurfaces.length} trails ` +
+      'with an unknown surface; supply a report path to save the lists.');
   }
   console.log(`Bike-map data: ${bytes} bytes (${gzipBytes} gzip)`);
 } catch (error) {
