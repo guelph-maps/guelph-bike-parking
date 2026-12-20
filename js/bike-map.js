@@ -397,11 +397,49 @@
   }
 
   map.createPane('signedRoutes');
+  // Each OSM way is its own feature, and a dashed line restarts its pattern at
+  // every start, so route dots bunch up where ways meet. Joining ways that share
+  // an end keeps the dot spacing even through junctions.
+  function joinSegments(segments) {
+    const key = point => point.join();
+    const ends = new Map();
+    for (const segment of segments) {
+      for (const point of [segment[0], segment[segment.length - 1]]) {
+        if (!ends.has(key(point))) ends.set(key(point), []);
+        ends.get(key(point)).push(segment);
+      }
+    }
+    const remaining = new Set(segments);
+    const joined = [];
+    for (const start of segments) {
+      if (!remaining.delete(start)) continue;
+      let chain = start;
+      for (let pass = 0; pass < 2; pass++) {
+        for (;;) {
+          const end = chain[chain.length - 1];
+          const next = ends.get(key(end)).find(segment => remaining.has(segment));
+          if (!next) break;
+          remaining.delete(next);
+          const oriented = key(next[0]) === key(end) ? next : [...next].reverse();
+          chain = chain.concat(oriented.slice(1));
+        }
+        chain = [...chain].reverse();
+      }
+      joined.push(chain);
+    }
+    return joined;
+  }
+
   function drawLines(features, routes = false) {
+    if (routes) {
+      const segments = features.flatMap(({ geometry }) => geometry.type === 'LineString' ? [geometry.coordinates] : geometry.coordinates);
+      for (const coords of joinSegments(segments)) line(coords, lines.route, undefined, 'signedRoutes');
+      return;
+    }
     for (const { geometry, properties: p } of features) {
-      const paint = routes ? lines.route : p.category === 'trail' ? (lines[p.surface] || lines.unpaved) : lines[p.category];
+      const paint = p.category === 'trail' ? (lines[p.surface] || lines.unpaved) : lines[p.category];
       const segments = geometry.type === 'LineString' ? [geometry.coordinates] : geometry.coordinates;
-      for (const coords of segments) line(coords, paint, p.side, routes ? 'signedRoutes' : 'overlayPane');
+      for (const coords of segments) line(coords, paint, p.side, 'overlayPane');
     }
   }
   map.on('zoomend', () => {

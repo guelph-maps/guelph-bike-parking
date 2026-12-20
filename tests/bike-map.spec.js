@@ -136,6 +136,28 @@ test.describe('bike map controls and overlays', () => {
     expect(errors).toEqual([]);
   });
 
+  test('joins connected signed-route ways so dots stay evenly spaced through junctions', async ({ page }) => {
+    const way = coordinates => ({ type: 'Feature', geometry: { type: 'MultiLineString', coordinates: [coordinates] }, properties: {} });
+    await page.route('**/data/bike-signed-routes.geojson', route => route.fulfill({ json: {
+      type: 'FeatureCollection',
+      features: [
+        way([[-80.246, 43.545], [-80.244, 43.545]]),
+        way([[-80.250, 43.545], [-80.248, 43.545]]),
+        way([[-80.246, 43.545], [-80.248, 43.545]])
+      ]
+    } }));
+    await page.goto(`/map/?${localView}&legend=closed&search=0`);
+    await expect(page.locator('.bike-route')).toHaveCount(1);
+    const lngs = await page.evaluate(() => {
+      let coords;
+      window.testMap.eachLayer(layer => {
+        if (layer instanceof L.Polyline && layer.options.className === 'bike-route') coords = layer.getLatLngs().map(point => point.lng);
+      });
+      return coords;
+    });
+    expect(lngs).toEqual([-80.25, -80.248, -80.246, -80.244]);
+  });
+
   test('shows small bubble-free symbols and subdued routes at city zoom, and full markers close up', async ({ page }) => {
     await page.goto('/map/?lat=43.545&lng=-80.247&zoom=13&legend=open');
     const cluster = page.getByRole('button', { name: 'Zoom to 3 bike parking locations' });
