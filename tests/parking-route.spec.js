@@ -153,6 +153,18 @@ test('prepares both addresses for offline use on the first visit to /parking/', 
   await page.goto('/parking/' + options);
   await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL))
     .toBe(`${baseURL}/sw.js`);
+  const cachedMaplibre = await page.evaluate(async () => {
+    const name = (await caches.keys()).find(key => key.startsWith('app-'));
+    if (!name) throw new Error('Expected the active worker to have an app cache');
+    const cache = await caches.open(name);
+    const script = await cache.match('/vendor/maplibre-gl/maplibre-gl.js');
+    const stylesheet = await cache.match('/vendor/maplibre-gl/maplibre-gl.css');
+    return {
+      patched: (await script.text()).includes('/blob/v5.24.1/LICENSE.txt'),
+      stylesheetCached: !!stylesheet
+    };
+  });
+  expect(cachedMaplibre).toEqual({ patched: true, stylesheetCached: true });
 
   await context.setOffline(true);
   for (const path of ['/', '/parking/']) {

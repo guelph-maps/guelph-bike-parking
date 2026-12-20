@@ -6,7 +6,7 @@
 //
 // Input: the first argument, else the file named in $OSM_DATA_DIR/ontario/latest.json
 // (OSM_DATA_DIR defaults to ~/Code/.osm-data). Nothing is ever downloaded.
-// Java:  $JAVA_HOME/bin/java, else `java` on PATH (Java 21+).
+// Java:  $JAVA_HOME/bin/java, else `java` on PATH (Java 25+).
 // Jar:   $PLANETILER_JAR, else build/planetiler.jar.
 // JVM options: $PLANETILER_JAVA_OPTS (default -Xmx3g).
 //
@@ -99,7 +99,6 @@ const args = [
   `--bounds=${bounds.join(',')}`,
   // Keep temp files and any downloads out of the repo's data/ folder.
   `--tmpdir=${tmpDir}`,
-  `--download_dir=${join(BUILD, 'sources')}`,
   '--download=false',
   '--force',
   ...extraArgs,

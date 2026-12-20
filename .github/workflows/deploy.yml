@@ -37,12 +37,13 @@ jobs:
       group: beta
       cancel-in-progress: true
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7 (v7.0.1)
         with:
           fetch-depth: 0 # the release stamp reads the history and the tags
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7 (v7.2.0)
         with:
           node-version: 22
+          package-manager-cache: false
       - name: Get the base map
         env:
           GH_TOKEN: ${{ github.token }}
@@ -96,18 +97,19 @@ jobs:
           fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "Building #$PR at $sha"
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7 (v7.0.1)
         with:
           ref: ${{ steps.pr.outputs.sha }}
           fetch-depth: 0 # the release stamp reads the history and the tags
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7 (v7.2.0)
         with:
           node-version: 22
-      - uses: actions/setup-java@v6
+          package-manager-cache: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6 (v6.3.0)
         if: inputs.tiles
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 25
       - name: Get the base map
         if: ${{ !inputs.tiles }}
         env:
@@ -121,8 +123,8 @@ jobs:
           PLANETILER_JAVA_OPTS: -Xmx6g
         run: |
           mkdir -p build
-          curl -sSfL -o build/planetiler.jar https://github.com/onthegomap/planetiler/releases/download/v0.10.2/planetiler.jar
-          echo "f310bd0413e2e4512b27f4046d418664e8e1d3bf31603c2a70e23de06c167e4d  build/planetiler.jar" | sha256sum -c -
+          curl -sSfL -o build/planetiler.jar https://github.com/onthegomap/planetiler/releases/download/v0.11.2/planetiler.jar
+          echo "ef972d7ce4688c182fe05399dbebc877cb23ea38467f91454f61c9d95fb32248  build/planetiler.jar" | sha256sum -c -
           curl -sSfL -o build/ontario.osm.pbf https://download.geofabrik.de/north-america/canada/ontario-latest.osm.pbf
           node scripts/build-tiles.mjs build/ontario.osm.pbf
       # A branch from before this script existed just deploys without the old file.
@@ -144,7 +146,7 @@ jobs:
           else
             echo "::warning title=Version not marked::Couldn't find the build version in sw.js; About won't name #$PR."
           fi
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7 (v7.0.2)
         with:
           name: beta-site
           path: _site
@@ -158,8 +160,8 @@ jobs:
       group: beta
       cancel-in-progress: true
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7 (v7.0.1)
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8 (v8.0.2)
         with:
           name: beta-site
           path: _site
@@ -189,12 +191,13 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7 (v7.0.1)
         with:
           fetch-depth: 0 # the app and the data can come from different tags
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7 (v7.2.0)
         with:
           node-version: 22
+          package-manager-cache: false
       - name: Pick the app and data releases
         id: pick
         env:
@@ -223,7 +226,7 @@ jobs:
         run: scripts/get-tiles.sh "${{ steps.pick.outputs.data }}"
       - name: Keep the base map that's live now, for pages still streaming it
         run: scripts/get-live-tiles.sh https://guelph.bike
-      - uses: actions/configure-pages@v6
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6 (v6.0.0)
       - name: Collect site files
         env:
           GH_TOKEN: ${{ github.token }}
@@ -238,11 +241,11 @@ jobs:
             released=$(node -e 'console.log(new Date(process.argv[1]).toLocaleDateString("en-CA", { timeZone: "America/Toronto" }))' "$published")
           fi
           scripts/build-site.sh "$APP" "$DATA" "$released"
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5 (v5.0.0)
         with:
           path: _site
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5 (v5.0.1)
       - name: Smoke test the production site
         run: |
           url="${{ steps.deployment.outputs.page_url }}"

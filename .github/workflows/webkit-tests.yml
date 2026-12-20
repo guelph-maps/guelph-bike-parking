@@ -20,8 +20,8 @@ jobs:
       # Keep the Playwright image version in sync with package-lock.json.
       image: mcr.microsoft.com/playwright:v1.65.0-noble
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7 (v7.0.1)
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7 (v7.2.0)
         with:
           node-version: 22
           cache: npm
@@ -37,18 +37,18 @@ jobs:
     env:
       PLANETILER_JAR: build/planetiler.jar
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7 (v7.0.1)
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7 (v7.2.0)
         with:
           node-version: 22
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6 (v6.3.0)
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 25
       - name: Get Planetiler
         # Keep the version and checksum in sync with tiles.yml and deploy.yml.
         run: |
           mkdir -p build
-          curl -sSfL -o build/planetiler.jar https://github.com/onthegomap/planetiler/releases/download/v0.10.2/planetiler.jar
-          echo "f310bd0413e2e4512b27f4046d418664e8e1d3bf31603c2a70e23de06c167e4d  build/planetiler.jar" | sha256sum -c -
+          curl -sSfL -o build/planetiler.jar https://github.com/onthegomap/planetiler/releases/download/v0.11.2/planetiler.jar
+          echo "ef972d7ce4688c182fe05399dbebc877cb23ea38467f91454f61c9d95fb32248  build/planetiler.jar" | sha256sum -c -
       - run: npm run test:tiles

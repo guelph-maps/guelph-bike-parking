@@ -174,7 +174,7 @@ or sooner when Chrome on Android reports Wi-Fi (iPhones don't say), and switches
 next visit. It also replaces the saved copy when the site rolls back to an older map.
 About shows the saved copy's date and an "Update saved map" button.
 
-To build locally (Java 21+ and the
+To build locally (Java 25+ and the
 [Planetiler jar](https://github.com/onthegomap/planetiler/releases)):
 
 ```sh
@@ -263,8 +263,8 @@ in `package-lock.json`. The container supplies browser system dependencies;
 `npx playwright install <browser>` reuses its browser or downloads the matching
 version if needed, without `--with-deps`.
 
-The WebKit workflow also runs schema and line direction tests in a separate Java 21
-job with Planetiler 0.10.2.
+The WebKit workflow also runs schema and line direction tests in a separate Java 25
+job with Planetiler 0.11.2.
 
 Firefox CI runs with `xvfb-run` and `--headed` to provide a virtual display for the
 map's WebGL renderer.
@@ -319,7 +319,7 @@ both an app and a data release: the first one fails, and the second goes live.
 
 Every library is vendored in `vendor/`, byte-identical to its npm release, so the map
 loads nothing from third-party CDNs: Leaflet 1.9.4, Leaflet.markercluster 1.5.3,
-MapLibre GL 5.24.0 (the last line with a plain-script build; 6.x is ES modules only),
+MapLibre GL 5.24.1 (patched 5.x line; 6.x is ES modules only),
 @maplibre/maplibre-gl-leaflet 0.1.4, PMTiles 4.5.0, and Noto Sans glyphs (Latin and
 punctuation ranges) from [protomaps/basemaps-assets](https://github.com/protomaps/basemaps-assets).
 
