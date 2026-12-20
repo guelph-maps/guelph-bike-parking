@@ -160,13 +160,15 @@ test.describe('bike map controls and overlays', () => {
 
   test('stops side lines short of a crossing street and draws higher-priority lines on top', async ({ page }) => {
     const feature = (coordinates, properties) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates }, properties });
-    const crossing = [[-80.250, 43.545], [-80.246, 43.545], [-80.242, 43.545]];
+    const crossing = [[-80.250, 43.545], [-80.246, 43.545], [-80.244, 43.545], [-80.242, 43.545]];
     const ending = [[-80.246, 43.544], [-80.246, 43.545]];
+    const oblique = [[-80.2444, 43.5447], [-80.244, 43.545]];
     const bend = [[-80.250, 43.546], [-80.250, 43.545]];
     await page.route('**/data/bike-infrastructure.geojson', route => route.fulfill({ json: {
       type: 'FeatureCollection',
       features: [
         feature(ending, { osm: 'way/2', category: 'bike-path', side: 'left' }),
+        feature(oblique, { osm: 'way/6', category: 'bike-path', side: 'left' }),
         feature(crossing, { osm: 'way/1', category: 'painted-lane', side: 'left' }),
         feature(crossing, { osm: 'way/1', category: 'painted-lane', side: 'right' }),
         feature(bend, { osm: 'way/3', category: 'painted-lane', side: 'right' }),
@@ -175,7 +177,7 @@ test.describe('bike map controls and overlays', () => {
       ]
     } }));
     await page.goto(`/map/?${localView}&legend=closed&search=0`);
-    await expect(page.locator('.leaflet-overlay-pane path')).toHaveCount(6);
+    await expect(page.locator('.leaflet-overlay-pane path')).toHaveCount(8);
     const result = await page.evaluate(() => {
       const map = window.testMap;
       const lines = [];
@@ -187,19 +189,24 @@ test.describe('bike map controls and overlays', () => {
       const order = [...document.querySelectorAll('.leaflet-overlay-pane path')].map(path => path.getAttribute('stroke'));
       const z = pane => Number(getComputedStyle(map.getPane(pane)).zIndex);
       return {
-        pathGap: ends('#984ea3')[0][1].y - junction.y,
+        pathGaps: lines.filter(layer => layer.options.color === '#984ea3' && !layer.options.className)
+          .map(layer => map.project(layer.getLatLngs().at(-1)).y - map.project([43.545, -80.246]).y),
         laneEnds: ends('#377eb8').map(([start, end]) => [start.distanceTo(bendCorner), end.distanceTo(bendCorner)]),
         order: [order.indexOf('#347a37'), order.indexOf('#377eb8'), order.lastIndexOf('#984ea3')],
+        casingsFirst: order.lastIndexOf('#fff') < order.indexOf('#984ea3'),
         connectionBelowRoutes: z('connections') < z('signedRoutes') && z('connections') < z('overlayPane')
       };
     });
-    // The path's cap (3px with casing) just meets the near lane (5px out, 1.25px half width).
-    expect(result.pathGap).toBeCloseTo(9.25, 0);
+    // Square-on or oblique, the path's 2px cap meets the near lane (5px out,
+    // 1.25px half width) with half a pixel of overlap and no casing gap.
+    for (const gap of result.pathGaps) expect(gap).toBeCloseTo(7.75, 0);
     // The lane that only turns a corner onto another way keeps its end at the bend.
     expect(Math.min(...result.laneEnds.flat())).toBeLessThan(6);
     expect(result.order[0]).toBeLessThan(result.order[1]);
     expect(result.order[1]).toBeLessThan(result.order[2]);
     expect(result.connectionBelowRoutes).toBe(true);
+    // No path's white casing is painted over another path's stroke, so joins show no seam.
+    expect(result.casingsFirst).toBe(true);
   });
 
   test('shows small bubble-free symbols and subdued routes at city zoom, and full markers close up', async ({ page }) => {
@@ -243,6 +250,33 @@ test.describe('bike map controls and overlays', () => {
     await expect(rack).toHaveCSS('background-color', 'rgb(255, 255, 255)');
     await expect(water).toHaveCSS('background-color', 'rgb(255, 255, 255)');
     await expect(water.locator('svg')).toHaveCSS('width', '14px');
+  });
+
+  test('draws street names in a separate layer above signed routes and infrastructure', async ({ page }) => {
+    await page.route('**/vendor/maplibre-gl-leaflet/leaflet-maplibre-gl.js', async route => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: (await response.text()) +
+        '\nconst makeGl = L.maplibreGL; window.testGl = {};' +
+        '\nL.maplibreGL = options => { window.testGl[options.pane] = [...new Set(options.style.layers.map(layer => layer.type))]; return makeGl(options); };' });
+    });
+    await page.goto(`/map/?${localView}&legend=closed&search=0`);
+    await expect(page.locator('.bike-route').first()).toBeAttached();
+    const labels = page.locator('.leaflet-bikeLabels-pane');
+    await expect(labels).toHaveAttribute('aria-hidden', 'true');
+    await expect(labels).toHaveCSS('pointer-events', 'none');
+    const layerTypes = await page.evaluate(() => window.testGl);
+    expect(layerTypes.bikeLabels).toEqual(['symbol']);
+    expect(layerTypes.bikeBasemap).toContain('line');
+    expect(layerTypes.bikeBasemap).not.toContain('symbol');
+    // Without a tile archive the map falls back to raster tiles, which carry their own names.
+    await expect(page.locator('.leaflet-tile-loaded').first()).toBeVisible();
+    await expect(labels.locator('canvas')).toHaveCount(0);
+    for (const zoom of [17, 14]) {
+      await page.evaluate(zoom => window.testMap.setZoom(zoom), zoom);
+      const [label, ...below] = await page.evaluate(() => ['bikeLabels', 'signedRoutes', 'overlayPane', 'connections']
+        .map(pane => Number(getComputedStyle(window.testMap.getPane(pane)).zIndex)));
+      for (const z of below) expect(label).toBeGreaterThan(z);
+    }
   });
 
   test('toggles parking clusters and individual markers independently of other layers', async ({ page }) => {

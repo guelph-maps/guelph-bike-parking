@@ -171,9 +171,18 @@ Where lines cross, the higher-priority line draws on top: Bike Path/Shared
 Path, then Painted Bike Lane, then Trail, then Signed Bike Route, then
 Connection. Close up, signed-route dots still sit over the lane or trail they
 follow, since they mark the same street. Road-side lines that end at a
-crossing street stop where they meet that street's nearest line, rather than
-running through to its centreline. Lines that carry straight on, or turn a
-corner onto a single continuing way, are not shortened.
+crossing street stop where they touch that street's nearest line, with no gap
+and without running through to its centreline. Every white casing in a layer
+sits beneath all of that layer's strokes, so joined segments show no seams.
+Lines that carry straight on, or turn a corner onto a single continuing way,
+are not shortened.
+
+Street, place, park, and waterway names from the cycling basemap draw above
+every cycling line, including signed-route dots, but beneath markers and
+clusters. A second, transparent MapLibre layer renders only these names, and
+the basemap beneath the overlays omits them. When the map falls back to
+OpenStreetMap raster tiles, whose names are part of each tile, the names stay
+beneath the overlays.
 
 Markers and clusters have accessible names. A parking marker opens a popup
 with **Rack type and

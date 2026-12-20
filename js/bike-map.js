@@ -160,13 +160,23 @@
   for (const layer of style.layers.filter(layer => layer.id.endsWith('-foot'))) {
     layer.filter = layer.filter[1];
   }
+  // Street and place names render in a second, transparent map above the
+  // cycling overlays, so signed-route dots never cover them.
+  const labelStyle = { ...style, layers: style.layers.filter(layer => layer.type === 'symbol') };
+  style.layers = style.layers.filter(layer => layer.type !== 'symbol');
   const bmPane = map.createPane('bikeBasemap');
   bmPane.style.zIndex = 200;
   bmPane.setAttribute('aria-hidden', 'true');
+  const labelPane = map.createPane('bikeLabels');
+  labelPane.style.zIndex = 415;
+  labelPane.style.pointerEvents = 'none';
+  labelPane.setAttribute('aria-hidden', 'true');
   let cycleBase;
+  let labels;
   let gl;
   function fallBack() {
     if (gl && map.hasLayer(cycleBase)) cycleBase.remove();
+    if (gl && map.hasLayer(labels)) labels.remove();
     if (navigator.onLine) {
       if (!map.hasLayer(street)) {
         status('basemap');
@@ -185,19 +195,25 @@
   try {
     cycleBase = L.maplibreGL({ style, pane: 'bikeBasemap', attributionControl: false });
     cycleBase.addTo(map);
+    labels = L.maplibreGL({ style: labelStyle, pane: 'bikeLabels', attributionControl: false });
+    labels.addTo(map);
     gl = cycleBase.getMaplibreMap();
   } catch (error) {
     console.warn('Cycling basemap unavailable:', error);
-    if (cycleBase && map.hasLayer(cycleBase)) {
+    for (const [layer, pane] of [[cycleBase, bmPane], [labels, labelPane]]) {
+      if (!layer || !map.hasLayer(layer)) continue;
       // Unregister the Leaflet handlers without calling the adapter's WebGL teardown.
-      cycleBase.onRemove = () => bmPane.replaceChildren();
-      cycleBase.remove();
+      if (!layer.getMaplibreMap()) layer.onRemove = () => pane.replaceChildren();
+      layer.remove();
     }
+    gl = undefined;
     fallBack();
   }
   if (gl) {
-    gl.getCanvas().tabIndex = -1;
-    gl.on('error', ({ sourceId }) => { if (sourceId === 'guelph') fallBack(); });
+    for (const glMap of [gl, labels.getMaplibreMap()]) {
+      glMap.getCanvas().tabIndex = -1;
+      glMap.on('error', ({ sourceId }) => { if (sourceId === 'guelph') fallBack(); });
+    }
   }
   const autoSave = !compact && !framed && !navigator.connection?.saveData;
   if (!compact && !framed && window.caches) {
@@ -382,21 +398,37 @@
       const n = before && after ? before.add(after).divideBy(Math.max(0.5, 1 + before.x * after.x + before.y * after.y)) : before || after;
       return n ? p.add(n.multiplyBy(distance)) : p;
     });
-    // End where the round cap meets the crossing street's nearest line.
-    const cut = end => trim[end] ? (trim[end].sided ? gap : 0) + trim[end].reach : 0;
-    const length = points.slice(1).reduce((total, p, i) => total + p.distanceTo(points[i]), 0);
-    if (length > (cut(0) + cut(1)) * 2) {
-      if (cut(0)) points = shorten(points, cut(0));
-      if (cut(1)) points = shorten(points.reverse(), cut(1)).reverse();
+    // End where the round cap meets the crossing street's nearest line, with half
+    // a pixel of overlap so anti-aliasing leaves no hairline between them.
+    for (const [end, crossings] of (trim || []).entries()) {
+      if (!crossings) continue;
+      if (end) points.reverse();
+      for (const crossing of crossings) {
+        points = shorten(points, pixels[end ? pixels.length - 1 : 0], map.project(L.GeoJSON.coordsToLatLng(crossing.toward)),
+          (crossing.sided ? gap : 0) + crossing.reach - 0.5);
+      }
+      if (end) points.reverse();
     }
     return points.map(p => map.unproject(p));
   }
-  function shorten(points, cut) {
-    for (let i = 1; i < points.length; i++) {
-      const step = points[i].distanceTo(points[i - 1]);
-      if (step > cut) return [points[i - 1].add(points[i].subtract(points[i - 1]).multiplyBy(cut / step)), ...points.slice(i)];
-      cut -= step;
+  // Drop the start of the line until it is `clearance` pixels from the crossing
+  // centreline through `junction` and `toward`.
+  function shorten(points, junction, toward, clearance) {
+    const d = toward.subtract(junction);
+    const length = Math.hypot(d.x, d.y);
+    if (!length) return points;
+    const far = points.at(-1).subtract(junction);
+    const sign = Math.sign(far.x * d.y - far.y * d.x) || 1;
+    const away = p => sign * ((p.x - junction.x) * d.y - (p.y - junction.y) * d.x) / length;
+    for (let i = 0; i < points.length; i++) {
+      const distance = away(points[i]);
+      if (distance < clearance) continue;
+      if (!i) return points;
+      const previous = away(points[i - 1]);
+      const t = (clearance - previous) / (distance - previous);
+      return [points[i - 1].add(points[i].subtract(points[i - 1]).multiplyBy(t)), ...points.slice(i)];
     }
+    // Too short to clear the crossing street: leave it as drawn.
     return points;
   }
 
@@ -419,13 +451,13 @@
       return [x / length, y / length];
     };
     const parallel = (a, b) => Math.abs(a[0] * b[0] + a[1] * b[1]) > 0.8;
-    const half = ({ paint }) => (paint.width + (paint.casing ? 2 : 0)) / 2;
+    const half = ({ paint }) => paint.width / 2;
     for (const segment of segments) {
       if (!segment.side) continue;
       const coords = segment.coords;
       segment.trim = [0, coords.length - 1].map(end => {
         const own = heading(coords[end], coords[end ? end - 1 : 1]);
-        let crossing = null;
+        const crossing = [];
         let passesThrough = false;
         const ways = new Set();
         for (const { segment: other, index } of vertices.get(key(coords[end]))) {
@@ -433,16 +465,14 @@
           const last = other.coords.length - 1;
           const along = heading(other.coords[index], other.coords[index < last ? index + 1 : index - 1]);
           if (!parallel(own, along)) {
-            crossing = {
-              sided: Boolean(crossing?.sided || other.side),
-              reach: Math.max(crossing?.reach || 0, half(other) + half(segment))
-            };
+            const toward = other.coords[index < last ? index + 1 : index - 1];
+            crossing.push({ sided: Boolean(other.side), reach: half(other) + half(segment), toward });
           } else if (index === 0 || index === last) return null;
           if (index !== 0 && index !== last) passesThrough = true;
           ways.add(other.way);
         }
         // A single way that only starts here carries the line on around a bend.
-        return passesThrough || ways.size > 1 ? crossing : null;
+        return (passesThrough || ways.size > 1) && crossing.length ? crossing : null;
       });
     }
     return segments;
@@ -455,10 +485,17 @@
     const strokes = [];
     if (paint.casing) {
       const className = paint.className && `${paint.className}-casing`;
-      strokes.push(L.polyline(latlngs, { ...options, color: paint.casing, weight: paint.width + 2, className }).addTo(map));
+      strokes.push(L.polyline(latlngs, { ...options, color: paint.casing, weight: paint.width + 2, className }));
     }
-    strokes.push(L.polyline(latlngs, options).addTo(map));
+    strokes.push(L.polyline(latlngs, options));
     if (offset) offsets.push({ coords, side, trim, strokes });
+    return strokes;
+  }
+  // Add every casing before any coloured stroke, so a neighbouring line's casing
+  // never paints a white seam across a continuous path.
+  function addLayer(drawn) {
+    for (const strokes of drawn) if (strokes.length > 1) strokes[0].addTo(map);
+    for (const strokes of drawn) strokes.at(-1).addTo(map);
   }
 
   map.createPane('signedRoutes');
@@ -499,7 +536,7 @@
   function drawLines(features, routes = false) {
     if (routes) {
       const segments = features.flatMap(({ geometry }) => geometry.type === 'LineString' ? [geometry.coordinates] : geometry.coordinates);
-      for (const coords of joinSegments(segments)) line(coords, lines.route, undefined, 'signedRoutes');
+      addLayer(joinSegments(segments).map(coords => line(coords, lines.route, undefined, 'signedRoutes')));
       return;
     }
     // Later lines draw on top: Bike Path/Shared Path, then painted lane, then trail.
@@ -511,9 +548,13 @@
           paint: p.category === 'trail' ? (lines[p.surface] || lines.unpaved) : lines[p.category]
         })));
     junctionEnds(segments).sort((a, b) => (rank[a.properties.category] || 0) - (rank[b.properties.category] || 0));
+    const layers = new Map();
     for (const { coords, side, trim, paint, properties: p } of segments) {
-      line(coords, paint, side, p.category === 'connection' ? 'connections' : 'overlayPane', trim);
+      const layer = rank[p.category] || 0;
+      if (!layers.has(layer)) layers.set(layer, []);
+      layers.get(layer).push(line(coords, paint, side, p.category === 'connection' ? 'connections' : 'overlayPane', trim));
     }
+    for (const drawn of layers.values()) addLayer(drawn);
   }
   map.on('zoomend', () => {
     for (const { coords, side, trim, strokes } of offsets) {
