@@ -21,23 +21,57 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Download fresh data from OpenStreetMap
+      - name: Keep a copy of the committed data
+        run: cp -r data "$RUNNER_TEMP/old-data"
+      - name: Refresh parking data
+        id: parking
         timeout-minutes: 12
-        run: |
-          cp -r data "$RUNNER_TEMP/old-data"
-          node scripts/fetch-data.mjs data
+        run: node scripts/fetch-data.mjs data
+      - name: Refresh bike-map overlays
+        id: bike-map
+        if: ${{ !cancelled() && (steps.parking.outcome == 'success' || steps.parking.outcome == 'failure') }}
+        continue-on-error: true
+        timeout-minutes: 12
+        run: node scripts/fetch-bike-map.mjs "$RUNNER_TEMP/bike-map" "$RUNNER_TEMP/legacy-cycleways.json"
       - name: Summarize what changed
-        run: node scripts/delta-summary.mjs "$RUNNER_TEMP/old-data" data "$RUNNER_TEMP/delta"
+        if: ${{ !cancelled() && (steps.bike-map.outcome == 'success' || steps.bike-map.outcome == 'failure') }}
+        env:
+          BIKE_MAP_OUTCOME: ${{ steps.bike-map.outcome }}
+          PARKING_OUTCOME: ${{ steps.parking.outcome }}
+        run: |
+          if [ "$PARKING_OUTCOME" != success ]; then
+            echo 'Parking refresh failed; no data PR was changed.' >> "$GITHUB_STEP_SUMMARY"
+            if [ "$BIKE_MAP_OUTCOME" = success ]; then
+              node scripts/delta-summary.mjs "$RUNNER_TEMP/old-data" "$RUNNER_TEMP/old-data" "$RUNNER_TEMP/delta" "$RUNNER_TEMP/legacy-cycleways.json"
+            fi
+          elif [ "$BIKE_MAP_OUTCOME" = success ]; then
+            cp "$RUNNER_TEMP/bike-map/"*.geojson data/
+            node scripts/delta-summary.mjs "$RUNNER_TEMP/old-data" data "$RUNNER_TEMP/delta" "$RUNNER_TEMP/legacy-cycleways.json"
+          else
+            node scripts/delta-summary.mjs "$RUNNER_TEMP/old-data" data "$RUNNER_TEMP/delta"
+          fi
+          if [ "$BIKE_MAP_OUTCOME" != success ]; then
+            echo 'Bike-map refresh failed; see the refresh step. The last good overlays were retained.' >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Open or update the pull request
+        if: ${{ success() && steps.parking.outcome == 'success' }}
+        env:
+          BIKE_MAP_OUTCOME: ${{ steps.bike-map.outcome }}
         run: |
           open=$(gh pr list --head data-refresh --state open --json number --jq '.[0].number // empty')
+          if [ -n "$open" ] && [ "$BIKE_MAP_OUTCOME" != success ]; then
+            echo 'Left the existing data PR untouched to preserve any previously fetched bike-map updates.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           if [ ! -f "$RUNNER_TEMP/delta/title.txt" ]; then
             # The map caught up by itself, say an edit was reverted.
-            if [ -n "$open" ]; then gh pr close "$open" --comment 'OpenStreetMap matches the committed data again.'; fi
+            if [ -n "$open" ]; then
+              gh pr close "$open" --comment 'OpenStreetMap matches the committed data again.'
+            fi
             exit 0
           fi
           title=$(cat "$RUNNER_TEMP/delta/title.txt")

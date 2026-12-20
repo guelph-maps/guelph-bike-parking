@@ -1,17 +1,19 @@
 #!/usr/bin/env node
 // Compares two copies of the map data and writes what changed, for the weekly
-// data refresh pull request: title.txt and body.md. Writes nothing if the data
-// is the same, because the timestamps in its metadata don't count as a change.
+// data refresh pull request: title.txt and body.md. Unchanged features don't
+// need a pull request, but legacy tags still go in the workflow run summary.
 //
-//   node scripts/delta-summary.mjs <old-dir> <new-dir> <out-dir>
+//   node scripts/delta-summary.mjs <old-dir> <new-dir> <out-dir> [legacy-tags.json]
 
-import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { FACILITY_KEYS, LEGACY } from './bike-map/query.mjs';
+import { LAYERS } from './bike-map/transform.mjs';
 
-const [oldDir, newDir, outDir] = process.argv.slice(2);
+const [oldDir, newDir, outDir, legacyPath] = process.argv.slice(2);
 if (!outDir) {
-  console.error('Usage: delta-summary.mjs <old-dir> <new-dir> <out-dir>');
+  console.error('Usage: delta-summary.mjs <old-dir> <new-dir> <out-dir> [legacy-tags.json]');
   process.exit(2);
 }
 
@@ -101,7 +103,22 @@ const smallChanges = [...changed, ...routeChanges()];
 if (!same(read(oldDir, 'guelph-boundary').features, read(newDir, 'guelph-boundary').features)) {
   smallChanges.push('The city boundary changed.');
 }
+for (const name of LAYERS) {
+  const before = read(oldDir, name).features, after = read(newDir, name).features;
+  if (!same(before, after)) {
+    const previous = new Map(before.map((f) => [f.id, f]));
+    const current = new Map(after.map((f) => [f.id, f]));
+    const added = after.filter((f) => !previous.has(f.id)).length;
+    const removed = before.filter((f) => !current.has(f.id)).length;
+    const changed = after.filter((f) => previous.has(f.id) && !same(previous.get(f.id), f)).length;
+    smallChanges.push(`\`${name}.geojson\`: ${added} added, ${removed} removed, ${changed} changed.`);
+  }
+}
 
+const contraflow = legacyPath ? legacyReport(JSON.parse(readFileSync(legacyPath, 'utf8'))) : [];
+if (contraflow.length && process.env.GITHUB_STEP_SUMMARY) {
+  appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${contraflow.join('\n')}\n`);
+}
 if (!added.length && !removed.length && !smallChanges.length) {
   console.log('No changes to the map data.');
   process.exit(0);
@@ -152,7 +169,7 @@ async function changesetComments(ids) {
 // A bare @name on GitHub notifies whoever holds that login, and OSM names aren't
 // GitHub logins, so an @ inside a name gets a zero-width space after it.
 function mapper(name) {
-  const text = name.replace(/[|[\]]/g, '\\$&').replace(/@/g, '@\u200b');
+  const text = name.replace(/[\\|[\]]/g, '\\$&').replace(/@/g, '@\u200b');
   return `[${text}](${OSM}/user/${encodeURIComponent(name)})`;
 }
 
@@ -162,6 +179,27 @@ function quote(text) {
   const line = text.replace(/\s+/g, ' ').trim();
   const short = line.length > 140 ? `${line.slice(0, 139).trimEnd()}…` : line;
   return short.replace(/[\\`*_[\]<>|#~]/g, '\\$&').replace(/@/g, '@\u200b');
+}
+
+function legacyReport(entries) {
+  if (!Array.isArray(entries)) throw new Error('Invalid legacy contraflow report');
+  const lines = entries.map(({ id, name, tags }) => {
+    if (!Number.isSafeInteger(id) || id < 1 || (name !== undefined && typeof name !== 'string') ||
+        !tags || !Object.keys(tags).length ||
+        Object.entries(tags).some(([key, value]) => !FACILITY_KEYS.includes(key) || !LEGACY.has(value))) {
+      throw new Error('Invalid way or tag in legacy contraflow report');
+    }
+    const fixes = Object.entries(tags).map(([key, value]) => {
+      const replacement = LEGACY.get(value);
+      const bicycle = 'check before adding `oneway:bicycle=no`';
+      const advice = !replacement ? bicycle
+        : key === 'cycleway' ? `confirm the side, then use \`cycleway:left=${replacement}\` or \`cycleway:right=${replacement}\`; ${bicycle}`
+        : `use \`${key}=${replacement}\`; ${bicycle}`;
+      return `\`${key}=${value}\`: ${advice}`;
+    });
+    return `- ${link(`Way ${id}`, `way/${id}`)}${name ? ` (${quote(name)})` : ''}: ${fixes.join('; ')}. Confirm the contraflow direction before setting a side-specific \`oneway\` tag.`;
+  });
+  return ['### Deprecated cycleway tags', '', ...(lines.length ? lines : ['No deprecated contraflow tags found.']), ''];
 }
 
 const edits = await lastEdits([...added, ...removed, ...changed]);
@@ -247,7 +285,7 @@ function smallChangeLine(item) {
     (comment ? ` — ${comment}` : '');
 }
 
-const big = removed.length >= 10 || removed.length >= oldRacks.features.length * 0.05;
+const big = removed.length > 0 && (removed.length >= 10 || removed.length >= oldRacks.features.length * 0.05);
 const shown = smallChanges.slice(0, MAX_SMALL_CHANGES);
 const hidden = smallChanges.length - shown.length;
 const next = milestone();
@@ -269,6 +307,7 @@ const body = [
   ...(shown.length ? ['**Small changes**', '', ...shown.map((item) => `- ${smallChangeLine(item)}`), ...(hidden ? [`- And ${fmt(hidden)} more.`] : []), ''] : []),
   ...(thanksLine ? [`**Thanks to** ${thanksLine}.`, ''] : []),
   ...(next ? [next, ''] : []),
+  ...contraflow,
   'Merging updates beta. Publish a data release to put it live.',
   '',
 ].join('\n');

@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "test": "playwright test",
+    "test:data": "node --test tests/bike-map-data.test.mjs",
     "test:production": "node tests/production-build.mjs",
     "test:webkit": "playwright test --project=webkit",
     "test:firefox": "playwright test --project=firefox",

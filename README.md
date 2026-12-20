@@ -95,6 +95,23 @@ and a summary from `scripts/delta-summary.mjs`: new, removed and changed racks, 
 mapped them, and anything worth checking. Merging it updates beta, and a data release
 publishes it to production (see [Deploying](#deploying)).
 
+`node scripts/fetch-bike-map.mjs [output-dir] [legacy-tags.json]` refreshes the
+separate `/map/` overlays: `bike-infrastructure.geojson`, `bike-signed-routes.geojson`,
+and `bike-amenities.geojson`. It clips against Guelph's OSM boundary (relation
+`7486148`) and validates all three outputs before writing any. It does not change
+the parking files or data format. The CLI stages the overlays and optional
+report before publishing, and restores the previous files if publication fails.
+If rollback also fails, it retains the backups and reports their paths. The
+weekly workflow stages the overlays and keeps the previous ones if the bike-map
+refresh fails. Deprecated contraflow tags are listed in the refresh PR
+when one is needed, and in the workflow summary even if there is no data diff or
+the parking refresh fails. A failed parking refresh still blocks PR changes; a
+failed overlay refresh does not replace or close an existing refresh PR.
+Run the offline pipeline tests with `npm run test:data`. The [bike-map spec][bike-map-spec]
+describes the source queries and classification rules.
+
+[bike-map-spec]: docs/bike-map-spec.md#data-and-releases
+
 Address search uses [Photon](https://photon.komoot.io) (OpenStreetMap data) and also
 matches parking names.
 
@@ -114,7 +131,9 @@ The default base map is ours: vector tiles of Guelph and its surroundings in one
 [PMTiles](https://docs.protomaps.com/pmtiles/) file, drawn by
 [MapLibre GL](https://maplibre.org) underneath Leaflet. All of Guelph at every zoom is
 about 2.4 MB, so the app saves the whole file on the device (`js/basemap.js`) and the map
-works with no signal anywhere in the city. It's styled for cycling (`js/style.js`):
+works with no signal anywhere in the city. The save starts once the first view has
+loaded, so it doesn't slow down the map people are waiting for. It's styled for
+cycling (`js/style.js`):
 
 - solid blue: cycleways and paths designated for bikes; dashed blue: bikes allowed;
   dashed brown: unpaved
@@ -197,7 +216,8 @@ The same Playwright suite runs in WebKit (Safari), Firefox (Gecko), and Chromium
 (Chrome). The tests cover both map addresses, the compact iframe layout,
 offline navigation, and first visits to `/parking/` with an older app cache.
 The browser-cache tests mock PMTiles responses to check that streamed range requests
-and offline downloads use `no-store`, and that saving a new offline copy removes the
+and offline downloads use `no-store`, that the map waits until its first view has
+loaded before saving, and that saving a new offline copy removes the
 outdated one. These tests cover browser engines rather than installed browser apps or
 live hosting.
 

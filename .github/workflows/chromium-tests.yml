@@ -26,12 +26,13 @@ jobs:
             apt-get update
             apt-get install -y --no-install-recommends git jq
           fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run test:data
       - run: npx playwright install chromium
       - run: npm run test:chromium
       - name: Test the minified production build
