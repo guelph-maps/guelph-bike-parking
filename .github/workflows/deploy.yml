@@ -241,7 +241,7 @@ jobs:
             released=$(node -e 'console.log(new Date(process.argv[1]).toLocaleDateString("en-CA", { timeZone: "America/Toronto" }))' "$published")
           fi
           scripts/build-site.sh "$APP" "$DATA" "$released"
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v3 (v3.0.1)
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5 (v5.0.0)
         with:
           path: _site
       - id: deployment
