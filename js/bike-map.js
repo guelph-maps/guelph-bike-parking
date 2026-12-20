@@ -50,7 +50,7 @@
     paved: { colour: '#347a37', width: 3 },
     unpaved: { colour: '#347a37', width: 3, dash: '1 5' },
     connection: { colour: '#d73027', width: 2, dash: '6 6' },
-    route: { colour: '#c65e00', width: 5, dash: '0 18', casing: '#fff' }
+    route: { colour: '#c65e00', width: 5, dash: '0 18', casing: '#fff', className: 'bike-route' }
   };
   // Font Awesome Free 7.3.1 solid icons (p, wrench, faucet-drip, restroom), CC BY 4.0, https://fontawesome.com/license/free
   const icons = {
@@ -386,14 +386,17 @@
   function line(coords, paint, side, pane) {
     const offset = side === 'left' || side === 'right';
     const latlngs = offset ? shifted(coords, side) : coords.map(L.GeoJSON.coordsToLatLng);
-    const options = { pane, interactive: false, dashArray: paint.dash, color: paint.colour, weight: paint.width, lineCap: paint.cap || 'round' };
+    const options = { pane, interactive: false, dashArray: paint.dash, color: paint.colour, weight: paint.width, lineCap: paint.cap || 'round', className: paint.className };
     const strokes = [];
-    if (paint.casing) strokes.push(L.polyline(latlngs, { ...options, color: paint.casing, weight: paint.width + 2 }).addTo(map));
+    if (paint.casing) {
+      const className = paint.className && `${paint.className}-casing`;
+      strokes.push(L.polyline(latlngs, { ...options, color: paint.casing, weight: paint.width + 2, className }).addTo(map));
+    }
     strokes.push(L.polyline(latlngs, options).addTo(map));
     if (offset) offsets.push({ coords, side, strokes });
   }
 
-  map.createPane('signedRoutes').style.zIndex = 410;
+  map.createPane('signedRoutes');
   function drawLines(features, routes = false) {
     for (const { geometry, properties: p } of features) {
       const paint = routes ? lines.route : p.category === 'trail' ? (lines[p.surface] || lines.unpaved) : lines[p.category];

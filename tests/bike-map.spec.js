@@ -136,7 +136,7 @@ test.describe('bike map controls and overlays', () => {
     expect(errors).toEqual([]);
   });
 
-  test('shows small bubble-free symbols at city zoom and full markers close up', async ({ page }) => {
+  test('shows small bubble-free symbols and subdued routes at city zoom, and full markers close up', async ({ page }) => {
     await page.goto('/map/?lat=43.545&lng=-80.247&zoom=13&legend=open');
     const cluster = page.getByRole('button', { name: 'Zoom to 3 bike parking locations' });
     await expect(cluster).toBeVisible();
@@ -162,7 +162,15 @@ test.describe('bike map controls and overlays', () => {
       return element.contains(document.elementFromPoint(...centre));
     });
     expect(clusterWins).toBe(true);
+    const route = page.locator('.bike-route').first();
+    const routePane = page.locator('.leaflet-signedRoutes-pane');
+    await expect(route).toHaveCSS('stroke-width', '3px');
+    await expect(page.locator('.bike-route-casing').first()).toBeHidden();
+    expect(Number(await routePane.evaluate(element => getComputedStyle(element).zIndex)))
+      .toBeLessThan(Number(await page.locator('.leaflet-overlay-pane').evaluate(element => getComputedStyle(element).zIndex)));
     await page.evaluate(() => window.testMap.setZoom(15));
+    await expect(route).toHaveCSS('stroke-width', '5px');
+    await expect(routePane).toHaveCSS('z-index', '410');
     await expect(cluster).toHaveCount(0);
     const rack = page.getByRole('button', { name: 'Bike parking: Neighbourhood rack' });
     await expect(rack).toBeVisible();

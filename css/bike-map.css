@@ -223,6 +223,12 @@ summary { cursor: pointer; padding: .55rem .4rem; }
   box-shadow: 0 0 0 1px white, inset 0 0 0 1px white;
 }
 .bike-overview .bike-cluster-count { display: none; }
+/* Signed routes sit above the infrastructure close up, but beneath it, smaller
+   and without their ring at city zoom, so paths, lanes, and trails lead. */
+.leaflet-signedRoutes-pane { z-index: 410; }
+.bike-overview .leaflet-signedRoutes-pane { z-index: 395; }
+.bike-overview .bike-route-casing { display: none; }
+.bike-overview .bike-route { stroke-width: 3px; stroke-dasharray: 0 12; }
 .bike-cluster-count {
   position: absolute;
   inset: -9px -11px auto auto;

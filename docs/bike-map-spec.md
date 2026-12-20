@@ -135,7 +135,7 @@ then **Trail**. Keep the way's own surface classification in each case.
 | Bike Path/Shared Path | Solid line with a thin contrasting casing for separately mapped cycleways, shared paths, road-side cycle tracks, and lanes behind concrete barriers. Offset road-side facilities to the mapped side. |
 | Painted Bike Lane | Thin solid line offset to the mapped side of the road. |
 | Trail | Show labelled surface samples under this entry: continuous single stroke for paved and dotted for unpaved, which includes trails with no recognized surface. |
-| Signed Bike Route | Round, white-ringed dots spaced along the route, distinct from the infrastructure strokes. Where they overlap, keep the underlying facility style visible. Not drawn on ways with a Bike Path/Shared Path. |
+| Signed Bike Route | Round, white-ringed dots spaced along the route (smaller, unringed, and beneath the infrastructure at zoom 14 and below), distinct from the infrastructure strokes. Where they overlap, keep the underlying facility style visible. Not drawn on ways with a Bike Path/Shared Path. |
 | Connection | Thin dashed line for short links between streets or paths, less prominent than a signed route. |
 | City boundary | Short-dashed teal outline with no fill, beneath cycling overlays at zoom 14 and below. The outline is for reference and does not clip routes. |
 | Bike parking | Use the same simple icon for every parking location on `/map/`, with no variations or badges for rack type, capacity, or cover. Cluster nearby markers, as `/parking/` does by default; clusters show the parking icon with a count badge and likewise do not vary by rack type. A labelled checkbox, checked by default, toggles both markers and clusters. |
@@ -162,6 +162,10 @@ Cluster count badges are hidden at this scale, but each cluster's accessible
 name still gives its count. Markers keep their full-size tap targets. When
 zooming in, markers return to the dark glyph on white, and clusters show their
 count badge again.
+
+At the same scale, bike paths, painted lanes, and trails lead: signed routes
+draw beneath them as smaller dots without their white ring. Above zoom 14,
+signed routes return to full-size ringed dots drawn over the infrastructure.
 
 Markers and clusters have accessible names. A parking marker opens a popup
 with **Rack type and
