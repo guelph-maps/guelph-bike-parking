@@ -309,7 +309,7 @@ both an app and a data release: the first one fails, and the second goes live.
 
 Every library is vendored in `vendor/`, byte-identical to its npm release, so the map
 loads nothing from third-party CDNs: Leaflet 1.9.4, Leaflet.markercluster 1.5.3,
-MapLibre GL 5.24.0 (the last line with a plain-script build; 6.x is ES modules only),
+MapLibre GL 5.24.1 (patched 5.x line; 6.x is ES modules only),
 @maplibre/maplibre-gl-leaflet 0.1.4, PMTiles 4.5.0, and Noto Sans glyphs (Latin and
 punctuation ranges) from [protomaps/basemaps-assets](https://github.com/protomaps/basemaps-assets).
 
