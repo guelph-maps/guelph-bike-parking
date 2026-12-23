@@ -124,6 +124,11 @@
     })
     .catch(function (err) {
       console.warn('Could not load the bike map:', err);
+      if (bikeMap && map.hasLayer(bikeMap)) {
+        // Unregister the Leaflet handlers without calling the adapter's WebGL teardown.
+        if (!bikeMap.getMaplibreMap()) bikeMap.onRemove = function () { L.DomUtil.remove(bikeMap.getContainer()); };
+        map.removeLayer(bikeMap);
+      }
       bikeMap = null;
       bikeMapFailed = true;
       if (!map.hasLayer(streetMap)) streetMap.addTo(map);

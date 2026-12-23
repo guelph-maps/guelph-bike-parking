@@ -148,6 +148,27 @@ test.describe('MapLibre loading', () => {
     expect(errors).toEqual([]);
   });
 
+  test('falls back to a working street map when WebGL cannot initialise', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.addInitScript(() => {
+      const getContext = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, ...options) {
+        return /webgl/.test(type) ? null : getContext.call(this, type, ...options);
+      };
+    });
+    await page.route('https://tile.openstreetmap.org/**', route => route.fulfill({ status: 204 }));
+    await page.goto('/parking/?legend=closed#14/43.54480/-80.24820');
+
+    await expect(page.locator(markers).first()).toBeVisible();
+    await expect(page.locator('.leaflet-tile-pane img[src*="/14/"]').first()).toBeAttached();
+    expect(await layerNames(page)).toEqual([' Street map']);
+    await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+    await expect(page.locator('.leaflet-tile-pane img[src*="/15/"]').first()).toBeAttached();
+    await expect(page.locator('.leaflet-gl-layer')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
   test('does not load MapLibre twice from an index.html saved before it loaded on its own', async ({ page }) => {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
