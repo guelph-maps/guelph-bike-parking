@@ -281,7 +281,11 @@
       fallBack();
     });
   if (!framed && !compact && navigator.serviceWorker) {
-    navigator.serviceWorker.register('/sw.js').catch(error => console.warn('Offline app unavailable:', error));
+    // Wait for load, which follows the MapLibre chain, so the worker's precache doesn't compete with it.
+    const registerWorker = () => navigator.serviceWorker.register('/sw.js')
+      .catch(error => console.warn('Offline app unavailable:', error));
+    if (document.readyState === 'complete') registerWorker();
+    else window.addEventListener('load', registerWorker, { once: true });
   }
 
   function popup(marker, title, properties, kind) {

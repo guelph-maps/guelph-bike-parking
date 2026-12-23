@@ -264,8 +264,8 @@ test.describe('bike map controls and overlays', () => {
     const labels = page.locator('.leaflet-bikeLabels-pane');
     await expect(labels).toHaveAttribute('aria-hidden', 'true');
     await expect(labels).toHaveCSS('pointer-events', 'none');
+    await expect.poll(() => page.evaluate(() => window.testGl.bikeLabels)).toEqual(['symbol']);
     const layerTypes = await page.evaluate(() => window.testGl);
-    expect(layerTypes.bikeLabels).toEqual(['symbol']);
     expect(layerTypes.bikeBasemap).toContain('line');
     expect(layerTypes.bikeBasemap).not.toContain('symbol');
     // Without a tile archive the map falls back to raster tiles, which carry their own names.
