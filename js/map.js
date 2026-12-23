@@ -80,23 +80,60 @@
 
   // "Bike map" is ours (js/basemap.js, js/style.js) and works offline; the
   // street map is OpenStreetMap's own tiles, kept only as you browse.
-  var bikeMap = L.maplibreGL({ style: window.bikeStyle(BikeBasemap.url), attribution: MapBasics.attribution });
+  var bikeMap = null;
+  var bikeMapFailed = false;
   var streetMap = MapBasics.streetLayer();
-  var baseLayers = { 'Bike map': bikeMap, 'Street map': streetMap };
-  (params.get('basemap') === 'street' ? streetMap : bikeMap).addTo(map);
+  if (params.get('basemap') === 'street') streetMap.addTo(map);
   map.attributionControl.setPrefix(false);
 
   // Save the whole map on the device, except inside other sites' pages (each
   // embedding site would keep its own copy) or when the phone asks to save data.
   var saveData = navigator.connection && navigator.connection.saveData;
   var autoSave = !embed && !saveData;
-  BikeBasemap.start({ autoSave: autoSave, saveAfter: autoSave && firstViewLoaded() });
-  BikeBasemap.onChange(function (s) {
-    if (s.status === 'unavailable' && map.hasLayer(bikeMap)) {
-      map.removeLayer(bikeMap);
-      streetMap.addTo(map);
-    }
-  });
+
+  // MapLibre is loaded here rather than with the page's other scripts, so the
+  // parking markers don't wait for it to download and start.
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var script = document.createElement('script');
+      script.src = src;
+      script.onload = resolve;
+      script.onerror = function () { reject(new Error('Could not load ' + src)); };
+      document.head.appendChild(script);
+    });
+  }
+  function basemapState() {
+    if (window.BikeBasemap && bikeMap) return BikeBasemap.state();
+    return { status: bikeMapFailed ? 'unavailable' : 'checking' };
+  }
+  // An index.html saved before this change has already loaded them.
+  (window.BikeBasemap ? [] : ['/vendor/maplibre-gl/maplibre-gl.js', '/vendor/maplibre-gl-leaflet/leaflet-maplibre-gl.js', '/js/basemap.js?root-paths=1'])
+    .reduce(function (chain, src) { return chain.then(function () { return loadScript(src); }); }, Promise.resolve())
+    .then(function () {
+      bikeMap = L.maplibreGL({ style: window.bikeStyle(BikeBasemap.url), attribution: MapBasics.attribution });
+      if (!map.hasLayer(streetMap)) bikeMap.addTo(map);
+      layersControl.addBaseLayer(bikeMap, 'Bike map');
+      BikeBasemap.start({ autoSave: autoSave, saveAfter: autoSave && firstViewLoaded() });
+      BikeBasemap.onChange(function (s) {
+        if (s.status === 'unavailable' && map.hasLayer(bikeMap)) {
+          map.removeLayer(bikeMap);
+          streetMap.addTo(map);
+        }
+        if (about && about.open) renderOfflineBox(s);
+      });
+    })
+    .catch(function (err) {
+      console.warn('Could not load the bike map:', err);
+      if (bikeMap && map.hasLayer(bikeMap)) {
+        // Unregister the Leaflet handlers without calling the adapter's WebGL teardown.
+        if (!bikeMap.getMaplibreMap()) bikeMap.onRemove = function () { L.DomUtil.remove(bikeMap.getContainer()); };
+        map.removeLayer(bikeMap);
+      }
+      bikeMap = null;
+      bikeMapFailed = true;
+      if (!map.hasLayer(streetMap)) streetMap.addTo(map);
+      if (about && about.open) renderOfflineBox(basemapState());
+    });
 
   var overlays = { 'Cycling routes': routesLayer() };
   if (params.get('routes') === '1') overlays['Cycling routes'].addTo(map);
@@ -106,7 +143,12 @@
   else map.fitBounds(MapBasics.cityBounds);
 
   addMapControls(map);
-  var layersControl = L.control.layers(baseLayers, overlays, { position: 'bottomright' }).addTo(map);
+  // The bike map joins once MapLibre has loaded; keep it first in the list.
+  var layersControl = L.control.layers({ 'Street map': streetMap }, overlays, {
+    position: 'bottomright',
+    sortLayers: true,
+    sortFunction: function (a, b, nameA, nameB) { return (nameB === 'Bike map') - (nameA === 'Bike map'); }
+  }).addTo(map);
   addTitleControl();
   if (params.get('search') !== '0') addSearchControl();
   window.bindMapSwitcher(map, document.getElementById('map-switcher'), inFrame);
@@ -786,7 +828,7 @@
     }
     about.querySelector('.bp-about-add').href =
       'https://www.openstreetmap.org/edit#map=17/' + map.getCenter().lat.toFixed(5) + '/' + map.getCenter().lng.toFixed(5);
-    renderOfflineBox(BikeBasemap.state());
+    renderOfflineBox(basemapState());
     renderRelease();
     if (about.showModal) about.showModal();
     else about.setAttribute('open', '');
@@ -851,7 +893,6 @@
       }
     });
   }
-  BikeBasemap.onChange(function (s) { if (about && about.open) renderOfflineBox(s); });
 
   // ---- Offline -----------------------------------------------------------------
   // The service worker keeps the app, the data and viewed map tiles, so the map
@@ -959,7 +1000,7 @@
       ? '<p><span class="bp-new-tag">New</span> ' + releaseLabel(release.newer) + ' is ready.</p>' +
         '<button type="button" data-act="update">Update now</button>'
       : '';
-    var s = BikeBasemap.state();
+    var s = basemapState();
     var bytes = (s.saved && s.saved.bytes) || (s.info && s.info.bytes);
     var date = releaseDate(release.loaded);
     line.innerHTML = releaseLabel(release.loaded) +

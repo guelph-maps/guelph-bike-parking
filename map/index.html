@@ -12,15 +12,20 @@
   <meta property="og:description" content="Explore cycling paths, painted bike lanes, trails, signed routes, and amenities in Guelph, Ontario.">
   <meta property="og:url" content="https://guelph.bike/map/">
   <link rel="icon" href="/favicon.svg">
+  <link rel="preload" href="/vendor/maplibre-gl/maplibre-gl.js" as="script" fetchpriority="high">
+  <link rel="preload" href="/vendor/maplibre-gl-leaflet/leaflet-maplibre-gl.js" as="script">
+  <link rel="preload" href="/js/basemap.js?root-paths=1" as="script">
+  <link rel="preload" href="/data/guelph-boundary.geojson" as="fetch" crossorigin>
+  <link rel="preload" href="/data/bike-infrastructure.geojson" as="fetch" crossorigin>
+  <link rel="preload" href="/data/bike-signed-routes.geojson" as="fetch" crossorigin>
+  <link rel="preload" href="/data/bike-parking.geojson" as="fetch" crossorigin>
+  <link rel="preload" href="/data/bike-amenities.geojson" as="fetch" crossorigin>
   <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="/css/bike-map.css">
   <link rel="stylesheet" href="/css/map-controls.css">
   <script defer src="/vendor/leaflet/leaflet.js"></script>
   <script defer src="/vendor/leaflet.markercluster/leaflet.markercluster-global.js"></script>
-  <script defer src="/vendor/maplibre-gl/maplibre-gl.js"></script>
-  <script defer src="/vendor/maplibre-gl-leaflet/leaflet-maplibre-gl.js"></script>
   <script defer src="/vendor/pmtiles/pmtiles.js"></script>
-  <script defer src="/js/basemap.js?root-paths=1"></script>
   <script defer src="/js/style.js?root-paths=1"></script>
   <script defer src="/js/map-controls.js"></script>
   <script defer src="/js/map-boundary.js"></script>
