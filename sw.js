@@ -45,7 +45,6 @@ var APP_FILES = [
   'vendor/leaflet/leaflet.js',
   'vendor/leaflet.markercluster/MarkerCluster.css',
   'vendor/leaflet.markercluster/leaflet.markercluster.js',
-  'vendor/maplibre-gl/maplibre-gl.css',
   'vendor/maplibre-gl/maplibre-gl.js',
   'vendor/maplibre-gl-leaflet/leaflet-maplibre-gl.js',
   'vendor/pmtiles/pmtiles.js'
