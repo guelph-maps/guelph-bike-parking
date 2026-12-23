@@ -158,7 +158,7 @@ test('prepares both addresses for offline use on the first visit to /parking/', 
     if (!name) throw new Error('Expected the active worker to have an app cache');
     const cache = await caches.open(name);
     const script = await cache.match('/vendor/maplibre-gl/maplibre-gl.js');
-    return (await script.text()).includes('/blob/v5.24.1/LICENSE.txt');
+    return (await script.text()).includes('/blob/v5.24.2/LICENSE.txt');
   });
   expect(cachedMaplibre).toBe(true);
 

@@ -61,7 +61,7 @@ The module covers the GitHub Pages deployment workflows, the beta/production rel
 ## Dependencies
 
 - Internal: [Parking data](../modules/parking-data.md), [Basemap tiles](../modules/basemap-tiles.md), [Offline support](../modules/offline-support.md), and the [Map application](../modules/map-application.md) are all part of the release pipeline.
-- External dependencies include GitHub Actions, GitHub Pages, GitHub Releases, Node.js 22, Terser, Playwright, Java 25, Planetiler, and the published PMTiles asset.
+- External dependencies include GitHub Actions, GitHub Pages, GitHub Releases, Node.js 26, Terser, Playwright, Java 25, Planetiler, and the published PMTiles asset.
 - Dependents: The pipeline publishes the [Map application](../modules/map-application.md) and the packaged site to both beta and production hosts.
 
 ## Data flow / important invariants
