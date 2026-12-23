@@ -118,6 +118,60 @@ for (const path of ['/', '/parking/']) {
   });
 }
 
+test.describe('MapLibre loading', () => {
+  test.use({ serviceWorkers: 'block' });
+  const layerNames = page => page.locator('.leaflet-control-layers-base label').allTextContents();
+
+  test('shows parking before MapLibre loads and adds the bike map first in the list once it does', async ({ page }) => {
+    let release;
+    const held = new Promise(resolve => { release = resolve; });
+    await page.route('**/vendor/maplibre-gl/maplibre-gl.js', async route => { await held; await route.continue(); });
+    await page.goto('/parking/?legend=closed' + mapPosition, { waitUntil: 'domcontentloaded' });
+
+    await expect(page.locator(markers).first()).toBeVisible();
+    expect(await page.evaluate(() => typeof window.maplibregl)).toBe('undefined');
+    release();
+    await expect.poll(() => layerNames(page)).toEqual([' Bike map', ' Street map']);
+  });
+
+  test('falls back to the street map when MapLibre cannot load', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route('**/vendor/maplibre-gl/maplibre-gl.js', route => route.abort());
+    await page.goto('/parking/?legend=closed' + mapPosition);
+
+    await expect(page.locator(markers).first()).toBeVisible();
+    await expect(page.locator('.leaflet-tile-pane img[src*="tile.openstreetmap.org"]').first()).toBeAttached();
+    expect(await layerNames(page)).toEqual([' Street map']);
+    await page.getByRole('button', { name: 'About this map', exact: true }).click();
+    await expect(page.locator('.bp-offline-box')).toContainText('you’re seeing the street map');
+    expect(errors).toEqual([]);
+  });
+
+  test('does not load MapLibre twice from an index.html saved before it loaded on its own', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route('**/parking/?*', async route => {
+      if (!route.request().isNavigationRequest()) return route.continue();
+      const response = await route.fetch();
+      const html = (await response.text()).replace(
+        '  <script defer src="/vendor/pmtiles/pmtiles.js"></script>\n',
+        '  <script defer src="/vendor/maplibre-gl/maplibre-gl.js"></script>\n' +
+        '  <script defer src="/vendor/maplibre-gl-leaflet/leaflet-maplibre-gl.js"></script>\n' +
+        '  <script defer src="/vendor/pmtiles/pmtiles.js"></script>\n' +
+        '  <script defer src="/js/basemap.js?root-paths=1"></script>\n'
+      );
+      expect(html).toContain('/js/basemap.js?root-paths=1');
+      await route.fulfill({ response, body: html });
+    });
+    await page.goto('/parking/?legend=closed' + mapPosition);
+
+    await expect.poll(() => layerNames(page)).toEqual([' Bike map', ' Street map']);
+    expect(await page.locator('script[src*="maplibre-gl.js"], script[src*="basemap.js"]').count()).toBe(3);
+    expect(errors).toEqual([]);
+  });
+});
+
 test('loads /parking/ on the first visit with scripts and styles cached by the previous release', async ({ page, baseURL }) => {
   await page.goto('/tests/fixtures/basemap-cache.html');
   await page.evaluate(async () => { await navigator.serviceWorker.register('/sw.js'); });
