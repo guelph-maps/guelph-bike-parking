@@ -44,9 +44,7 @@ var APP_FILES = [
   'icons/icon-512.png',
   'vendor/leaflet/leaflet.css',
   'vendor/leaflet/leaflet.js',
-  'vendor/leaflet.markercluster/MarkerCluster.css',
-  'vendor/leaflet.markercluster/leaflet.markercluster.js',
-  'vendor/maplibre-gl/maplibre-gl.css',
+  'vendor/leaflet.markercluster/leaflet.markercluster-global.js',
   'vendor/maplibre-gl/maplibre-gl.js',
   'vendor/maplibre-gl-leaflet/leaflet-maplibre-gl.js',
   'vendor/pmtiles/pmtiles.js'

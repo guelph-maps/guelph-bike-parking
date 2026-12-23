@@ -231,7 +231,7 @@ loaded before saving, and that saving a new offline copy removes the
 outdated one. These tests cover browser engines rather than installed browser apps or
 live hosting.
 
-Run locally with Node.js 22. The tests start their own Node.js static server; Python
+Run locally with Node.js 26. The tests start their own Node.js static server; Python
 is not required.
 
 ```sh
@@ -257,7 +257,7 @@ with `npm run test:production -- --project=chromium`.
 The [WebKit](.github/workflows/webkit-tests.yml),
 [Firefox](.github/workflows/firefox-tests.yml), and
 [Chromium](.github/workflows/chromium-tests.yml) workflows each run the same suite
-on pushes to `main`, pull requests and manual dispatch, using Node.js 22 inside the
+on pushes to `main`, pull requests and manual dispatch, using Node.js 26 inside the
 Playwright Docker image. Keep the image version in sync with the Playwright version
 in `package-lock.json`. The container supplies browser system dependencies;
 `npx playwright install <browser>` reuses its browser or downloads the matching
@@ -318,8 +318,8 @@ format files, then refuse a mismatch and leave the site as it is, so such a chan
 both an app and a data release: the first one fails, and the second goes live.
 
 Every library is vendored in `vendor/`, byte-identical to its npm release, so the map
-loads nothing from third-party CDNs: Leaflet 1.9.4, Leaflet.markercluster 1.5.3,
-MapLibre GL 5.24.1 (patched 5.x line; 6.x is ES modules only),
+loads nothing from third-party CDNs: Leaflet 1.9.4, Leaflet.markercluster 2.0.0,
+MapLibre GL 5.24.2 (patched 5.x line; 6.x is ES modules only),
 @maplibre/maplibre-gl-leaflet 0.1.4, PMTiles 4.5.0, and Noto Sans glyphs (Latin and
 punctuation ranges) from [protomaps/basemaps-assets](https://github.com/protomaps/basemaps-assets).
 

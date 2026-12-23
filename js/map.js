@@ -56,14 +56,6 @@
   var smallScreen = window.matchMedia('(max-width: 640px)').matches;
   var legendMode = params.get('legend') || (embed || smallScreen ? 'closed' : 'open');
 
-  if (useCluster) {
-    // Only transitions depend on this stylesheet; don't block the first paint.
-    var clusterStyles = document.createElement('link');
-    clusterStyles.rel = 'stylesheet';
-    clusterStyles.href = '/vendor/leaflet.markercluster/MarkerCluster.css';
-    document.head.appendChild(clusterStyles);
-  }
-
   var enabledTypes = {};
   var typeParam = params.get('types');
   var typeFilter = typeParam ? typeParam.split(',').map(function (s) { return s.trim(); }) : null;
@@ -175,6 +167,8 @@
         var g = groups[k];
         return g.type.label + ' ×' + g.sites + (g.spaces ? ' (' + fmt.format(g.spaces) + ')' : '');
       }).join(', ');
+    // Leaflet.markercluster sets the cluster's accessible name after the icon is created.
+    cluster.bpLabel = title;
 
     // All the same kind (spots whose type isn't recorded go along with
     // anything): draw it as that type's pin, stacked, with the spaces added up.
@@ -227,6 +221,7 @@
   var layer = useCluster
     ? L.markerClusterGroup({
         iconCreateFunction: clusterIcon,
+        clusterLabel: function (cluster) { return cluster.bpLabel; },
         showCoverageOnHover: false,
         // People use this to check whether a destination has parking, then to
         // find the rack once they're there. So only group heavily at city

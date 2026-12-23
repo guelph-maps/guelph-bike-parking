@@ -348,15 +348,16 @@
   map.on('zoomend', updateOverviewMarkers);
   updateOverviewMarkers();
 
+  const clusterLabel = cluster => `Zoom to ${cluster.getChildCount()} bike parking locations`;
   const parking = L.markerClusterGroup({
     clusterPane: 'bikeParkingClusters',
     animate: false, showCoverageOnHover: false,
     maxClusterRadius: zoom => zoom <= 12 ? 85 : zoom === 13 ? 72 : zoom === 14 ? 52 : 18,
+    clusterLabel,
     iconCreateFunction(cluster) {
-      const count = cluster.getChildCount();
       return new NamedIcon({
-        className: 'bike-cluster', label: `Zoom to ${count} bike parking locations`,
-        html: parkingClusterIcon(count), iconSize: [34, 34]
+        className: 'bike-cluster', label: clusterLabel(cluster),
+        html: parkingClusterIcon(cluster.getChildCount()), iconSize: [34, 34]
       });
     }
   });
