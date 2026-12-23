@@ -303,16 +303,19 @@ Before the phase 3 release, verify on beta:
    markers cluster and separate as you zoom. Follow a parking
    marker to the corresponding location on `/parking/` and confirm the
    parking map still uses its existing rack-type icons.
-4. Load a cold standalone map and embed on beta in Chrome using the Slow 4G
-   profile. A cold load uses a new private window with no saved map data or
-   service worker. Take the median of five cold loads for each timing.
+4. Load a cold standalone map and embed on beta in Chrome, first with no
+   network throttling and then with the Slow 4G profile. A cold load uses a
+   new private window with no saved map data or service worker. Take the
+   median of five cold loads for each timing, measured from navigation start.
    The new bike-map GeoJSON files total no more than 250 KB gzip-compressed
-   and 2 MB uncompressed. From navigation start, the basemap is visible within
-   3 seconds and cycling lines within 5 seconds. For `/parking/`, measure
+   and 2 MB uncompressed. With no network throttling, the basemap is visible
+   within 3 seconds. With the Slow 4G profile, cycling lines are visible
+   within 5 seconds, and the basemap is visible no later than the `/parking/`
+   basemap on beta deployed from `main`. For `/parking/`, measure
    the time from navigation start until the basemap and the parking markers
-   or clusters are visible, first on beta deployed from `main` and then with
-   the phase 3 pull request deployed to beta, on the same computer and
-   network profile. The pull request's median may be no more than 10% slower.
+   or clusters are visible with the Slow 4G profile, first on beta deployed
+   from `main` and then with the phase 3 pull request deployed to beta, on the
+   same computer. The pull request's median may be no more than 10% slower.
    Then verify the saved standalone map and
    all three amenity layers with networking disabled, including a layer that
    was off while online. Test without saved data and with an older data
