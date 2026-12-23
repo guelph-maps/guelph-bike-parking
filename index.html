@@ -70,6 +70,10 @@
     <div class="bp-title leaflet-control" id="bp-title">
       <h1>Guelph Bike Parking</h1>
     </div>
+    <nav id="map-switcher" class="map-switcher" aria-label="Maps" hidden>
+      <a href="/map/" data-map-target="bike">Bike map</a>
+      <a href="/parking/" data-map-target="parking" aria-current="page">Bike parking</a>
+    </nav>
   </div>
   <div id="map" role="application" aria-label="Map of bike parking in Guelph"></div>
   <dialog class="bp-about" id="bp-about" aria-labelledby="bp-about-title">
@@ -104,6 +108,7 @@
   <script defer src="/js/types.js"></script>
   <script defer src="/js/map-controls.js"></script>
   <script defer src="/js/map-boundary.js"></script>
+  <script defer src="/js/map-switcher.js"></script>
   <script defer src="/js/map.js?root-paths=1"></script>
 </body>
 </html>

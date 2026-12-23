@@ -109,6 +109,7 @@
   var layersControl = L.control.layers(baseLayers, overlays, { position: 'bottomright' }).addTo(map);
   addTitleControl();
   if (params.get('search') !== '0') addSearchControl();
+  window.bindMapSwitcher(map, document.getElementById('map-switcher'), inFrame);
 
   // ---- Markers ---------------------------------------------------------------
   // A roof in the pin's colour, resting on the circle so the pin reads as a

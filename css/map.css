@@ -34,7 +34,20 @@ html, body {
 .leaflet-bottom { bottom: env(safe-area-inset-bottom, 0); }
 .leaflet-left { left: env(safe-area-inset-left, 0); }
 .leaflet-right { right: env(safe-area-inset-right, 0); }
-.bp-title-position { z-index: 1000; }
+.bp-title-position {
+  z-index: 1000;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 280px);
+  gap: 8px;
+  align-items: start;
+  width: max-content;
+  max-width: calc(100vw - 20px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  margin: 10px 0 0 10px;
+}
+.bp-title-position > .bp-title { grid-column: 1 / -1; justify-self: start; margin: 0; }
+.bp-title-position > .leaflet-control { float: none; clear: none; margin: 0; }
+.bp-title-position > .map-switcher { grid-column: 1; pointer-events: auto; }
+.bp-title-position > .bp-search { grid-column: 2; max-width: 100%; }
 
 /* ---- Markers ------------------------------------------------------------- */
 
@@ -454,6 +467,20 @@ html, body {
   .leaflet-control-attribution { font-size: 10px; }
 }
 
+@media (max-width: 640px), (max-height: 500px) and (min-width: 600px) {
+  .bp-title-position {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(280px, calc(100vw - 20px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+    max-width: 100%;
+  }
+  .bp-title-position > .bp-title,
+  .bp-title-position > .map-switcher,
+  .bp-title-position > .bp-search { grid-column: 1; }
+  .bp-title-position > .map-switcher { width: 100%; }
+  .bp-title-position > .map-switcher a { flex: 1; }
+  .bp-title-position > .bp-search { width: 100%; }
+}
+
 @media (max-height: 500px) and (min-width: 600px) {
   .leaflet-bar.bp-legend.is-open { width: 490px; }
   .bp-legend-body { max-height: calc(100dvh - 110px); }
@@ -462,6 +489,16 @@ html, body {
   .leaflet-control-container:has(.bp-legend.is-open) .leaflet-bottom.leaflet-right > :not(.leaflet-control-attribution) {
     position: relative;
     right: 490px;
+  }
+}
+
+@media (max-width: 640px) and (min-height: 501px), (max-width: 599px) {
+  main:has(.bp-legend.is-open) .bp-title-position > .map-switcher {
+    position: fixed;
+    bottom: calc(30px + env(safe-area-inset-bottom, 0px));
+    left: calc(10px + env(safe-area-inset-left, 0px));
+    /* Leave room for the bottom-right map controls. */
+    width: min(280px, calc(100vw - 76px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
   }
 }
 

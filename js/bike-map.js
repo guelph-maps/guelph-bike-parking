@@ -192,6 +192,7 @@
   map.attributionControl.addAttribution(attribution);
   addMapControls(map);
   setInitialView();
+  window.bindMapSwitcher(map, $('map-switcher'), framed);
   try {
     cycleBase = L.maplibreGL({ style, pane: 'bikeBasemap', attributionControl: false });
     cycleBase.addTo(map);
