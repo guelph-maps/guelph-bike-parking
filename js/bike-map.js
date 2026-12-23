@@ -153,17 +153,6 @@
   }
 
   const street = MapBasics.streetLayer();
-  const style = bikeStyle(BikeBasemap.url);
-  style.layers = style.layers.filter(layer =>
-    !/-bike-|^poi-|^path-name$|-dismount$/.test(layer.id));
-  // Keep paths as neutral geographic context, not as a second cycling overlay.
-  for (const layer of style.layers.filter(layer => layer.id.endsWith('-foot'))) {
-    layer.filter = layer.filter[1];
-  }
-  // Street and place names render in a second, transparent map above the
-  // cycling overlays, so signed-route dots never cover them.
-  const labelStyle = { ...style, layers: style.layers.filter(layer => layer.type === 'symbol') };
-  style.layers = style.layers.filter(layer => layer.type !== 'symbol');
   const bmPane = map.createPane('bikeBasemap');
   bmPane.style.zIndex = 200;
   bmPane.setAttribute('aria-hidden', 'true');
@@ -193,75 +182,104 @@
   addMapControls(map);
   setInitialView();
   window.bindMapSwitcher(map, $('map-switcher'), framed);
-  try {
-    cycleBase = L.maplibreGL({ style, pane: 'bikeBasemap', attributionControl: false });
-    cycleBase.addTo(map);
-    labels = L.maplibreGL({ style: labelStyle, pane: 'bikeLabels', attributionControl: false });
-    labels.addTo(map);
-    gl = cycleBase.getMaplibreMap();
-  } catch (error) {
-    console.warn('Cycling basemap unavailable:', error);
-    for (const [layer, pane] of [[cycleBase, bmPane], [labels, labelPane]]) {
-      if (!layer || !map.hasLayer(layer)) continue;
-      // Unregister the Leaflet handlers without calling the adapter's WebGL teardown.
-      if (!layer.getMaplibreMap()) layer.onRemove = () => pane.replaceChildren();
-      layer.remove();
-    }
-    gl = undefined;
-    fallBack();
-  }
-  if (gl) {
-    for (const glMap of [gl, labels.getMaplibreMap()]) {
-      glMap.getCanvas().tabIndex = -1;
-      glMap.on('error', ({ sourceId }) => { if (sourceId === 'guelph') fallBack(); });
-    }
-  }
   const autoSave = !compact && !framed && !navigator.connection?.saveData;
-  if (!compact && !framed && window.caches) {
-    const save = $('offline-save');
-    const remove = $('offline-remove');
-    $('offline-map').hidden = false;
-    L.DomEvent.disableClickPropagation($('offline-map'));
-    L.DomEvent.disableScrollPropagation($('offline-map'));
-    save.addEventListener('click', () => {
-      if (save.getAttribute('aria-disabled') === 'false') BikeBasemap.save();
-    });
-    remove.addEventListener('click', async () => {
-      if (remove.getAttribute('aria-disabled') !== 'false') return;
-      try { await BikeBasemap.remove(); }
-      catch (error) {
-        console.warn('Could not remove saved map:', error);
-        $('offline-status').textContent = 'Could not remove the saved basemap.';
+  function startBasemap() {
+    const style = bikeStyle(BikeBasemap.url);
+    style.layers = style.layers.filter(layer =>
+      !/-bike-|^poi-|^path-name$|-dismount$/.test(layer.id));
+    // Keep paths as neutral geographic context, not as a second cycling overlay.
+    for (const layer of style.layers.filter(layer => layer.id.endsWith('-foot'))) {
+      layer.filter = layer.filter[1];
+    }
+    // Street and place names render in a second, transparent map above the
+    // cycling overlays, so signed-route dots never cover them.
+    const labelStyle = { ...style, layers: style.layers.filter(layer => layer.type === 'symbol') };
+    style.layers = style.layers.filter(layer => layer.type !== 'symbol');
+    try {
+      cycleBase = L.maplibreGL({ style, pane: 'bikeBasemap', attributionControl: false });
+      cycleBase.addTo(map);
+      labels = L.maplibreGL({ style: labelStyle, pane: 'bikeLabels', attributionControl: false });
+      labels.addTo(map);
+      gl = cycleBase.getMaplibreMap();
+    } catch (error) {
+      console.warn('Cycling basemap unavailable:', error);
+      for (const [layer, pane] of [[cycleBase, bmPane], [labels, labelPane]]) {
+        if (!layer || !map.hasLayer(layer)) continue;
+        // Unregister the Leaflet handlers without calling the adapter's WebGL teardown.
+        if (!layer.getMaplibreMap()) layer.onRemove = () => pane.replaceChildren();
+        layer.remove();
       }
+      gl = undefined;
+      fallBack();
+    }
+    if (gl) {
+      for (const glMap of [gl, labels.getMaplibreMap()]) {
+        glMap.getCanvas().tabIndex = -1;
+        glMap.on('error', ({ sourceId }) => { if (sourceId === 'guelph') fallBack(); });
+      }
+    }
+    if (!compact && !framed && window.caches) {
+      const save = $('offline-save');
+      const remove = $('offline-remove');
+      $('offline-map').hidden = false;
+      L.DomEvent.disableClickPropagation($('offline-map'));
+      L.DomEvent.disableScrollPropagation($('offline-map'));
+      save.addEventListener('click', () => {
+        if (save.getAttribute('aria-disabled') === 'false') BikeBasemap.save();
+      });
+      remove.addEventListener('click', async () => {
+        if (remove.getAttribute('aria-disabled') !== 'false') return;
+        try { await BikeBasemap.remove(); }
+        catch (error) {
+          console.warn('Could not remove saved map:', error);
+          $('offline-status').textContent = 'Could not remove the saved basemap.';
+        }
+      });
+      BikeBasemap.onChange(s => {
+        save.setAttribute('aria-disabled', String(!s.info || s.status === 'downloading' || s.info.url === s.saved?.url));
+        remove.setAttribute('aria-disabled', String(!s.saved || s.status === 'downloading'));
+        $('offline-status').textContent = s.error ? (s.saved ? 'Saved basemap available; update unavailable.' : 'Could not save or load the cycling basemap.') : {
+          checking: 'Checking for a saved basemap.',
+          online: 'The cycling basemap is not saved on this device.',
+          downloading: 'Saving the cycling basemap…',
+          saved: 'Cycling basemap saved on this device.',
+          outdated: 'Saved basemap available; an update is available.',
+          unavailable: 'Cycling basemap unavailable.'
+        }[s.status];
+      });
+    }
+    const saveAfter = autoSave && Promise.race([
+      Promise.all([
+        document.readyState === 'complete' ? null : new Promise(resolve => window.addEventListener('load', resolve, { once: true })),
+        gl && new Promise(resolve => gl.once('idle', resolve))
+      ]),
+      new Promise(resolve => setTimeout(resolve, 15000))
+    ]);
+    BikeBasemap.onChange(s => { if (s.status === 'unavailable') fallBack(); });
+    BikeBasemap.start({ autoSave, saveAfter, streamOnly: framed });
+    window.addEventListener('offline', () => {
+      if (!BikeBasemap.state().saved) fallBack();
     });
-    BikeBasemap.onChange(s => {
-      save.setAttribute('aria-disabled', String(!s.info || s.status === 'downloading' || s.info.url === s.saved?.url));
-      remove.setAttribute('aria-disabled', String(!s.saved || s.status === 'downloading'));
-      $('offline-status').textContent = s.error ? (s.saved ? 'Saved basemap available; update unavailable.' : 'Could not save or load the cycling basemap.') : {
-        checking: 'Checking for a saved basemap.',
-        online: 'The cycling basemap is not saved on this device.',
-        downloading: 'Saving the cycling basemap…',
-        saved: 'Cycling basemap saved on this device.',
-        outdated: 'Saved basemap available; an update is available.',
-        unavailable: 'Cycling basemap unavailable.'
-      }[s.status];
+    window.addEventListener('online', () => {
+      if (!gl || !map.hasLayer(cycleBase)) fallBack();
     });
   }
-  const saveAfter = autoSave && Promise.race([
-    Promise.all([
-      document.readyState === 'complete' ? null : new Promise(resolve => window.addEventListener('load', resolve, { once: true })),
-      gl && new Promise(resolve => gl.once('idle', resolve))
-    ]),
-    new Promise(resolve => setTimeout(resolve, 15000))
-  ]);
-  BikeBasemap.onChange(s => { if (s.status === 'unavailable') fallBack(); });
-  BikeBasemap.start({ autoSave, saveAfter, streamOnly: framed });
-  window.addEventListener('offline', () => {
-    if (!BikeBasemap.state().saved) fallBack();
+  // MapLibre loads after the map and its layers are under way, so the cycling
+  // layers and parking don't wait for it. An old cached page has already loaded it.
+  const loadScript = src => new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = src;
+    script.onload = resolve;
+    script.onerror = () => reject(new Error(`Could not load ${src}`));
+    document.head.append(script);
   });
-  window.addEventListener('online', () => {
-    if (!gl || !map.hasLayer(cycleBase)) fallBack();
-  });
+  (window.BikeBasemap ? [] : ['/vendor/maplibre-gl/maplibre-gl.js', '/vendor/maplibre-gl-leaflet/leaflet-maplibre-gl.js', '/js/basemap.js?root-paths=1'])
+    .reduce((chain, src) => chain.then(() => loadScript(src)), Promise.resolve())
+    .then(startBasemap)
+    .catch(error => {
+      console.warn('Cycling basemap unavailable:', error);
+      fallBack();
+    });
   if (!framed && !compact && navigator.serviceWorker) {
     navigator.serviceWorker.register('/sw.js').catch(error => console.warn('Offline app unavailable:', error));
   }

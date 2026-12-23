@@ -577,6 +577,61 @@ test.describe('bike map controls and overlays', () => {
   });
 });
 
+test.describe('MapLibre loading on /map/', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('draws the cycling layers before MapLibre loads', async ({ page }) => {
+    await stubStreet(page);
+    let release;
+    const held = new Promise(resolve => { release = resolve; });
+    await page.route('**/vendor/maplibre-gl/maplibre-gl.js', async route => { await held; await route.continue(); });
+    await page.goto(`/map/?${localView}`, { waitUntil: 'domcontentloaded' });
+
+    await expect(page.locator('.leaflet-overlay-pane path').first()).toBeAttached();
+    expect(await page.evaluate(() => typeof window.maplibregl)).toBe('undefined');
+    release();
+    await expect.poll(() => page.evaluate(() => typeof window.BikeBasemap)).toBe('object');
+  });
+
+  test('falls back to the street map when MapLibre cannot load', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await stubStreet(page);
+    await page.route('**/vendor/maplibre-gl/maplibre-gl.js', route => route.abort());
+    await page.goto(`/map/?${localView}`);
+
+    await expect(page.locator('.leaflet-tile-pane img[src*="tile.openstreetmap.org"]').first()).toBeAttached();
+    await expect(page.locator('.leaflet-overlay-pane path').first()).toBeAttached();
+    await expect(page.locator('#map-status')).toBeEmpty();
+    expect(errors).toEqual([]);
+  });
+
+  test('does not load MapLibre twice from a page saved before it loaded on its own', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await stubStreet(page);
+    await page.route('**/map/?*', async route => {
+      if (!route.request().isNavigationRequest()) return route.continue();
+      const response = await route.fetch();
+      const html = (await response.text()).replace(
+        '  <script defer src="/vendor/pmtiles/pmtiles.js"></script>\n',
+        '  <script defer src="/vendor/maplibre-gl/maplibre-gl.js"></script>\n' +
+        '  <script defer src="/vendor/maplibre-gl-leaflet/leaflet-maplibre-gl.js"></script>\n' +
+        '  <script defer src="/vendor/pmtiles/pmtiles.js"></script>\n' +
+        '  <script defer src="/js/basemap.js?root-paths=1"></script>\n'
+      );
+      expect(html).toContain('/js/basemap.js?root-paths=1');
+      await route.fulfill({ response, body: html });
+    });
+    await page.goto(`/map/?${localView}`);
+
+    await expect(page.locator('.leaflet-overlay-pane path').first()).toBeAttached();
+    await expect(page.locator('.leaflet-tile-pane img[src*="tile.openstreetmap.org"]').first()).toBeAttached();
+    expect(await page.locator('script[src*="maplibre-gl.js"], script[src*="basemap.js"]').count()).toBe(3);
+    expect(errors).toEqual([]);
+  });
+});
+
 test('reopens offline and can enable an amenity hidden on the previous visit', async ({ context, page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Chromium verifies service-worker navigation in an offline context');
   await stubStreet(page);
