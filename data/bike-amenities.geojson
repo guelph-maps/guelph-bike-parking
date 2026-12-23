@@ -1,4 +1,4 @@
-{"type":"FeatureCollection","metadata":{"source":"OpenStreetMap contributors","license":"ODbL-1.0","osm_base":"2026-12-19T06:33:32Z"},"features":[
+{"type":"FeatureCollection","metadata":{"source":"OpenStreetMap contributors","license":"ODbL-1.0","osm_base":"2026-12-22T03:57:32Z"},"features":[
 {"type":"Feature","id":"node/11829484441","geometry":{"type":"Point","coordinates":[-80.248668,43.543446]},"properties":{"osm":"node/11829484441","amenity":"bicycle_repair_station","fee":"no","opening_hours":"24/7"}},
 {"type":"Feature","id":"node/11874162425","geometry":{"type":"Point","coordinates":[-80.252734,43.54809]},"properties":{"osm":"node/11874162425","amenity":"bicycle_repair_station","fee":"no"}},
 {"type":"Feature","id":"node/12167114320","geometry":{"type":"Point","coordinates":[-80.263891,43.53485]},"properties":{"osm":"node/12167114320","amenity":"toilets"}},
