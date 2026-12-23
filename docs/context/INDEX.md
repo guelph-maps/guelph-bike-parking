@@ -16,11 +16,11 @@ Guelph Bike Parking is a mobile-friendly, offline-capable bicycle parking map fo
 
 | Module | Source paths | Context file | Purpose |
 | --- | --- | --- | --- |
-| Map application | `index.html`, `parking/index.html`, `404.html`, `robots.txt`, `sitemap.xml`, `js/{basemap,style,types,map}.js`, `css/map.css`, `icons/`, map tests | [map-application](modules/map-application.md) | Renders the map at `/` and `/parking/`, counts visits, and supplies public site metadata. |
+| Map application | `index.html`, `parking/`, `map/`, map scripts and styles, `icons/`, public site metadata, map tests | [map-application](modules/map-application.md) | Renders bike parking at `/` and `/parking/` and the standalone cycling map at `/map/`. |
 | Embed generator | `embed/`, `embed.html`, `about/`, `js/embed*.js`, `css/site.css`, content-page tests | [embed-generator](modules/embed-generator.md) | Explains embedding, builds iframe previews and code, and provides the About page. |
 | Map data | `scripts/fetch-data.mjs`, `scripts/fetch-bike-map.mjs`, `scripts/osm-data.mjs`, `scripts/bike-map/`, data tests | [parking-data](modules/parking-data.md) | Generates the parking datasets and the separate bike-map overlays kept in git. |
 | Basemap tiles | `scripts/build-tiles.mjs`, `scripts/publish-tiles.mjs`, `scripts/test-tiles.mjs`, `scripts/tiles/`, tile tests | [basemap-tiles](modules/basemap-tiles.md) | Builds, tests, and publishes the PMTiles cycling basemap. |
 | Offline support | `sw.js` | [offline-support](modules/offline-support.md) | Caches app files, data, and visited street-map tiles. |
 | Deployment | `.github/workflows/*.yml`, release scripts, Playwright config, `DATA_FORMAT`, `data/FORMAT` | [deployment](modules/deployment.md) | Publishes beta and production, and runs CI checks. |
 
-Last refreshed at commit: 7cf5aeb8b54c9bb5552b6ca353392db5bbf038b3
+Last refreshed at commit: 2581bb176f3d60d73e035d8b4f935512bb4e9e70

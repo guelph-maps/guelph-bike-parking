@@ -26,7 +26,7 @@ const node = (id, amenity, tags = {}) => ({ type: 'node', id, tags: { amenity, .
 const response = (...elements) => ({
   osm3s: { timestamp_osm_base: '2026-12-19T06:01:00Z' },
   elements: [
-    way(1, { highway: 'cycleway', lcn: 'yes' }),
+    way(1, { highway: 'footway', bicycle: 'yes', lcn: 'yes', surface: 'asphalt' }),
     node(1, 'bicycle_repair_station'), node(2, 'drinking_water'), node(3, 'toilets'),
     ...elements,
   ],
@@ -106,25 +106,29 @@ test('keeps eligible connections and paths once, and classifies route members fr
     way(6, { highway: 'footway', bicycle: 'yes' }),
     way(7, { highway: 'residential', lcn: 'yes', signed: 'no' }),
     way(8, { highway: 'residential' }),
-    route(10, [3, 4, 5, 6, 6], { name: 'Route A', ref: 'A', surface: 'asphalt' }),
+    way(13, { highway: 'cycleway', lcn: 'yes' }),
+    way(14, { highway: 'residential', 'cycleway:right': 'track' }),
+    route(10, [3, 4, 5, 6, 6, 13, 14], { name: 'Route A', ref: 'A', surface: 'asphalt' }),
     route(11, [6], { route: 'mtb', name: 'Route B' }),
     route(12, [8], { signed: 'no' }),
   );
-  const { layers } = buildBikeMap(data, boundary);
+  const { layers, unknownSurfaces } = buildBikeMap(data, boundary);
   const infra = layers['bike-infrastructure'], signed = layers['bike-signed-routes'];
   const typeOf = (id) => byWay(infra, id).map(({ properties: p }) => [p.category, p.surface]);
   assert.deepEqual(typeOf(358946147), [['connection', 'paved']]);
-  assert.deepEqual(typeOf(858762041), [['trail', 'unknown']]);
+  assert.deepEqual(typeOf(858762041), [['trail', 'unpaved']]);
   assert.deepEqual(typeOf(3), [['trail', 'unpaved']]);
   assert.deepEqual(byWay(infra, 3)[0].geometry.coordinates, [[0, 3], [10, 3]]);
   for (const id of [4, 5, 89385575]) assert.deepEqual(typeOf(id), []);
-  assert.deepEqual(typeOf(6), [['trail', 'unknown']]);
+  assert.deepEqual(typeOf(6), [['trail', 'unpaved']]);
+  assert.deepEqual(unknownSurfaces, [{ id: 6 }, { id: 858762041, surface: 'mystery' }]);
   assert.equal(byWay(signed, 5).length, 1);
   assert.deepEqual(byWay(signed, 6).map((f) => f.properties.routes), [[
     { osm: 'relation/10', network: 'lcn', name: 'Route A', ref: 'A' },
     { osm: 'relation/11', network: 'lcn', name: 'Route B' },
   ]]);
-  for (const id of [4, 7, 8]) assert.deepEqual(byWay(signed, id), []);
+  for (const id of [4, 7, 8, 13, 14]) assert.deepEqual(byWay(signed, id), []);
+  assert.deepEqual([13, 14].map((id) => typeOf(id)), [[['bike-path', 'unknown']], [['bike-path', 'unknown']]]);
   assert.deepEqual(buildBikeMap({ ...data, elements: [...data.elements].reverse() }, boundary).layers, layers);
 });
 
@@ -264,7 +268,10 @@ test('refresh CLI builds all overlays and leaves the existing files intact on em
   const valid = response(way(2, { cycleway: 'opposite_lane' }));
   const first = run(valid);
   assert.equal(first.status, 0, first.stderr);
-  assert.deepEqual(JSON.parse(readFileSync(report, 'utf8')), [{ id: 2, tags: { cycleway: 'opposite_lane' } }]);
+  assert.deepEqual(JSON.parse(readFileSync(report, 'utf8')), {
+    contraflow: [{ id: 2, tags: { cycleway: 'opposite_lane' } }],
+    surfaces: [],
+  });
   const originals = LAYERS.map((name) => readFileSync(join(dir, `${name}.geojson`), 'utf8'));
   for (const original of originals) {
     const collection = JSON.parse(original);
@@ -311,10 +318,13 @@ test('reports overlay-only changes in a PR and legacy tags even when the overlay
   const writeLayer = (folder, layer) => writeFileSync(join(folder, 'bike-infrastructure.geojson'), JSON.stringify(layer));
   writeLayer(old, overlay);
   writeLayer(next, { ...overlay, metadata: { ...overlay.metadata, osm_base: '2026-12-20' } });
-  writeFileSync(legacy, JSON.stringify([{
-    id: 42, name: '[@someone](https://example.com) | <img>\nnext line',
-    tags: { cycleway: 'opposite_lane', 'cycleway:right': 'opposite_track', 'cycleway:left': 'opposite_share_busway' },
-  }]));
+  writeFileSync(legacy, JSON.stringify({
+    contraflow: [{
+      id: 42, name: '[@someone](https://example.com) | <img>\nnext line',
+      tags: { cycleway: 'opposite_lane', 'cycleway:right': 'opposite_track', 'cycleway:left': 'opposite_share_busway' },
+    }],
+    surfaces: [{ id: 7, name: 'Back Trail' }, { id: 8, surface: '`dirt`|<b>' }],
+  }));
   const run = () => execFileSync(process.execPath, [script('delta-summary'), old, next, delta, legacy], {
     env: { ...process.env, GITHUB_STEP_SUMMARY: summary },
   });
@@ -326,6 +336,9 @@ test('reports overlay-only changes in a PR and legacy tags even when the overlay
   assert.match(markdown, /`cycleway:right=track`/);
   assert.match(markdown, /@\u200bsomeone/);
   assert.doesNotMatch(markdown, /@someone|<img>|^next line/m);
+  assert.match(markdown, /### Trails with unknown surface/);
+  assert.match(markdown, /\[Way 7\]\(https:\/\/www\.openstreetmap\.org\/way\/7\) \(Back Trail\): no `surface` tag\./);
+  assert.match(markdown, /\[Way 8\]\(.*\): unrecognised surface "\\`dirt\\`\\\|\\<b\\>"\./);
 
   writeLayer(next, { ...overlay, features: [...overlay.features, { ...overlay.features[0], id: 'way/2' }] });
   run();

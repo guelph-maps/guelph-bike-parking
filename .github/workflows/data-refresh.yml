@@ -36,7 +36,7 @@ jobs:
         if: ${{ !cancelled() && (steps.parking.outcome == 'success' || steps.parking.outcome == 'failure') }}
         continue-on-error: true
         timeout-minutes: 12
-        run: node scripts/fetch-bike-map.mjs "$RUNNER_TEMP/bike-map" "$RUNNER_TEMP/legacy-cycleways.json"
+        run: node scripts/fetch-bike-map.mjs "$RUNNER_TEMP/bike-map" "$RUNNER_TEMP/bike-map-report.json"
       - name: Summarize what changed
         if: ${{ !cancelled() && (steps.bike-map.outcome == 'success' || steps.bike-map.outcome == 'failure') }}
         env:
@@ -46,11 +46,11 @@ jobs:
           if [ "$PARKING_OUTCOME" != success ]; then
             echo 'Parking refresh failed; no data PR was changed.' >> "$GITHUB_STEP_SUMMARY"
             if [ "$BIKE_MAP_OUTCOME" = success ]; then
-              node scripts/delta-summary.mjs "$RUNNER_TEMP/old-data" "$RUNNER_TEMP/old-data" "$RUNNER_TEMP/delta" "$RUNNER_TEMP/legacy-cycleways.json"
+              node scripts/delta-summary.mjs "$RUNNER_TEMP/old-data" "$RUNNER_TEMP/old-data" "$RUNNER_TEMP/delta" "$RUNNER_TEMP/bike-map-report.json"
             fi
           elif [ "$BIKE_MAP_OUTCOME" = success ]; then
             cp "$RUNNER_TEMP/bike-map/"*.geojson data/
-            node scripts/delta-summary.mjs "$RUNNER_TEMP/old-data" data "$RUNNER_TEMP/delta" "$RUNNER_TEMP/legacy-cycleways.json"
+            node scripts/delta-summary.mjs "$RUNNER_TEMP/old-data" data "$RUNNER_TEMP/delta" "$RUNNER_TEMP/bike-map-report.json"
           else
             node scripts/delta-summary.mjs "$RUNNER_TEMP/old-data" data "$RUNNER_TEMP/delta"
           fi

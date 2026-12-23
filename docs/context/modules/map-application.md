@@ -2,11 +2,17 @@
 sourcePaths:
   - "index.html"
   - "parking/index.html"
+  - "map/index.html"
   - "js/basemap.js"
   - "js/style.js"
   - "js/types.js"
   - "js/map.js"
+  - "js/bike-map.js"
+  - "js/map-controls.js"
+  - "js/map-boundary.js"
   - "css/map.css"
+  - "css/bike-map.css"
+  - "css/map-controls.css"
   - "favicon.svg"
   - "icons/**"
   - "manifest.webmanifest"
@@ -16,12 +22,13 @@ sourcePaths:
   - "tests/basemap-cache.spec.js"
   - "tests/map-title.spec.js"
   - "tests/map-markers.spec.js"
+  - "tests/bike-map.spec.js"
   - "tests/parking-route.spec.js"
   - "tests/visitor-count.spec.js"
   - "tests/fixtures/basemap-cache.html"
-lastRefreshedCommit: c732f3215b87762b829ec307efdcb1a35aa0ecb4
+lastRefreshedCommit: 2581bb176f3d60d73e035d8b4f935512bb4e9e70
 confidence: high
-confidenceReason: "Checked map loading, URL options and release handling against the scripts and ran the browser tests on source and release builds."
+confidenceReason: "Checked the map entry points, shared controls, and offline asset URLs against source and browser tests."
 ---
 
 # Map application
@@ -29,6 +36,8 @@ confidenceReason: "Checked map loading, URL options and release handling against
 ## Purpose
 
 The standalone web app displays bicycle parking in Guelph on a Leaflet map with a cycling basemap rendered by MapLibre. It adds parking details, filters, clusters, search, route and boundary overlays, and controls for location and offline map storage. The same page is served at `/` and `/parking/`.
+The standalone cycling map at `/map/` uses the same PMTiles archive and adds infrastructure, signed routes, simple parking clusters, and amenities.
+On narrow screens, its Map key sits below search and its results. The phone key keeps the parking toggle and route samples visible, with trail surface variants and amenity controls in separate disclosures. At city zoom (14 and below), markers drop their white bubbles: amenities become small black symbols, parking becomes a small black circled P, and cluster counts are hidden visually but kept in accessible names. Hit areas keep their full size, and parking clusters stay above amenities. Signed routes also draw beneath the infrastructure as smaller, unringed dots at that scale. Route ways that share an end are joined into one polyline, so the dots stay evenly spaced through junctions. Infrastructure lines draw in priority order (paths over lanes over trails, with connections in a pane below signed routes), and road-side lines that end at a crossing street are trimmed to meet its nearest line.
 
 ## Source paths
 
@@ -36,15 +45,17 @@ The globs cover the standalone entry point and its `/parking/` alias, first-part
 
 ## Key files and public entry points
 
-- [index.html](../../../index.html): Loads vendored browser libraries, then `basemap.js`, `style.js`, `types.js`, and `map.js` in dependency order. Site asset, data, and navigation URLs are root-relative (`/js/...`, `/data/...`, `/embed/parking/`).
+- [index.html](../../../index.html): Loads vendored browser libraries, then the basemap, style, parking types, shared controls, and parking map scripts in dependency order. Site asset, data, and navigation URLs are root-relative (`/js/...`, `/data/...`, `/embed/parking/`).
 - [parking/index.html](../../../parking/index.html): A git symlink to `../index.html`, so the full map also loads at `/parking/`.
+- [map/index.html](../../../map/index.html): Canonical cycling map page; [bike-map.js](../../../js/bike-map.js) renders its overlays, keyboard controls, and offline status. [bike-map.spec.js](../../../tests/bike-map.spec.js) covers the new route.
 - [map.js](../../../js/map.js): Reads URL options and GeoJSON, creates Leaflet layers and controls, counts visits, and exposes the interactive map behaviour.
+- [map-controls.js](../../../js/map-controls.js) and [map-controls.css](../../../css/map-controls.css): Share the bottom-right zoom, location, and fullscreen controls and their dark icons and 44px targets. Parking's layer selector uses the same styling and is not shown on the cycling map. `MapBasics` also holds both maps' city bounds, zoom range and step, OpenStreetMap attribution, street-map layer, and screen-reader-labelled marker icon.
 - [types.js](../../../js/types.js): Defines `window.BIKE_PARKING_TYPES`, including raw OSM type resolution and marker glyphs.
 - [basemap.js](../../../js/basemap.js): Defines `window.BikeBasemap`, which selects, saves, and reports the state of the PMTiles basemap; it reads `/tiles/tiles.json`.
 - [style.js](../../../js/style.js): Defines `window.bikeStyle(tilesUrl)` for the cycling basemap, with glyphs from `location.origin + '/vendor/fonts/...'`.
 - [map.css](../../../css/map.css): Styles map markers, popups, controls, the legend (filters, symbol key, type list, scroll cue), and responsive layouts.
 - [manifest.webmanifest](../../../manifest.webmanifest): Declares the installable app identity, name, scope, display mode, theme, and icons.
-- [404.html](../../../404.html): Provides the root-relative missing-page link and image. [robots.txt](../../../robots.txt) advertises [sitemap.xml](../../../sitemap.xml), which lists `/parking/`, `/embed/`, `/embed/parking/`, and `/about/`.
+- [404.html](../../../404.html): Provides the root-relative missing-page link and image. [robots.txt](../../../robots.txt) advertises [sitemap.xml](../../../sitemap.xml), which lists the canonical public pages including `/map/`.
 - Tests: [map-title.spec.js](../../../tests/map-title.spec.js) (About dialog, release links, legend layout across viewports), [map-markers.spec.js](../../../tests/map-markers.spec.js) (accessible marker and cluster names, filter summary and reset), [parking-route.spec.js](../../../tests/parking-route.spec.js) (`/parking/` options, iframes, stale caches, offline), [visitor-count.spec.js](../../../tests/visitor-count.spec.js) (GoatCounter paths and referrers), and [basemap-cache.spec.js](../../../tests/basemap-cache.spec.js).
 
 ## Dependencies
@@ -55,8 +66,10 @@ The globs cover the standalone entry point and its `/parking/` alias, first-part
 
 ## Data flow / important invariants
 
-- Both map addresses point to `https://guelph.bike/parking/` in the canonical link, `og:url`, and the `WebApplication` and `Dataset` JSON-LD. The sitemap omits the duplicate `/` and the `/embed.html` redirect.
+- Both parking addresses point to `https://guelph.bike/parking/` in the canonical link, `og:url`, and the `WebApplication` and `Dataset` JSON-LD. The sitemap omits the duplicate `/` and the `/embed.html` redirect.
+- The cycling map filters cycling and amenity styles out of the shared basemap, draws them from its published GeoJSON, and ignores parking-specific URL options. Amenity toggles change only their own Leaflet layer; they do not change the URL or whether the data is fetched.
 - The map reads `/data/bike-parking.geojson`, `/data/guelph-boundary.geojson`, and, when enabled, `/data/cycle-routes.geojson`. Parking features become markers and popup content; the legend and clusters summarize visible parking.
+- [map-boundary.js](../../../js/map-boundary.js) draws the same cached, dashed Guelph outline beneath cycling overlays on both maps at zoom 14 and below. The cycling Map key follows the zoom cutoff, and the parking layer selector preserves the user's choice when its checkbox is disabled above the cutoff.
 - The manifest's `id` is `/`, preserving the identity previously derived from its root `start_url` (`./`); beta resolves that ID on its own origin.
 - Parking with `access=private` or `access=no` is omitted from markers and totals. Unknown capacity is not included in summed spaces.
 - URL parameters (`embed`, `lat`/`lng`/`zoom`, `types`, `covered`, `cluster`, `legend`, `basemap`, `routes`, `search`) configure the initial view, filters, legend, basemap, route overlay, search, and compact embed layout. A `#zoom/lat/lng` hash also sets the view, and outside embeds it is kept updated on `moveend`.
@@ -66,7 +79,7 @@ The globs cover the standalone entry point and its `/parking/` alias, first-part
 - `map.js` loads the cluster animation stylesheet without blocking the initial map render, and only when clustering is enabled. The stylesheet is still precached for offline use.
 - The legend body holds a "Covered or indoor only" checkbox, a "Reset filters" button shown only while filtering, a polite live filter summary (for example "Covered or indoor only. Hidden types: Rack."), a "Map symbols" key, and a "Parking type / Spaces" list. Reset re-enables every type, clears the covered filter (including filters from the URL), and refocuses the checkbox.
 - A "Scroll for more" cue under the legend shows only while the legend is open and content extends below its scrollable body; it updates on scroll, resize, and `ResizeObserver` changes.
-- MapLibre draws the bike basemap beneath Leaflet. The page uses PMTiles metadata to select a versioned archive and can cache a whole copy locally.
+- MapLibre draws the bike basemap beneath Leaflet. On `/map/`, a second MapLibre layer in the `bikeLabels` pane (above the cycling overlays, below markers) draws only the style's symbol layers, so street names stay above signed-route dots; the base layer omits them, and the raster fallback removes both. `basemap.js` shares each in-flight PMTiles tile between the two maps, so tiles are fetched once. The page uses PMTiles metadata to select a versioned archive and can cache a whole copy locally.
 - Existing saved maps update automatically at 30 days behind, on browser-reported Wi-Fi/ethernet (Chrome on Android, per the code comment), or on rollback or missing dates; embeds and Save-Data disable automatic saving.
 - Automatic saves wait for the page `load` event, the bike map's first MapLibre `idle` (when it is the basemap shown), and an idle callback, capped at 15 s. Saving or removing the copy by hand while waiting cancels that automatic save.
 - The static About dialog links to `/about/` and discloses that address and place search sends typed text to Photon before Enter. Search runs after at least three trimmed characters and a 250 ms pause, using a fixed Guelph search area rather than the device's location. `map.js` fills in map counts, release details, and offline state. Beta builds such as `0.1.3-dev.abc1234` link the commit, and `...pr31` builds also link the pull request on GitHub.

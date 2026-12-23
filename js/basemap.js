@@ -98,7 +98,34 @@
   };
 
   var protocol = new pmtiles.Protocol();
-  maplibregl.addProtocol('pmtiles', protocol.tile);
+  // The bike map draws names in a second MapLibre map, so both ask for the
+  // same tiles at once. Fetch each tile once, aborting only when every map
+  // has, and give each map its own copy since MapLibre may transfer it.
+  var sharedTiles = new Map();
+  maplibregl.addProtocol('pmtiles', function (params, abortController) {
+    if (params.type === 'json') return protocol.tile(params, abortController);
+    var key = params.url;
+    var tile = sharedTiles.get(key);
+    if (!tile) {
+      var controller = new AbortController();
+      tile = { users: 0, controller: controller, response: protocol.tile(params, controller) };
+      sharedTiles.set(key, tile);
+      if (sharedTiles.size > 32) sharedTiles.delete(sharedTiles.keys().next().value);
+      tile.response.catch(function () {
+        if (sharedTiles.get(key) === tile) sharedTiles.delete(key);
+      });
+    }
+    var shared = tile;
+    shared.users++;
+    abortController.signal.addEventListener('abort', function () {
+      if (--shared.users) return;
+      shared.controller.abort();
+      if (sharedTiles.get(key) === shared) sharedTiles.delete(key);
+    });
+    return shared.response.then(function (response) {
+      return response.data ? Object.assign({}, response, { data: response.data.slice() }) : response;
+    });
+  });
   protocol.add(new pmtiles.PMTiles(lazySource));
 
   var started = false;
@@ -106,7 +133,7 @@
     if (started) return;
     started = true;
     try {
-      var saved = await savedCopy();
+      var saved = opts.streamOnly ? null : await savedCopy();
       if (saved) {
         resolveSource(new pmtiles.FileSource(new File([saved.blob], saved.url)));
         set({ status: 'saved', saved: { url: saved.url, bytes: saved.bytes, date: saved.date } });
@@ -195,7 +222,7 @@
 
   window.BikeBasemap = {
     url: 'pmtiles://' + KEY,
-    start: start, // { autoSave: bool, saveAfter: promise to wait for before saving }
+    start: start, // { autoSave, saveAfter, streamOnly }
     save: save,
     remove: remove,
     state: function () { return state; },

@@ -19,7 +19,16 @@ both `/` and `/parking/`.
   its release date, "Update now" when a newer one is ready (the "i" gets a dot), and
   "Clear cache & reload"
 - **Embed pages:** `/embed/` and `/embed/parking/`
+- **Cycling map:** `/map/` shows paths, painted lanes, trail surfaces, signed routes,
+  simple parking clusters, and amenities. The **Map key** controls repair stations,
+  drinking water, and washrooms independently. Address and place search sends a query
+  to Photon when submitted.
 - **Data:** generated into `data/` from [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL)
+
+The cycling map shares the saved PMTiles basemap with the parking map and caches
+its overlays when visited, including layers turned off at the time. A missing
+overlay is reported separately. See the [bike map spec](docs/bike-map-spec.md#embed-url-contract)
+for supported `/map/` URL options; parking filters do not apply.
 
 The map key's space totals exclude locations without a recorded capacity. Filters can be
 cleared with **Reset filters**, which shows all parking
@@ -95,7 +104,7 @@ and a summary from `scripts/delta-summary.mjs`: new, removed and changed racks, 
 mapped them, and anything worth checking. Merging it updates beta, and a data release
 publishes it to production (see [Deploying](#deploying)).
 
-`node scripts/fetch-bike-map.mjs [output-dir] [legacy-tags.json]` refreshes the
+`node scripts/fetch-bike-map.mjs [output-dir] [report.json]` refreshes the
 separate `/map/` overlays: `bike-infrastructure.geojson`, `bike-signed-routes.geojson`,
 and `bike-amenities.geojson`. It clips against Guelph's OSM boundary (relation
 `7486148`) and validates all three outputs before writing any. It does not change
@@ -103,7 +112,8 @@ the parking files or data format. The CLI stages the overlays and optional
 report before publishing, and restores the previous files if publication fails.
 If rollback also fails, it retains the backups and reports their paths. The
 weekly workflow stages the overlays and keeps the previous ones if the bike-map
-refresh fails. Deprecated contraflow tags are listed in the refresh PR
+refresh fails. Deprecated contraflow tags and trails without a recognised surface
+(drawn as unpaved) are listed in the refresh PR
 when one is needed, and in the workflow summary even if there is no data diff or
 the parking refresh fails. A failed parking refresh still blocks PR changes; a
 failed overlay refresh does not replace or close an existing refresh PR.
@@ -370,6 +380,7 @@ visit unless it's added to the home screen.
 ## Credits
 
 - Mastodon and Bluesky footer icons: [Simple Icons](https://github.com/simple-icons/simple-icons) (CC0-1.0)
+- Bike map point icons: [Font Awesome Free](https://fontawesome.com) 7.3.1 by Fonticons, Inc. ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
 - Map data © OpenStreetMap contributors, ODbL
 - Street map tiles: OpenStreetMap
 - Search: [Photon](https://photon.komoot.io) by Komoot

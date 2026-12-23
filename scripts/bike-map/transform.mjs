@@ -98,6 +98,8 @@ function infrastructure(way, tags, geometry) {
     : TRAILS.has(way.id) ? 'trail'
     : tags.highway === 'cycleway' ? 'bike-path'
     : PATHS.has(tags.highway) && BIKE_ACCESS.includes(tags.bicycle) ? 'trail' : null;
+  // Trails without a recognised surface draw as unpaved and are reported for retagging.
+  if (category === 'trail' && props.surface === 'unknown') props.surface = 'unpaved';
   if (category) return [feature(osm, geometry, { ...props, category })];
   return roadFacilities(tags).map((facility) =>
     feature(`${osm}/${facility.side}`, geometry, { ...props, ...facility }));
@@ -142,7 +144,7 @@ export function buildBikeMap(json, boundaryGeometry) {
     }
   }
 
-  const infra = [], signed = [], amenities = [], legacy = [];
+  const infra = [], signed = [], amenities = [], legacy = [], unknownSurfaces = [];
   for (const way of ways.values()) {
     if (!Array.isArray(way.geometry) || way.geometry.length < 2 ||
         way.geometry.some((point) => !isPosition([point?.lon, point?.lat]))) {
@@ -158,10 +160,20 @@ export function buildBikeMap(json, boundaryGeometry) {
       tags: Object.fromEntries(legacyTags.map((key) => [key, tags[key]])),
     });
     if (!canCycle(tags)) continue;
-    infra.push(...infrastructure(way, tags, geometry));
+    const lines = infrastructure(way, tags, geometry);
+    infra.push(...lines);
+    if (surface(tags.surface) === 'unknown' && lines.some((line) => line.properties.category === 'trail')) {
+      unknownSurfaces.push({
+        id: way.id,
+        ...(tags.name && { name: tags.name }),
+        ...(tags.surface !== undefined && { surface: tags.surface }),
+      });
+    }
     const memberships = routeMembers.get(way.id) ?? [];
     const local = tags.lcn === 'yes' && !unsigned(tags);
-    if (memberships.length || local) signed.push(feature(osm, geometry, {
+    // A bike path already shows the way, so the route line would only clutter it.
+    const bikePath = lines.some((line) => line.properties.category === 'bike-path');
+    if (!bikePath && (memberships.length || local)) signed.push(feature(osm, geometry, {
       osm,
       ...(local && { local: true, ...(tags.name && { name: tags.name }), ...(tags.ref && { ref: tags.ref }) }),
       routes: memberships.sort((a, b) => textOrder(a.osm, b.osm)),
@@ -198,5 +210,6 @@ export function buildBikeMap(json, boundaryGeometry) {
       LAYERS[i], { type: 'FeatureCollection', metadata, features: features.sort((a, b) => textOrder(a.id, b.id)) },
     ])),
     legacy: legacy.sort((a, b) => a.id - b.id),
+    unknownSurfaces: unknownSurfaces.sort((a, b) => a.id - b.id),
   };
 }

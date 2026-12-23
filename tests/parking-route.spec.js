@@ -3,6 +3,35 @@ const { test, expect } = require('@playwright/test');
 const markers = '.leaflet-marker-pane .bp-marker, .leaflet-marker-pane .bp-cluster';
 const mapPosition = '#16/43.54480/-80.24820';
 
+test('limits the parking map boundary to overview zooms without resetting its checkbox', async ({ page }) => {
+  await page.goto('/parking/?basemap=street&legend=closed#14/43.54480/-80.24820');
+  const outline = page.locator('.leaflet-cityBoundary-pane path');
+  const layers = page.getByRole('button', { name: 'Layers', exact: true });
+  const boundary = page.getByRole('checkbox', { name: 'City boundary' });
+  const zoomIn = page.getByRole('button', { name: 'Zoom in', exact: true });
+  const zoomOut = page.getByRole('button', { name: 'Zoom out', exact: true });
+  await expect(outline).toBeVisible();
+  await zoomIn.press('Enter');
+  await expect(outline).toHaveCount(0);
+  await layers.press('Enter');
+  await expect(boundary).toBeDisabled();
+  await expect(boundary).toBeChecked();
+
+  await zoomOut.press('Enter');
+  await expect(outline).toBeVisible();
+  await boundary.press('Space');
+  await expect(boundary).not.toBeChecked();
+  await expect(outline).toHaveCount(0);
+  await zoomIn.press('Enter');
+  await expect(boundary).toBeDisabled();
+  await zoomOut.press('Enter');
+  await expect(boundary).toBeEnabled();
+  await expect(boundary).not.toBeChecked();
+  await expect(outline).toHaveCount(0);
+  await boundary.press('Space');
+  await expect(outline).toBeVisible();
+});
+
 test('the sitemap lists only the canonical public pages', async ({ page, request }) => {
   const response = await request.get('/sitemap.xml');
   expect(response.ok()).toBe(true);
@@ -10,7 +39,7 @@ test('the sitemap lists only the canonical public pages', async ({ page, request
     const sitemap = new DOMParser().parseFromString(xml, 'application/xml');
     return Array.from(sitemap.querySelectorAll('urlset > url > loc'), loc => loc.textContent);
   }, await response.text());
-  expect(urls.sort()).toEqual(['/about/', '/embed/', '/embed/parking/', '/parking/']
+  expect(urls.sort()).toEqual(['/about/', '/embed/', '/embed/parking/', '/map/', '/parking/']
     .map(path => `https://guelph.bike${path}`));
 });
 

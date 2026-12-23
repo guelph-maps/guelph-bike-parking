@@ -3,12 +3,10 @@
 
   var T = window.BIKE_PARKING_TYPES;
   var DATA_URL = '/data/bike-parking.geojson';
-  var BOUNDARY_URL = '/data/guelph-boundary.geojson';
   var ROUTES_URL = '/data/cycle-routes.geojson';
   var REPO_URL = 'https://github.com/guelph-maps/guelph-bike-parking';
   var SEARCH_BBOX = '-80.335,43.475,-80.140,43.605'; // west,south,east,north
   var GUELPH = [43.5448, -80.2482];
-  var CITY_BOUNDS = [[43.505, -80.300], [43.585, -80.185]];
   var fmt = new Intl.NumberFormat('en-CA');
 
   // ---- Options (URL parameters) ---------------------------------------------
@@ -78,9 +76,9 @@
   var map = L.map('map', {
     zoomControl: false,
     scrollWheelZoom: !embed,
-    zoomSnap: 0.5,
-    minZoom: 11.5,
-    maxZoom: 19
+    zoomSnap: MapBasics.zoomSnap,
+    minZoom: MapBasics.minZoom,
+    maxZoom: MapBasics.maxZoom
   });
   // Embedded maps shouldn't hijack page scrolling until someone interacts with them.
   if (embed) {
@@ -88,13 +86,10 @@
     map.getContainer().addEventListener('mouseleave', function () { map.scrollWheelZoom.disable(); });
   }
 
-  var osmAttribution = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
   // "Bike map" is ours (js/basemap.js, js/style.js) and works offline; the
   // street map is OpenStreetMap's own tiles, kept only as you browse.
-  var bikeMap = L.maplibreGL({ style: window.bikeStyle(BikeBasemap.url), attribution: osmAttribution });
-  var streetMap = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19, crossOrigin: 'anonymous', attribution: osmAttribution
-  });
+  var bikeMap = L.maplibreGL({ style: window.bikeStyle(BikeBasemap.url), attribution: MapBasics.attribution });
+  var streetMap = MapBasics.streetLayer();
   var baseLayers = { 'Bike map': bikeMap, 'Street map': streetMap };
   (params.get('basemap') === 'street' ? streetMap : bikeMap).addTo(map);
   map.attributionControl.setPrefix(false);
@@ -116,11 +111,9 @@
 
   var initialView = readInitialView();
   if (initialView) map.setView(initialView.center, initialView.zoom);
-  else map.fitBounds(CITY_BOUNDS);
+  else map.fitBounds(MapBasics.cityBounds);
 
-  L.control.zoom({ position: 'bottomright' }).addTo(map);
-  addLocateControl();
-  addFullscreenControl();
+  addMapControls(map);
   var layersControl = L.control.layers(baseLayers, overlays, { position: 'bottomright' }).addTo(map);
   addTitleControl();
   if (params.get('search') !== '0') addSearchControl();
@@ -137,13 +130,7 @@
       '<path d="M1.5 8L17-5l15.5 13"/><path d="M1.5 8L17-5l15.5 13" pathLength="40"/></svg>';
   }
 
-  var LabelledIcon = L.DivIcon.extend({
-    createIcon: function (oldIcon) {
-      var el = L.DivIcon.prototype.createIcon.call(this, oldIcon);
-      el.setAttribute('aria-label', this.options.label);
-      return el;
-    }
-  });
+  var LabelledIcon = MapBasics.LabelledIcon;
 
   function markerIcon(type, capacity, covered, stack, title) {
     var badge = capacity == null
@@ -533,45 +520,6 @@
     L.DomEvent.disableScrollPropagation(el);
   }
 
-  function addFullscreenControl() {
-    var root = document.documentElement;
-    var request = root.requestFullscreen || root.webkitRequestFullscreen;
-    // Hidden where unsupported (iPhone Safari) or blocked (iframe without allow="fullscreen").
-    if (!request || !(document.fullscreenEnabled || document.webkitFullscreenEnabled)) return;
-    var current = function () { return document.fullscreenElement || document.webkitFullscreenElement; };
-    var exit = function () { (document.exitFullscreen || document.webkitExitFullscreen).call(document); };
-
-    var Fullscreen = L.Control.extend({
-      options: { position: 'bottomright' },
-      onAdd: function () {
-        var el = L.DomUtil.create('div', 'leaflet-bar');
-        var btn = L.DomUtil.create('a', 'bp-fullscreen', el);
-        btn.href = '#';
-        btn.setAttribute('role', 'button');
-        var sync = function () {
-          var on = !!current();
-          btn.title = on ? 'Exit full screen' : 'Full screen';
-          btn.setAttribute('aria-label', btn.title);
-          btn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="' +
-            (on ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5') +
-            '" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-          map.invalidateSize();
-        };
-        sync();
-        document.addEventListener('fullscreenchange', sync);
-        document.addEventListener('webkitfullscreenchange', sync);
-        L.DomEvent.on(btn, 'click', function (e) {
-          L.DomEvent.preventDefault(e);
-          L.DomEvent.stopPropagation(e);
-          if (current()) exit();
-          else request.call(root);
-        });
-        return el;
-      }
-    });
-    new Fullscreen().addTo(map);
-  }
-
   // Address / place search: parking names first, then places from Photon (OSM).
   function addSearchControl() {
     var pin = null;
@@ -728,42 +676,6 @@
     var control = new Search();
     control.addTo(map);
     document.querySelector('.bp-title-position').appendChild(control.getContainer());
-  }
-
-  function addLocateControl() {
-    var you = null;
-    var Locate = L.Control.extend({
-      options: { position: 'bottomright' },
-      onAdd: function () {
-        var el = L.DomUtil.create('div', 'leaflet-bar');
-        var btn = L.DomUtil.create('a', 'bp-locate', el);
-        btn.href = '#';
-        btn.title = 'Show my location';
-        btn.setAttribute('role', 'button');
-        btn.setAttribute('aria-label', 'Show my location');
-        btn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="3.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
-        L.DomEvent.on(btn, 'click', function (e) {
-          L.DomEvent.preventDefault(e);
-          L.DomEvent.stopPropagation(e);
-          btn.classList.add('is-busy');
-          map.locate({ setView: true, maxZoom: 17, enableHighAccuracy: true });
-        });
-        map.on('locationfound', function (e) {
-          btn.classList.remove('is-busy');
-          if (you) map.removeLayer(you);
-          you = L.layerGroup([
-            L.circle(e.latlng, { radius: e.accuracy, weight: 1, color: '#2563eb', fillOpacity: 0.08, interactive: false }),
-            L.circleMarker(e.latlng, { radius: 7, weight: 3, color: '#fff', fillColor: '#2563eb', fillOpacity: 1 }).bindTooltip('You are here')
-          ]).addTo(map);
-        });
-        map.on('locationerror', function () {
-          btn.classList.remove('is-busy');
-          window.alert('Your location is not available. Check that location access is allowed for this page.');
-        });
-        return el;
-      }
-    });
-    new Locate().addTo(map);
   }
 
   // Signed cycling routes from OpenStreetMap (route=bicycle relations), loaded
@@ -1076,18 +988,15 @@
   window.addEventListener('offline', syncRelease);
 
   // ---- Load data -------------------------------------------------------------
-  fetch(BOUNDARY_URL)
-    .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (geojson) {
-      if (!geojson) return;
-      var boundary = L.geoJSON(geojson, {
-        interactive: false,
-        style: { color: '#0f766e', weight: 2.5, opacity: 0.7, dashArray: '8 6', fill: false }
-      });
-      boundary.addTo(map).bringToBack();
-      layersControl.addOverlay(boundary, 'City boundary');
+  fetch('/data/' + CityBoundary.file + '.geojson')
+    .then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
     })
-    .catch(function () { /* the boundary is decoration; the map works without it */ });
+    .then(function (geojson) {
+      layersControl.addOverlay(CityBoundary.add(map, geojson), 'City boundary');
+    })
+    .catch(function (error) { console.warn('Could not load City boundary:', error); });
 
   var status = L.DomUtil.create('div', 'bp-status', map.getContainer());
   status.setAttribute('role', 'status');
