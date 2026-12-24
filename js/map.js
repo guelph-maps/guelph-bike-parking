@@ -110,7 +110,8 @@
   (window.BikeBasemap ? [] : ['/vendor/maplibre-gl/maplibre-gl.js', '/vendor/maplibre-gl-leaflet/leaflet-maplibre-gl.js', '/js/basemap.js?root-paths=1'])
     .reduce(function (chain, src) { return chain.then(function () { return loadScript(src); }); }, Promise.resolve())
     .then(function () {
-      bikeMap = L.maplibreGL({ style: window.bikeStyle(BikeBasemap.url), attribution: MapBasics.attribution });
+      // tests/style-validation.spec.js validates the style, so MapLibre doesn't need to.
+      bikeMap = L.maplibreGL({ style: window.bikeStyle(BikeBasemap.url), attribution: MapBasics.attribution, validateStyle: false });
       if (!map.hasLayer(streetMap)) bikeMap.addTo(map);
       layersControl.addBaseLayer(bikeMap, 'Bike map');
       BikeBasemap.start({ autoSave: autoSave, saveAfter: autoSave && firstViewLoaded() });

@@ -196,9 +196,10 @@
     const labelStyle = { ...style, layers: style.layers.filter(layer => layer.type === 'symbol') };
     style.layers = style.layers.filter(layer => layer.type !== 'symbol');
     try {
-      cycleBase = L.maplibreGL({ style, pane: 'bikeBasemap', attributionControl: false });
+      // tests/style-validation.spec.js validates both styles, so MapLibre doesn't need to.
+      cycleBase = L.maplibreGL({ style, pane: 'bikeBasemap', attributionControl: false, validateStyle: false });
       cycleBase.addTo(map);
-      labels = L.maplibreGL({ style: labelStyle, pane: 'bikeLabels', attributionControl: false });
+      labels = L.maplibreGL({ style: labelStyle, pane: 'bikeLabels', attributionControl: false, validateStyle: false });
       labels.addTo(map);
       gl = cycleBase.getMaplibreMap();
     } catch (error) {

@@ -27,6 +27,7 @@ sourcePaths:
   - "tests/map-switcher.spec.js"
   - "tests/parking-route.spec.js"
   - "tests/visitor-count.spec.js"
+  - "tests/style-validation.spec.js"
   - "tests/fixtures/basemap-cache.html"
   - "docs/bike-map-spec.md"
 lastRefreshedCommit: 9985b7c0623660f95aeda2391083f2125bb8bedf
@@ -60,12 +61,12 @@ The globs cover the standalone entry point and its `/parking/` alias, first-part
 - [map.css](../../../css/map.css): Styles map markers, popups, controls, the legend (filters, symbol key, type list, scroll cue), and responsive layouts.
 - [manifest.webmanifest](../../../manifest.webmanifest): Declares the installable app identity, name, scope, display mode, theme, and icons.
 - [404.html](../../../404.html): Provides the root-relative missing-page link and image. [robots.txt](../../../robots.txt) advertises [sitemap.xml](../../../sitemap.xml), which lists the canonical public pages including `/map/`.
-- Tests: [map-title.spec.js](../../../tests/map-title.spec.js) (About dialog, release links, legend layout across viewports), [map-markers.spec.js](../../../tests/map-markers.spec.js) (accessible marker and cluster names, filter summary and reset), [parking-route.spec.js](../../../tests/parking-route.spec.js) (`/parking/` options, iframes, stale caches, offline), [visitor-count.spec.js](../../../tests/visitor-count.spec.js) (GoatCounter paths and referrers), and [basemap-cache.spec.js](../../../tests/basemap-cache.spec.js).
+- Tests: [map-title.spec.js](../../../tests/map-title.spec.js) (About dialog, release links, legend layout across viewports), [map-markers.spec.js](../../../tests/map-markers.spec.js) (accessible marker and cluster names, filter summary and reset), [parking-route.spec.js](../../../tests/parking-route.spec.js) (`/parking/` options, iframes, stale caches, offline), [visitor-count.spec.js](../../../tests/visitor-count.spec.js) (GoatCounter paths and referrers), [style-validation.spec.js](../../../tests/style-validation.spec.js) (MapLibre styles built by both pages, in Chromium), and [basemap-cache.spec.js](../../../tests/basemap-cache.spec.js).
 
 ## Dependencies
 
 - Internal: [Parking data](../modules/parking-data.md) supplies the GeoJSON; [Basemap tiles](../modules/basemap-tiles.md) supplies the tile archive and metadata; [Offline support](../modules/offline-support.md) caches app and map resources; [Embed generator](../modules/embed-generator.md) creates URLs for this page.
-- External: Leaflet, Leaflet.markercluster, MapLibre GL, maplibre-gl-leaflet, and PMTiles are vendored under `vendor/`; Photon provides place search, OpenStreetMap provides optional street tiles, and GoatCounter (`gc.zgo.at/count.js`) counts visits on the public sites.
+- External: Leaflet, Leaflet.markercluster, MapLibre GL, maplibre-gl-leaflet, and PMTiles are vendored under `vendor/`; Photon provides place search, OpenStreetMap provides optional street tiles, and GoatCounter (`gc.zgo.at/count.js`) counts visits on the public sites. The `@maplibre/maplibre-gl-style-spec` dev dependency, pinned to the version the vendored MapLibre release bundles (its `package-lock.json`), validates the styles in tests. A newer one can accept properties MapLibre doesn't know.
 - Dependents: [Embed generator](../modules/embed-generator.md) generates this page's URL options and previews it in a frame; [Offline support](../modules/offline-support.md) caches its app files, including `parking/`.
 
 ## Data flow / important invariants
@@ -86,6 +87,7 @@ The globs cover the standalone entry point and its `/parking/` alias, first-part
 - A "Scroll for more" cue under the legend shows only while the legend is open and content extends below its scrollable body; it updates on scroll, resize, and `ResizeObserver` changes.
 - `map.js` builds the map and fetches the parking data before loading `maplibre-gl.js`, `leaflet-maplibre-gl.js`, and `basemap.js` in turn, so markers don't wait for MapLibre. The bike map then joins the map (unless the street map is already shown) and the top of the layer list. If a script fails to load or WebGL can't start, the half-added bike map is removed without MapLibre's teardown, the street map is shown, and About says the bike map can't be reached. An older cached `index.html` that already loaded them skips the chain.
 - `bike-map.js` does the same on `/map/`: the map, street fallback, controls, and data layers start first, then the chain runs and `startBasemap()` adds the MapLibre layers. If the chain fails, the street map is shown. The service worker registers after `load`, which waits for the chain, so its precache doesn't download MapLibre at the same time.
+- Both pages pass `validateStyle: false` to MapLibre, which saves about 230 ms of main-thread work on a throttled phone; `style-validation.spec.js` validates every style they build instead, including `/map/`'s modified copies.
 - MapLibre draws the bike basemap beneath Leaflet. On `/map/`, a second MapLibre layer in the `bikeLabels` pane (above the cycling overlays, below markers) draws only the style's symbol layers, so street names stay above signed-route dots; the base layer omits them, and the raster fallback removes both. `basemap.js` shares each in-flight PMTiles tile between the two maps, so tiles are fetched once. The page uses PMTiles metadata to select a versioned archive and can cache a whole copy locally.
 - Existing saved maps update automatically at 30 days behind, on browser-reported Wi-Fi/ethernet (Chrome on Android, per the code comment), or on rollback or missing dates; embeds and Save-Data disable automatic saving.
 - Automatic saves wait for the page `load` event, the bike map's first MapLibre `idle` (when it is the basemap shown), and an idle callback, capped at 15 s. Saving or removing the copy by hand while waiting cancels that automatic save.
