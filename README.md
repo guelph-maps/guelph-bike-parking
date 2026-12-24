@@ -322,6 +322,8 @@ loads nothing from third-party CDNs: Leaflet 1.9.4, Leaflet.markercluster 2.0.0,
 MapLibre GL 5.24.2 (patched 5.x line; 6.x is ES modules only),
 @maplibre/maplibre-gl-leaflet 0.1.4, PMTiles 4.5.0, and Noto Sans glyphs (Latin and
 punctuation ranges) from [protomaps/basemaps-assets](https://github.com/protomaps/basemaps-assets).
+When MapLibre is updated, set the `@maplibre/maplibre-gl-style-spec` dev dependency to the
+version in that release's `package-lock.json`, so the style tests match what MapLibre accepts.
 
 ## Visitor stats
 

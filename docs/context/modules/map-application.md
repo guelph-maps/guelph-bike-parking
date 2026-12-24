@@ -66,7 +66,7 @@ The globs cover the standalone entry point and its `/parking/` alias, first-part
 ## Dependencies
 
 - Internal: [Parking data](../modules/parking-data.md) supplies the GeoJSON; [Basemap tiles](../modules/basemap-tiles.md) supplies the tile archive and metadata; [Offline support](../modules/offline-support.md) caches app and map resources; [Embed generator](../modules/embed-generator.md) creates URLs for this page.
-- External: Leaflet, Leaflet.markercluster, MapLibre GL, maplibre-gl-leaflet, and PMTiles are vendored under `vendor/`; Photon provides place search, OpenStreetMap provides optional street tiles, and GoatCounter (`gc.zgo.at/count.js`) counts visits on the public sites. The `@maplibre/maplibre-gl-style-spec` dev dependency, pinned within MapLibre's own range, validates the styles in tests.
+- External: Leaflet, Leaflet.markercluster, MapLibre GL, maplibre-gl-leaflet, and PMTiles are vendored under `vendor/`; Photon provides place search, OpenStreetMap provides optional street tiles, and GoatCounter (`gc.zgo.at/count.js`) counts visits on the public sites. The `@maplibre/maplibre-gl-style-spec` dev dependency, pinned to the version the vendored MapLibre release bundles (its `package-lock.json`), validates the styles in tests. A newer one can accept properties MapLibre doesn't know.
 - Dependents: [Embed generator](../modules/embed-generator.md) generates this page's URL options and previews it in a frame; [Offline support](../modules/offline-support.md) caches its app files, including `parking/`.
 
 ## Data flow / important invariants
