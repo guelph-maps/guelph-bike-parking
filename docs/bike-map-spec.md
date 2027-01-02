@@ -185,8 +185,8 @@ OpenStreetMap raster tiles, whose names are part of each tile, the names stay
 beneath the overlays.
 
 Markers and clusters have accessible names. A parking marker opens a popup
-with **Rack type and
-details on the parking map**. The link centres `/parking/` on the marker at
+with **Details on the parking map**, matching the amenity popups'
+**Details on OpenStreetMap** link. The link centres `/parking/` on the marker at
 zoom 18 or the current zoom if closer, using `#zoom/lat/lng` and no filters.
 Keep the existing rack-type icons, filters, popups, and clustering on
 `/parking/` unchanged.

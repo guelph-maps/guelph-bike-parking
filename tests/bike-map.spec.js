@@ -388,12 +388,47 @@ test.describe('bike map controls and overlays', () => {
     await expect(page.locator('.leaflet-popup strong')).toHaveText('Bike parking: Library');
     await expect(page.getByRole('dialog', { name: 'Bike parking: Library' })).toBeVisible();
     await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'Details on the parking map' })).toBeFocused();
+    await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: /Close Bike parking/ })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(page.locator('.leaflet-popup :focus')).toHaveCount(0);
     await page.getByRole('button', { name: /Close Bike parking/ }).press('Space');
     await expect(park).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+
+  test('links parking popups to the parking map centred on the rack with no filters', async ({ page }) => {
+    await page.goto(`/map/?lat=43.545&lng=-80.236&zoom=18&types=bollard&covered=1&cluster=0&water=0&legend=closed`);
+    const marker = page.getByRole('button', { name: 'Bike parking: Neighbourhood rack' });
+    await marker.press('Enter');
+    const link = page.getByRole('link', { name: 'Details on the parking map' });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute('href', '/parking/#18/43.54500/-80.23600');
+    await link.press('Enter');
+
+    await expect(page).toHaveURL(/\/parking\/#18\/43\.54500\/-80\.23600$/);
+    expect(new URL(page.url()).search).toBe('');
+    await expect(page.getByRole('navigation', { name: 'Maps' })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.testMap && window.testMap.getZoom())).toBe(18);
+    const centre = await page.evaluate(() => window.testMap.getCenter());
+    expect(centre.lat).toBeCloseTo(43.545, 4);
+    expect(centre.lng).toBeCloseTo(-80.236, 4);
+    // No bike-map filters or options were carried into the URL or the filter state.
+    const covered = page.getByRole('checkbox', { name: 'Covered or indoor only' });
+    await expect(covered).not.toBeChecked();
+    await expect(page.getByRole('button', { name: 'Reset filters' })).toBeHidden();
+
+    // A closer zoom on the bike map stays the current zoom instead of backing off to 18.
+    await page.goto(`/map/?lat=43.545&lng=-80.236&zoom=19&types=stands&legend=closed`);
+    await marker.press('Enter');
+    await expect(link).toHaveAttribute('href', '/parking/#19/43.54500/-80.23600');
+
+    // The link follows the map's live zoom after the popup was built, not the zoom at load.
+    await page.evaluate(() => window.testMap.setZoom(18.5));
+    await page.keyboard.press('Escape');
+    await marker.press('Enter');
+    await expect(link).toHaveAttribute('href', '/parking/#18.5/43.54500/-80.23600');
   });
 
   test('keeps search and the map key separate on phones, including search results', async ({ page }) => {

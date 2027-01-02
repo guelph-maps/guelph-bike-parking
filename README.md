@@ -22,7 +22,10 @@ both `/` and `/parking/`.
 - **Cycling map:** `/map/` shows paths, painted lanes, trail surfaces, signed routes,
   simple parking clusters, and amenities. The **Map key** controls repair stations,
   drinking water, and washrooms independently. Address and place search sends a query
-  to Photon when submitted.
+  to Photon when submitted. Each parking popup ends with a **Details on the parking
+  map** link — the sibling of the amenity popups' `Details on OpenStreetMap` — opening
+  `/parking/` centred on that rack at zoom 18 (or the bike map's current zoom if
+  closer) with no filters copied over.
 - **Data:** generated into `data/` from [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL)
 
 The cycling map shares the saved PMTiles basemap with the parking map and caches

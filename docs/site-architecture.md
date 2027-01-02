@@ -141,7 +141,7 @@ header bar.
 
 | From | To | How |
 | --- | --- | --- |
-| Bike map parking pop-up | `/parking/` | "Rack type and details on the parking map", opening at the same spot |
+| Bike map parking pop-up | `/parking/` | "Details on the parking map", opening at the same spot |
 | Each map | Its embed page | "Embed this map" |
 | Each map's About dialog | `/about/` | "About guelph.bike →" |
 | `/embed/` | Each map's embed page | One card per map |

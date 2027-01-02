@@ -295,7 +295,17 @@
     heading.textContent = title;
     heading.tabIndex = -1;
     content.append(heading);
-    if (kind !== 'parking') {
+    if (kind === 'parking') {
+      const link = document.createElement('a');
+      // The parking map opens centred on this rack at zoom 18, or the
+      // current zoom if closer, with none of the bike map's options or filters.
+      const href = () => '/parking/#' + Math.max(18, map.getZoom()) + '/' +
+        marker.getLatLng().lat.toFixed(5) + '/' + marker.getLatLng().lng.toFixed(5);
+      link.href = href();
+      link.textContent = 'Details on the parking map';
+      marker.on('popupopen', () => { link.href = href(); });
+      content.append(document.createElement('br'), link);
+    } else {
       for (const text of [
         properties.fee === 'yes' ? 'Fee required' : properties.fee === 'no' ? 'No fee' : '',
         properties.opening_hours && `Opening hours: ${properties.opening_hours}`
